@@ -1,0 +1,92 @@
+import * as fs from "fs"
+import {
+    createClient,
+    type GolemBaseCreate,
+    Annotation,
+    Tagged,
+    type AccountData,
+    type GolemBaseClient,
+    type CreateEntityReceipt
+  } from "golem-base-sdk"
+
+
+const filename = "private.key"; // This is only for dev purposes and will be replcaed in Phase 2
+if (!fs.existsSync(filename)){
+   console.log(`File "${filename}" not found. Aborting.` );
+   process.exit(0);
+}
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+const keyBytes = fs.readFileSync(filename);
+const key: AccountData = new Tagged("privatekey", keyBytes);
+
+const client: GolemBaseClient = await createClient(
+    60138453025, //This is the ID of the Node
+    key, // The key (will replace this with actual wallet key later in Phase 2)
+    'https://kaolin.holesky.golem-base.io/rpc', // The http address
+    'wss://kaolin.holesky.golem-base.io/rpc/ws'  // The web socket address
+)
+
+async function submmitStatement(statementText: string, role: string, expiryDays: number, ipfsHash?: string): Promise<CreateEntityReceipt[]>{
+    
+    //Here we convert the expiry days number to BTL (Block Time to Live)
+    const btl = expiryDays * 1440;
+    
+    const creates: GolemBaseCreate[] = [
+        {
+            data: encoder.encode(statementText),    // Actual Data (or short summary if we use IPFS/Filecoin)
+            btl: btl,
+            stringAnnotations: [
+                    new Annotation("role", role),
+                    new Annotation("ipfs_hash", ipfsHash ?? ""),
+                    new Annotation("submitter_addr", await client.getOwnerAddress())
+                ],
+            numericAnnotations: [
+                    new Annotation("exipry", Date.now() + expiryDays * 86400000) //Abosolute expiry timestapmp
+                ]
+        }
+    ];
+
+    try {
+        const reciepts: CreateEntityReceipt[] = await client.createEntities(creates);
+        console.log(`Statement submitted!`);
+        return reciepts;
+    }
+    catch(e){
+        console.log(`Error: `);
+        console.log((e as Error).message);
+    }
+
+    return [];
+}
+
+async function main() {
+    
+    const reciepts = await submmitStatement(
+        "Political Pledge: Increase renewable energy funding by 20% till the year 2030",
+        "politician",
+        1,
+        undefined
+    );
+
+    for (const reciept of reciepts){
+        console.log(`Entity with ID: ${reciept.entityKey} \nwas created with BTL: ${reciept.expirationBlock}`);
+    }
+
+    // Print out the balance
+
+    const address = await client.getOwnerAddress();
+
+    const balanceWei = await client.getRawClient().httpClient.getBalance({
+        address: address,
+        blockTag: 'latest'
+    });
+
+    console.log(`Balance for address ${address} (Wei, Eth):`);
+    console.log(`${balanceWei} Wei, ${balanceWei / 10n ** 18n} Eth`);
+
+}
+
+main()
