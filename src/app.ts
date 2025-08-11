@@ -39,6 +39,7 @@ async function submmitStatement(statementText: string, role: string, expiryDays:
             data: encoder.encode(statementText),    // Actual Data (or short summary if we use IPFS/Filecoin)
             btl: btl,
             stringAnnotations: [
+                    new Annotation("project", "CivicCommit"),   //Using this to gather all CivicCommit files together (Huge Database, unknown file address is a big no no :) 
                     new Annotation("role", role),
                     new Annotation("ipfs_hash", ipfsHash ?? ""),
                     new Annotation("submitter_addr", await client.getOwnerAddress())
@@ -62,6 +63,20 @@ async function submmitStatement(statementText: string, role: string, expiryDays:
     return [];
 }
 
+function saveEntityKey(entityKey: string){
+    const file = "statementKeys.json";
+    let keys: string[] = [];
+
+    if (fs.existsSync(file)){
+        keys = JSON.parse(fs.readFileSync(file, "utf-8"));
+    }
+
+    if(!keys.includes(entityKey)){
+        keys.push(entityKey);
+        fs.writeFileSync(file, JSON.stringify(keys,null,2));
+    }
+}
+
 async function main() {
     
     const reciepts = await submmitStatement(
@@ -73,6 +88,7 @@ async function main() {
 
     for (const reciept of reciepts){
         console.log(`Entity with ID: ${reciept.entityKey} \nwas created with BTL: ${reciept.expirationBlock}`);
+        saveEntityKey(reciept.entityKey);
     }
 
     // Print out the balance
