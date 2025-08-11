@@ -63,8 +63,9 @@ async function submmitStatement(statementText: string, role: string, expiryDays:
     return [];
 }
 
-function saveEntityKey(entityKey: string){
+async function saveEntityKey(entityKey: string){
     const file = "statementKeys.json";
+    console.log("saving entityKey");
     let keys: string[] = [];
 
     if (fs.existsSync(file)){
