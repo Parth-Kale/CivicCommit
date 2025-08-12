@@ -1,0 +1,126 @@
+import { program } from 'commander';
+import { submitStatement, getProjectEntities} from './app.js';
+
+program
+  .name('civic-commit')
+  .description('CLI for CivicCommit')
+  .version('0.0.1a');
+
+program
+  .command('submit')
+  .description('Submit a new political statement')
+  .requiredOption('-s, --statement <text>', 'The statement text to submit')
+  .requiredOption('-r, --role <role>', 'Role of the submitter (e.g., politician, citizen, organization)')
+  .option('-e, --expiry <days>', 'Days until expiry', '365')
+  .action(async (options) => {
+    try {
+      const expiryDays = parseInt(options.expiry);
+      console.log(`Submitting statement: "${options.statement}"`);
+      console.log(`Role: ${options.role}, Expiry: ${expiryDays} days`);
+      
+      const receipts = await submitStatement(
+        options.statement,
+        options.role,
+        expiryDays,
+        options.ipfs
+      );
+
+      if (receipts.length > 0) {
+        console.log('\nSuccess! Statement submitted with the following details:');
+        receipts.forEach(receipt => {
+          console.log(`Entity ID: ${receipt.entityKey}`);
+          console.log(`Expires at block: ${receipt.expirationBlock}`);
+        });
+      } else {
+        console.log('Failed to submit statement.');
+      }
+    } catch (error) {
+      console.error('Error submitting statement:', (error as Error).message);
+      process.exit(1);
+    }
+  });
+
+program
+  .command('list')
+  .description('List all CivicCommit statements')
+  .option('-j, --json', 'Output as JSON')
+  .option('-r, --role <role>', 'Filter by role')
+  .action(async (options) => {
+    try {
+      console.log('Fetching CivicCommit statements...');
+      const entities = await getProjectEntities();
+
+      if (entities.length === 0) {
+        console.log('No statements found.');
+        return;
+      }
+
+      let filteredEntities = entities;
+      if (options.role) {
+        filteredEntities = entities.filter(entity => {
+          const roleAnnotation = entity.metadata?.stringAnnotations?.find(
+            ann => ann.key === 'role'
+          );
+          return roleAnnotation?.value === options.role;
+        });
+      }
+
+      if (options.json) {
+        console.log(JSON.stringify(filteredEntities, null, 2));
+      } else {
+        console.log(`\nFound ${filteredEntities.length} statement(s):\n`);
+        filteredEntities.forEach((entity, index) => {
+          const roleAnnotation = entity.metadata?.stringAnnotations?.find(ann => ann.key === 'role');
+          const expiryAnnotation = entity.metadata?.numericAnnotations?.find(ann => ann.key === 'exipry');
+          const submitterAnnotation = entity.metadata?.stringAnnotations?.find(ann => ann.key === 'submitter_addr');
+
+          console.log(`${index + 1}. Statement: "${entity.content}"`);
+          console.log(`   Entity ID: ${entity.entityKey}`);
+          console.log(`   Role: ${roleAnnotation?.value || 'Unknown'}`);
+          console.log(`   Submitter: ${submitterAnnotation?.value || 'Unknown'}`);
+          console.log(`   Expires at block: ${entity.metadata?.expiresAtBlock ?? 'Unknown'}`);
+          if (expiryAnnotation) {
+            const expiryDate = new Date(Number(expiryAnnotation.value));
+            console.log(`   Expiry date: ${expiryDate.toISOString()}`);
+          }
+          console.log('');
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching statements:', (error as Error).message);
+      process.exit(1);
+    }
+  });
+
+//Temporary roles till proper implementation
+program
+  .command('roles')
+  .description('List unique roles from submitted statements')
+  .action(async () => {
+    try {
+      const entities = await getProjectEntities();
+      const roles = new Set<string>();
+      
+      entities.forEach(entity => {
+        const roleAnnotation = entity.metadata?.stringAnnotations?.find(ann => ann.key === 'role');
+        if (roleAnnotation?.value) {
+          roles.add(roleAnnotation.value);
+        }
+      });
+
+      if (roles.size === 0) {
+        console.log('No roles found in submitted statements.');
+      } else {
+        console.log('Available roles:');
+        Array.from(roles).sort().forEach(role => {
+          console.log(`  - ${role}`);
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching roles:', (error as Error).message);
+      process.exit(1);
+    }
+  });
+
+// Parse command line arguments
+program.parse();

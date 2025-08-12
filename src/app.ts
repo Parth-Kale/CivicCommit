@@ -29,7 +29,7 @@ const client: GolemBaseClient = await createClient(
     'wss://kaolin.holesky.golem-base.io/rpc/ws'  // The web socket address
 )
 
-async function submmitStatement(statementText: string, role: string, expiryDays: number, ipfsHash?: string): Promise<CreateEntityReceipt[]>{
+async function submitStatement(statementText: string, role: string, expiryDays: number, ipfsHash?: string): Promise<CreateEntityReceipt[]>{
     
     //Here we convert the expiry days number to BTL (Block Time to Live)
     const btl = expiryDays * 1440;
@@ -45,7 +45,7 @@ async function submmitStatement(statementText: string, role: string, expiryDays:
                     new Annotation("submitter_addr", await client.getOwnerAddress())
                 ],
             numericAnnotations: [
-                    new Annotation("exipry", Date.now() + expiryDays * 86400000) //Abosolute expiry timestapmp
+                    new Annotation("expiry", Date.now() + expiryDays * 86400000) //Abosolute expiry timestapmp
                 ]
         }
     ];
@@ -67,7 +67,7 @@ async function submmitStatement(statementText: string, role: string, expiryDays:
 
 async function saveEntityKey(entityKey: string){
     const file = "statementKeys.json";
-    console.log("saving entityKey");
+    //console.log("saving entityKey");
     let keys: string[] = [];
 
     if (fs.existsSync(file)){
@@ -82,18 +82,6 @@ async function saveEntityKey(entityKey: string){
 
 async function main() {
     
-    // const reciepts = await submmitStatement(
-    //     "Political Pledge: Increase renewable energy funding by 20% till the year 2030",
-    //     "politician",
-    //     1,
-    //     undefined
-    // );
-
-    // for (const reciept of reciepts){
-    //     console.log(`Entity with ID: ${reciept.entityKey} \nwas created with BTL: ${reciept.expirationBlock}`);
-    //     saveEntityKey(reciept.entityKey);
-    // }
-
     // Print out the balance
 
     const address = await client.getOwnerAddress();
@@ -104,14 +92,12 @@ async function main() {
     });
 
     console.log(`Balance for address ${address} (Wei, Eth):`);
-    console.log(`${balanceWei} Wei, ${balanceWei / 10n ** 18n} Eth`);
+    console.log(`${balanceWei} Wei, ${balanceWei / 10n ** 18n} Eth \n`);
 
-
-    //await debugQuery();
     const entities = await getProjectEntities();
 
-    console.log('\nComplete data as JSON:');
-    console.log(JSON.stringify(entities, null, 2));
+    //console.log('\nComplete data as JSON:');
+    //console.log(JSON.stringify(entities, null, 2));
 
 }
 async function getProjectEntities() {
@@ -152,6 +138,7 @@ async function getProjectEntities() {
     }
 }
 
-main()
+main();
 
-export { submmitStatement as submitStatement, getProjectEntities, saveEntityKey };
+
+export { submitStatement, getProjectEntities, saveEntityKey };

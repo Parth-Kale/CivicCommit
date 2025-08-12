@@ -6,7 +6,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "build": "tsc",
-    "app": "node dist/app.js",
+    "app": "node dist/cli.js",
     "wallet": "node dist/wallet.js"
   },
   "repository": {
