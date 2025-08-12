@@ -80,17 +80,17 @@ async function saveEntityKey(entityKey: string){
 
 async function main() {
     
-    const reciepts = await submmitStatement(
-        "Political Pledge: Increase renewable energy funding by 20% till the year 2030",
-        "politician",
-        1,
-        undefined
-    );
+    // const reciepts = await submmitStatement(
+    //     "Political Pledge: Increase renewable energy funding by 20% till the year 2030",
+    //     "politician",
+    //     1,
+    //     undefined
+    // );
 
-    for (const reciept of reciepts){
-        console.log(`Entity with ID: ${reciept.entityKey} \nwas created with BTL: ${reciept.expirationBlock}`);
-        saveEntityKey(reciept.entityKey);
-    }
+    // for (const reciept of reciepts){
+    //     console.log(`Entity with ID: ${reciept.entityKey} \nwas created with BTL: ${reciept.expirationBlock}`);
+    //     saveEntityKey(reciept.entityKey);
+    // }
 
     // Print out the balance
 
@@ -104,6 +104,74 @@ async function main() {
     console.log(`Balance for address ${address} (Wei, Eth):`);
     console.log(`${balanceWei} Wei, ${balanceWei / 10n ** 18n} Eth`);
 
+
+    //await debugQuery();
+    const entities = await getProjectEntities();
+
+    console.log('\nComplete data as JSON:');
+    console.log(JSON.stringify(entities, null, 2));
+
+}
+async function getProjectEntities() {
+    try {
+        // Query with proper quoted syntax
+        const results = await client.queryEntities('project="CivicCommit"');
+        
+        // Process results asynchronously
+        const processedEntities = await Promise.all(
+            results.map(async (entity) => {
+                try {
+                    const metadata = await client.getEntityMetaData(entity.entityKey);
+                    return {
+                        entityKey: entity.entityKey,
+                        content: decoder.decode(entity.storageValue),
+                        metadata: {
+                            expiresAtBlock: metadata.expiresAtBlock,
+                            owner: metadata.owner,
+                            stringAnnotations: metadata.stringAnnotations,
+                            numericAnnotations: metadata.numericAnnotations
+                        }
+                    };
+                } catch (e) {
+                    console.error(`Error processing entity ${entity.entityKey}:`, e);
+                    return {
+                        entityKey: entity.entityKey,
+                        content: decoder.decode(entity.storageValue),
+                        error: (e as Error).message
+                    };
+                }
+            })
+        );
+
+        return processedEntities.filter(e => !e.error);
+    } catch (e) {
+        console.error("Error querying entities:", e);
+        return [];
+    }
+}
+
+async function debugQuery() {
+    const testQueries = [
+        'project=CivicCommit',
+        'project=="CivicCommit"',
+        'project="CivicCommit"',
+        '"project"="CivicCommit"',
+        'stringAnnotations.project=CivicCommit',
+        'stringAnnotations.project=="CivicCommit"'
+    ];
+
+    for (const query of testQueries) {
+        try {
+            console.log(`Trying query: ${query}`);
+            const results = await client.queryEntities(query);
+            console.log(`Success! Found ${results.length} entities`);
+            console.log(results);
+            return results;
+        } catch (e) {
+            console.log(`Query failed: ${(e as Error).message}`);
+        }
+    }
+    return [];
 }
 
 main()
