@@ -63,6 +63,8 @@ async function submmitStatement(statementText: string, role: string, expiryDays:
     return [];
 }
 
+//Function to store the entity key (Redundant currently)
+
 async function saveEntityKey(entityKey: string){
     const file = "statementKeys.json";
     console.log("saving entityKey");
@@ -150,28 +152,6 @@ async function getProjectEntities() {
     }
 }
 
-async function debugQuery() {
-    const testQueries = [
-        'project=CivicCommit',
-        'project=="CivicCommit"',
-        'project="CivicCommit"',
-        '"project"="CivicCommit"',
-        'stringAnnotations.project=CivicCommit',
-        'stringAnnotations.project=="CivicCommit"'
-    ];
-
-    for (const query of testQueries) {
-        try {
-            console.log(`Trying query: ${query}`);
-            const results = await client.queryEntities(query);
-            console.log(`Success! Found ${results.length} entities`);
-            console.log(results);
-            return results;
-        } catch (e) {
-            console.log(`Query failed: ${(e as Error).message}`);
-        }
-    }
-    return [];
-}
-
 main()
+
+export { submmitStatement as submitStatement, getProjectEntities, saveEntityKey };

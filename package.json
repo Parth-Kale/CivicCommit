@@ -5,7 +5,6 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-
     "build": "tsc",
     "app": "node dist/app.js",
     "wallet": "node dist/wallet.js"
@@ -17,17 +16,18 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-
   "type": "module",
-
   "bugs": {
     "url": "https://github.com/Parth-Kale/CivicCommit/issues"
   },
   "homepage": "https://github.com/Parth-Kale/CivicCommit#readme",
   "devDependencies": {
-    "typescript": "^5.9.2",
     "@ethereumjs/wallet": "^10.0.0",
-    "golem-base-sdk":"^0.1.8",
-    "tslib": "^2.8.1"
+    "golem-base-sdk": "^0.1.8",
+    "tslib": "^2.8.1",
+    "typescript": "^5.9.2"
+  },
+  "dependencies": {
+    "commander": "^14.0.0"
   }
 }
