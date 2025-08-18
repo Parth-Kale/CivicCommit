@@ -9,6 +9,8 @@ import {
     type CreateEntityReceipt
   } from "golem-base-sdk"
 
+import { VALID_ROLES , isRoleValid, getRoleConfig, VALID_ROLE_IDS} from "./systems/roles.js";
+
 
 const filename = "private.key"; // This is only for dev purposes and will be replcaed in Phase 2
 if (!fs.existsSync(filename)){
@@ -31,6 +33,19 @@ const client: GolemBaseClient = await createClient(
 
 async function submitStatement(statementText: string, role: string, expiryDays: number, ipfsHash?: string): Promise<CreateEntityReceipt[]>{
     
+    //Stuff to check if the roleis valid or not
+    if (!isRoleValid(role)) {
+        throw new Error(`Invalid role. Valid roles are: ${VALID_ROLE_IDS.join(', ')}`);
+      }
+    
+      // Get role-specific rules
+      const roleConfig = getRoleConfig(role);
+      
+      // Validate expiry for the specific role
+      if (expiryDays < roleConfig.minExpiryDays) {
+        throw new Error(`${roleConfig.label} pledges require minimum ${roleConfig.minExpiryDays} day duration`);
+      }
+
     //Here we convert the expiry days number to BTL (Block Time to Live)
     const btl = expiryDays * 1440;
     

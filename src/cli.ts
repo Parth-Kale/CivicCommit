@@ -1,5 +1,7 @@
 import { program } from 'commander';
 import { submitStatement, getProjectEntities} from './app.js';
+import { VALID_ROLES , isRoleValid, getRoleConfig, VALID_ROLE_IDS} from "./systems/roles.js";
+
 
 program
   .name('civic-commit')
@@ -7,37 +9,43 @@ program
   .version('0.0.1a');
 
 program
-  .command('submit')
-  .description('Submit a new political statement')
-  .requiredOption('-s, --statement <text>', 'The statement text to submit')
-  .requiredOption('-r, --role <role>', 'Role of the submitter (e.g., politician, citizen, organization)')
-  .option('-e, --expiry <days>', 'Days until expiry', '365')
-  .action(async (options) => {
+    .command('submit')
+    .description('Submit a new political statement')
+    .requiredOption('-s, --statement <text>', 'The statement text to submit')
+    .requiredOption('-r, --role <role>', `Role of the submitter (choices: ${VALID_ROLE_IDS.join(', ')})`)
+    .option('-e, --expiry <days>', 'Days until expiry', '30')
+    .option('-i, --ipfs <hash>', 'IPFS hash for additional data')
+    .action(async (options) => {
     try {
-      const expiryDays = parseInt(options.expiry);
-      console.log(`Submitting statement: "${options.statement}"`);
-      console.log(`Role: ${options.role}, Expiry: ${expiryDays} days`);
-      
-      const receipts = await submitStatement(
-        options.statement,
-        options.role,
-        expiryDays,
-        options.ipfs
-      );
+        if (!isRoleValid(options.role)) {
+        throw new Error(`Invalid role. Valid roles are: ${VALID_ROLE_IDS.join(', ')}`);
+        }
+        
+        const roleConfig = getRoleConfig(options.role);
+        const expiryDays = parseInt(options.expiry);
+        console.log(`Submitting statement: "${options.statement}"`);
+        console.log(`Role: ${options.role}, Expiry: ${expiryDays} days`);
+        
+        const receipts = await submitStatement(
+            options.statement,
+            options.role,
+            expiryDays,
+            options.ipfs
+        );
 
-      if (receipts.length > 0) {
-        console.log('\nSuccess! Statement submitted with the following details:');
-        receipts.forEach(receipt => {
-          console.log(`Entity ID: ${receipt.entityKey}`);
-          console.log(`Expires at block: ${receipt.expirationBlock}`);
-        });
-      } else {
-        console.log('Failed to submit statement.');
-      }
-    } catch (error) {
-      console.error('Error submitting statement:', (error as Error).message);
-      process.exit(1);
-    }
+        if (receipts.length > 0) {
+            console.log('\nSuccess! Statement submitted with the following details:');
+            receipts.forEach(receipt => {
+            console.log(`Entity ID: ${receipt.entityKey}`);
+            console.log(`Expires at block: ${receipt.expirationBlock}`);
+            });
+        } else {
+            console.log('Failed to submit statement.');
+        }
+        } catch (error) {
+        console.error('Error submitting statement:', (error as Error).message);
+        process.exit(1);
+        }
   });
 
 program
