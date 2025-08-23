@@ -61,6 +61,7 @@ async function submitStatement(statementText: string, role: string, expiryDays: 
                     new Annotation("submitter_addr", await client.getOwnerAddress())
                 ],
             numericAnnotations: [
+                    new Annotation("timestamp", Date.now()),
                     new Annotation("expiry", Date.now() + expiryDays * 86400000) //Abosolute expiry timestapmp
                 ]
         }

@@ -1,6 +1,6 @@
 import { program } from 'commander';
-import { submitStatement, getProjectEntities} from './app.js';
-import { VALID_ROLES , isRoleValid, getRoleConfig, VALID_ROLE_IDS} from "./systems/roles.js";
+import { submitStatement, getProjectEntities} from '../app.js';
+import { VALID_ROLES , isRoleValid, getRoleConfig, VALID_ROLE_IDS} from "../systems/roles.js";
 
 
 program
@@ -90,12 +90,25 @@ program
         filteredEntities.forEach((entity, index) => {
           const roleAnnotation = entity.metadata?.stringAnnotations?.find(ann => ann.key === 'role');
           const expiryAnnotation = entity.metadata?.numericAnnotations?.find(ann => ann.key === 'expiry');
+          const timestampAnnotation = entity.metadata?.numericAnnotations?.find(ann => ann.key === 'timestamp');
           const submitterAnnotation = entity.metadata?.stringAnnotations?.find(ann => ann.key === 'submitter_addr');
 
           console.log(`${index + 1}. Statement: "${entity.content}"`);
           console.log(`   Entity ID: ${entity.entityKey}`);
           console.log(`   Role: ${roleAnnotation?.value || 'Unknown'}`);
           console.log(`   Submitter: ${submitterAnnotation?.value || 'Unknown'}`);
+
+          if (timestampAnnotation) {
+            const submissionDate = new Date(Number(timestampAnnotation.value));
+            const day = String(submissionDate.getDate()).padStart(2, '0');
+            const month = String(submissionDate.getMonth() + 1).padStart(2, '0');
+            const year = submissionDate.getFullYear();
+            console.log(`   Submitted on: ${day}-${month}-${year}`);
+          } else {
+            console.log(`   Submitted on: Unknown`);
+          }
+
+
           console.log(`   Expires at block: ${entity.metadata?.expiresAtBlock ?? 'Unknown'}`);
           if (expiryAnnotation) {
             const expiryDate = new Date(Number(expiryAnnotation.value));
@@ -103,6 +116,8 @@ program
             const month = String(expiryDate.getMonth() + 1).padStart(2, '0');
             const year = expiryDate.getFullYear();
             console.log(`   Expiry date: ${day}-${month}-${year}`);
+          } else{
+            console.log("   Expiry date : Unknown");
           }
           console.log('');
         });

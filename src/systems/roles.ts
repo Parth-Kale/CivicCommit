@@ -18,7 +18,12 @@ export const VALID_ROLES = {
         id: 'anonymous',
         label: 'Anonymous Person',
         minExpiryDays: 14
-    }
+    },
+    DEV: {
+      id: 'dev',
+      label: 'Developer',
+      minExpiryDays: 0
+  }
   } as const;
   
   export type ValidRole = keyof typeof VALID_ROLES;                 
