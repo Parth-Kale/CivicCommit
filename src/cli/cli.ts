@@ -1,5 +1,5 @@
 import { program } from 'commander';
-import { submitStatement, getProjectEntities} from '../app.js';
+import { submitStatement, getProjectEntities, sortEntities} from '../app.js';
 import { VALID_ROLES , isRoleValid, getRoleConfig, VALID_ROLE_IDS} from "../systems/roles.js";
 
 
@@ -54,6 +54,7 @@ program
   .option('-j, --json', 'Output as JSON')
   .option('-r, --role <role>', 'Filter by role')
   .option('-s, --submitter <address>', 'Filter by Submitter Address')
+  .option('-o, --sort <order>', 'Sort order (newest or oldest)', 'newest')
   .action(async (options) => {
     try {
       console.log('Fetching CivicCommit statements...');
@@ -83,10 +84,19 @@ program
         });
       }
 
+      if (options.sort) {
+        if (options.sort !== 'newest' && options.sort !== 'oldest') {
+          throw new Error('Invalid sort order. Use "newest" or "oldest".');
+        }
+        filteredEntities = sortEntities(filteredEntities, options.sort);
+      }
+
       if (options.json) {
         console.log(JSON.stringify(filteredEntities, null, 2));
       } else {
+
         console.log(`\nFound ${filteredEntities.length} statement(s):\n`);
+        
         filteredEntities.forEach((entity, index) => {
           const roleAnnotation = entity.metadata?.stringAnnotations?.find(ann => ann.key === 'role');
           const expiryAnnotation = entity.metadata?.numericAnnotations?.find(ann => ann.key === 'expiry');
