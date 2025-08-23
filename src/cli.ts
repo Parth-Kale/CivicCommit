@@ -53,6 +53,7 @@ program
   .description('List all CivicCommit statements')
   .option('-j, --json', 'Output as JSON')
   .option('-r, --role <role>', 'Filter by role')
+  .option('-s, --submitter <address>', 'Filter by Submitter Address')
   .action(async (options) => {
     try {
       console.log('Fetching CivicCommit statements...');
@@ -73,13 +74,22 @@ program
         });
       }
 
+      if (options.submitter) {
+        filteredEntities = filteredEntities.filter(entity => {
+          const submitterAnnotation = entity.metadata?.stringAnnotations.find(
+            ann => ann.key === 'submitter_addr'
+          );
+          return submitterAnnotation?.value?.toLowerCase() === options.submitter.toLowerCase();
+        });
+      }
+
       if (options.json) {
         console.log(JSON.stringify(filteredEntities, null, 2));
       } else {
         console.log(`\nFound ${filteredEntities.length} statement(s):\n`);
         filteredEntities.forEach((entity, index) => {
           const roleAnnotation = entity.metadata?.stringAnnotations?.find(ann => ann.key === 'role');
-          const expiryAnnotation = entity.metadata?.numericAnnotations?.find(ann => ann.key === 'exipry');
+          const expiryAnnotation = entity.metadata?.numericAnnotations?.find(ann => ann.key === 'expiry');
           const submitterAnnotation = entity.metadata?.stringAnnotations?.find(ann => ann.key === 'submitter_addr');
 
           console.log(`${index + 1}. Statement: "${entity.content}"`);
@@ -89,7 +99,10 @@ program
           console.log(`   Expires at block: ${entity.metadata?.expiresAtBlock ?? 'Unknown'}`);
           if (expiryAnnotation) {
             const expiryDate = new Date(Number(expiryAnnotation.value));
-            console.log(`   Expiry date: ${expiryDate.toISOString()}`);
+            const day = String(expiryDate.getDate()).padStart(2, '0');
+            const month = String(expiryDate.getMonth() + 1).padStart(2, '0');
+            const year = expiryDate.getFullYear();
+            console.log(`   Expiry date: ${day}-${month}-${year}`);
           }
           console.log('');
         });

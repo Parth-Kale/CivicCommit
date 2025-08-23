@@ -46,8 +46,9 @@ async function submitStatement(statementText: string, role: string, expiryDays: 
         throw new Error(`${roleConfig.label} pledges require minimum ${roleConfig.minExpiryDays} day duration`);
       }
 
-    //Here we convert the expiry days number to BTL (Block Time to Live)
-    const btl = expiryDays * 1440;
+    //Here we convert the expiry days number to BTL (Block Time to Live) (NEEDS CLARIFICATION!!!!!!)
+    const btl = expiryDays * 1440 * 30; // BTL lasts 2 sec so 1440 = 30sec * 60mins * 24 hours (to make a day)
+    
     
     const creates: GolemBaseCreate[] = [
         {
@@ -79,6 +80,7 @@ async function submitStatement(statementText: string, role: string, expiryDays: 
 }
 
 //Function to store the entity key (Redundant currently)
+// This function exists only to save the keys in a json, was used for some testing.
 
 async function saveEntityKey(entityKey: string){
     const file = "statementKeys.json";
@@ -99,6 +101,16 @@ async function main() {
     
     // Print out the balance
 
+    printBalance();
+
+    const entities = await getProjectEntities();
+
+    //console.log('\nComplete data as JSON:');
+    //console.log(JSON.stringify(entities, null, 2));
+
+}
+
+async function printBalance() {
     const address = await client.getOwnerAddress();
 
     const balanceWei = await client.getRawClient().httpClient.getBalance({
@@ -108,13 +120,9 @@ async function main() {
 
     console.log(`Balance for address ${address} (Wei, Eth):`);
     console.log(`${balanceWei} Wei, ${balanceWei / 10n ** 18n} Eth \n`);
-
-    const entities = await getProjectEntities();
-
-    //console.log('\nComplete data as JSON:');
-    //console.log(JSON.stringify(entities, null, 2));
-
 }
+
+
 async function getProjectEntities() {
     try {
         // Query with proper quoted syntax
