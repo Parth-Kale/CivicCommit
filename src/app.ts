@@ -162,17 +162,36 @@ async function getProjectEntities() {
     }
 }
 
-function sortEntities(entities: any[], sortOrder: 'newest' | 'oldest' = 'newest'){
+function sortEntities(entities: any[], sortOrder: 'newest' | 'oldest'|'expiry-asc'|'expiry-desc' = 'newest'){
     return entities.sort((a, b) => {
         const getTimestamp = (entity: any) => {
             const timestampAnnotation = entity.metadata.numericAnnotations?.find( (ann: any) => ann.key === 'timestamp');
             return timestampAnnotation ? timestampAnnotation.value : 0;
         };
 
+        const getExpiry = (entity: any) => {
+            const expiryAnnotation = entity.metadata.numericAnnotations?.find( (ann: any) => ann.key === 'expiry');
+            return expiryAnnotation ? expiryAnnotation.value : 0;
+        };
+
+
         const timestampA = getTimestamp(a);
         const timestampB = getTimestamp(b);
+        const expiryA = getExpiry(a);
+        const expiryB = getExpiry(b);
 
-        return sortOrder === 'newest' ? timestampB - timestampA : timestampA - timestampB;
+        switch(sortOrder){
+            case 'newest':
+                return timestampB - timestampA;
+            case 'oldest':
+                return timestampA - timestampB;
+            case 'expiry-asc':
+                return expiryA - expiryB;
+            case 'expiry-desc':
+                return expiryB - expiryA;
+            default:
+                return timestampA - timestampB;
+        }   
     });
 }
 
