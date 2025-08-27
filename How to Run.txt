@@ -1,5 +1,5 @@
 do the following in cmd:
 
-node dist/cli.js {command here}
+node dist/cli/cli.js {command here}
 
 Additional info inside the application

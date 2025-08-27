@@ -7,7 +7,7 @@
   program
     .name('civic-commit')
     .description('CLI for CivicCommit')
-    .version('0.0.1a');
+    .version('0.0.2a');
 
   program
       .command('submit')
