@@ -1,5 +1,5 @@
 import { program } from 'commander';
-import { submitStatement, getProjectEntities, sortEntities} from '../app.js';
+import { submitStatement, getProjectEntities, sortEntities, filterEntitiesByRole, filterEntitiesBySubmitter, filterEntitiesByDateRange} from '../app.js';
 import { VALID_ROLES , isRoleValid, getRoleConfig, VALID_ROLE_IDS} from "../systems/roles.js";
 
 
@@ -55,6 +55,8 @@ program
   .option('-r, --role <role>', 'Filter by role')
   .option('-s, --submitter <address>', 'Filter by Submitter Address')
   .option('-o, --sort <order>', 'Sort order (newest or oldest)', 'newest')
+  .option('-b, --begin-date <date>', 'Filter by begin date (dd-mm-yyyy)')
+  .option('-e, --end-date <date>', 'Filter by end date (dd-mm-yyyy)')
   .action(async (options) => {
     try {
       console.log('Fetching CivicCommit statements...');
@@ -67,21 +69,11 @@ program
 
       let filteredEntities = entities;
       if (options.role) {
-        filteredEntities = entities.filter(entity => {
-          const roleAnnotation = entity.metadata?.stringAnnotations?.find(
-            ann => ann.key === 'role'
-          );
-          return roleAnnotation?.value === options.role;
-        });
+        filteredEntities = filterEntitiesByRole(filteredEntities, options.role);
       }
 
       if (options.submitter) {
-        filteredEntities = filteredEntities.filter(entity => {
-          const submitterAnnotation = entity.metadata?.stringAnnotations.find(
-            ann => ann.key === 'submitter_addr'
-          );
-          return submitterAnnotation?.value?.toLowerCase() === options.submitter.toLowerCase();
-        });
+        filteredEntities = filterEntitiesBySubmitter(filteredEntities, options.submitter);
       }
 
       if (options.sort) {
@@ -89,6 +81,17 @@ program
           throw new Error('Invalid sort order. Use "newest" or "oldest".');
         }
         filteredEntities = sortEntities(filteredEntities, options.sort);
+      }
+
+      if (options.beginDate && options.endDate) {
+        // Basic date format validation (dd-mm-yyyy)
+        const dateRegex = /^\d{2}-\d{2}-\d{4}$/;
+        if (!dateRegex.test(options.beginDate) || !dateRegex.test(options.endDate)) {
+          throw new Error('Invalid date format. Please use dd-mm-yyyy.');
+        }
+        filteredEntities = filterEntitiesByDateRange(filteredEntities, options.beginDate, options.endDate);
+      } else if (options.beginDate || options.endDate) {
+        throw new Error('Both --begin-date and --end-date must be provided for date range filtering.');
       }
 
       if (options.json) {

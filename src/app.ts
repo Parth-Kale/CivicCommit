@@ -80,28 +80,11 @@ async function submitStatement(statementText: string, role: string, expiryDays: 
     return [];
 }
 
-//Function to store the entity key (Redundant currently)
-// This function exists only to save the keys in a json, was used for some testing.
-
-async function saveEntityKey(entityKey: string){
-    const file = "statementKeys.json";
-    //console.log("saving entityKey");
-    let keys: string[] = [];
-
-    if (fs.existsSync(file)){
-        keys = JSON.parse(fs.readFileSync(file, "utf-8"));
-    }
-
-    if(!keys.includes(entityKey)){
-        keys.push(entityKey);
-        fs.writeFileSync(file, JSON.stringify(keys,null,2));
-    }
-}
-
 async function main() {
     
     // Print out the balance
 
+    console.log(" ");
     printBalance();
 
     const entities = await getProjectEntities();
@@ -176,7 +159,47 @@ function sortEntities(entities: any[], sortOrder: 'newest' | 'oldest' = 'newest'
     });
 }
 
+function filterEntitiesByRole(entities: any[], role: string) {
+    return entities.filter(entity => {
+        const roleAnnotation = entity.metadata?.stringAnnotations?.find(
+            (ann: any) => ann.key === 'role'
+        );
+        return roleAnnotation?.value === role;
+    });
+}
+
+function filterEntitiesBySubmitter(entities: any[], submitterAddress: string) {
+    return entities.filter(entity => {
+        const submitterAnnotation = entity.metadata?.stringAnnotations.find(
+            (ann: any) => ann.key === 'submitter_addr'
+        );
+        return submitterAnnotation?.value?.toLowerCase() === submitterAddress.toLowerCase();
+    });
+}
+
+function filterEntitiesByDateRange(entities: any[], beginDateStr: string, endDateStr: string) {
+    const parseDate = (dateStr: string) => {
+        const [day, month, year] = dateStr.split('-').map(Number);
+        return new Date(year, month - 1, day).getTime(); // Month is 0-indexed
+    };
+
+    const beginTimestamp = parseDate(beginDateStr);
+    // Add 23 hours, 59 minutes, 59 seconds, and 999 milliseconds to the end date to include the whole day
+    const endTimestamp = parseDate(endDateStr) + 86399999; 
+
+    return entities.filter(entity => {
+        const timestampAnnotation = entity.metadata?.numericAnnotations?.find(
+            (ann: any) => ann.key === 'timestamp'
+        );
+        if (!timestampAnnotation) {
+            return false;
+        }
+        const entityTimestamp = Number(timestampAnnotation.value);
+        return entityTimestamp >= beginTimestamp && entityTimestamp <= endTimestamp;
+    });
+}
+
 main();
 
 
-export { submitStatement, getProjectEntities, saveEntityKey, sortEntities };
+export { submitStatement, getProjectEntities, sortEntities, filterEntitiesByRole, filterEntitiesBySubmitter, filterEntitiesByDateRange };
