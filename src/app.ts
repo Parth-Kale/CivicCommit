@@ -62,9 +62,8 @@ async function submitStatement(statementText: string, role: string, expiryDays: 
     catch(e){
         console.log(`Error: `);
         console.log((e as Error).message);
+        throw new Error(`Failed to submit statement: ` + (e as Error).message);
     }
-
-    return [];
 }
 
 async function main() {
