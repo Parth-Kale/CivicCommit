@@ -33,19 +33,6 @@ const client: GolemBaseClient = await createClient(
 
 async function submitStatement(statementText: string, role: string, expiryDays: number, ipfsHash?: string): Promise<CreateEntityReceipt[]>{
     
-    //Stuff to check if the roleis valid or not
-    if (!isRoleValid(role)) {
-        throw new Error(`Invalid role. Valid roles are: ${VALID_ROLE_IDS.join(', ')}`);
-      }
-    
-      // Get role-specific rules
-      const roleConfig = getRoleConfig(role);
-      
-      // Validate expiry for the specific role
-      if (expiryDays < roleConfig.minExpiryDays) {
-        throw new Error(`${roleConfig.label} pledges require minimum ${roleConfig.minExpiryDays} day duration`);
-      }
-
     //Here we convert the expiry days number to BTL (Block Time to Live) (NEEDS CLARIFICATION!!!!!!)
     const btl = expiryDays * 1440 * 30; // BTL lasts 2 sec so 1440 = 30sec * 60mins * 24 hours (to make a day)
     
@@ -75,26 +62,7 @@ async function submitStatement(statementText: string, role: string, expiryDays: 
     catch(e){
         console.log(`Error: `);
         console.log((e as Error).message);
-    }
-
-    return [];
-}
-
-//Function to store the entity key (Redundant currently)
-// This function exists only to save the keys in a json, was used for some testing.
-
-async function saveEntityKey(entityKey: string){
-    const file = "statementKeys.json";
-    //console.log("saving entityKey");
-    let keys: string[] = [];
-
-    if (fs.existsSync(file)){
-        keys = JSON.parse(fs.readFileSync(file, "utf-8"));
-    }
-
-    if(!keys.includes(entityKey)){
-        keys.push(entityKey);
-        fs.writeFileSync(file, JSON.stringify(keys,null,2));
+        throw new Error(`Failed to submit statement: ` + (e as Error).message);
     }
 }
 
@@ -102,6 +70,7 @@ async function main() {
     
     // Print out the balance
 
+    console.log(" ");
     printBalance();
 
     const entities = await getProjectEntities();
@@ -195,7 +164,47 @@ function sortEntities(entities: any[], sortOrder: 'newest' | 'oldest'|'expiry-as
     });
 }
 
+function filterEntitiesByRole(entities: any[], role: string) {
+    return entities.filter(entity => {
+        const roleAnnotation = entity.metadata?.stringAnnotations?.find(
+            (ann: any) => ann.key === 'role'
+        );
+        return roleAnnotation?.value === role;
+    });
+}
+
+function filterEntitiesBySubmitter(entities: any[], submitterAddress: string) {
+    return entities.filter(entity => {
+        const submitterAnnotation = entity.metadata?.stringAnnotations.find(
+            (ann: any) => ann.key === 'submitter_addr'
+        );
+        return submitterAnnotation?.value?.toLowerCase() === submitterAddress.toLowerCase();
+    });
+}
+
+function filterEntitiesByDateRange(entities: any[], beginDateStr: string, endDateStr: string) {
+    const parseDate = (dateStr: string) => {
+        const [day, month, year] = dateStr.split('-').map(Number);
+        return new Date(year, month - 1, day).getTime(); // Month is 0-indexed
+    };
+
+    const beginTimestamp = parseDate(beginDateStr);
+    // Add 23 hours, 59 minutes, 59 seconds, and 999 milliseconds to the end date to include the whole day
+    const endTimestamp = parseDate(endDateStr) + 86399999; 
+
+    return entities.filter(entity => {
+        const timestampAnnotation = entity.metadata?.numericAnnotations?.find(
+            (ann: any) => ann.key === 'timestamp'
+        );
+        if (!timestampAnnotation) {
+            return false;
+        }
+        const entityTimestamp = Number(timestampAnnotation.value);
+        return entityTimestamp >= beginTimestamp && entityTimestamp <= endTimestamp;
+    });
+}
+
 main();
 
 
-export { submitStatement, getProjectEntities, saveEntityKey, sortEntities };
+export { submitStatement, getProjectEntities, sortEntities, filterEntitiesByRole, filterEntitiesBySubmitter, filterEntitiesByDateRange };

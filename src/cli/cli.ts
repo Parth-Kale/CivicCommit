@@ -1,3 +1,4 @@
+
   import { program } from 'commander';
   import { submitStatement, getProjectEntities, sortEntities} from '../app.js';
   import { VALID_ROLES , isRoleValid, getRoleConfig, VALID_ROLE_IDS} from "../systems/roles.js";
@@ -96,6 +97,16 @@
           console.log(JSON.stringify(filteredEntities, null, 2));
         } else {
 
+      let filteredEntities = entities;
+      if (options.role) {
+        filteredEntities = filterEntitiesByRole(filteredEntities, options.role);
+      }
+
+      if (options.submitter) {
+        filteredEntities = filterEntitiesBySubmitter(filteredEntities, options.submitter);
+      }
+
+
           console.log(`\nFound ${filteredEntities.length} statement(s):\n`);
           
           filteredEntities.forEach((entity, index) => {
@@ -137,6 +148,7 @@
         console.error('Error fetching statements:', (error as Error).message);
         process.exit(1);
       }
+
     });
 
   //Temporary roles till proper implementation
@@ -147,6 +159,25 @@
       try {
         const entities = await getProjectEntities();
         const roles = new Set<string>();
+
+
+      if (options.beginDate && options.endDate) {
+        // Basic date format validation (dd-mm-yyyy)
+        const dateRegex = /^\d{2}-\d{2}-\d{4}$/;
+        if (!dateRegex.test(options.beginDate) || !dateRegex.test(options.endDate)) {
+          throw new Error('Invalid date format. Please use dd-mm-yyyy.');
+        }
+        filteredEntities = filterEntitiesByDateRange(filteredEntities, options.beginDate, options.endDate);
+      } else if (options.beginDate || options.endDate) {
+        throw new Error('Both --begin-date and --end-date must be provided for date range filtering.');
+      }
+
+      if (options.json) {
+        console.log(JSON.stringify(filteredEntities, null, 2));
+      } else {
+
+        console.log(`\nFound ${filteredEntities.length} statement(s):\n`);
+
         
         entities.forEach(entity => {
           const roleAnnotation = entity.metadata?.stringAnnotations?.find(ann => ann.key === 'role');
