@@ -33,19 +33,6 @@ const client: GolemBaseClient = await createClient(
 
 async function submitStatement(statementText: string, role: string, expiryDays: number, ipfsHash?: string): Promise<CreateEntityReceipt[]>{
     
-    //Stuff to check if the roleis valid or not
-    if (!isRoleValid(role)) {
-        throw new Error(`Invalid role. Valid roles are: ${VALID_ROLE_IDS.join(', ')}`);
-      }
-    
-      // Get role-specific rules
-      const roleConfig = getRoleConfig(role);
-      
-      // Validate expiry for the specific role
-      if (expiryDays < roleConfig.minExpiryDays) {
-        throw new Error(`${roleConfig.label} pledges require minimum ${roleConfig.minExpiryDays} day duration`);
-      }
-
     //Here we convert the expiry days number to BTL (Block Time to Live) (NEEDS CLARIFICATION!!!!!!)
     const btl = expiryDays * 1440 * 30; // BTL lasts 2 sec so 1440 = 30sec * 60mins * 24 hours (to make a day)
     
