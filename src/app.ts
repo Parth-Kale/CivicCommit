@@ -88,7 +88,7 @@ async function printBalance() {
         blockTag: 'latest'
     });
 
-    console.log(`Balance for address ${address} (Wei, Eth):`);
+    console.log(`\nBalance for address ${address} (Wei, Eth):`);
     console.log(`${balanceWei} Wei, ${balanceWei / 10n ** 18n} Eth \n`);
 }
 

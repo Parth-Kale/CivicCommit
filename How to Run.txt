@@ -1,5 +1,14 @@
-do the following in cmd:
+First do 
+>> npm i 
+to install all the dependencies.
 
-node dist/cli/cli.js {command here}
+Then, do
+>> npm run build
+>> npm run wallet
+to generate the private.key. Top it up on kaolin faucet.
+
+Then do the following in cmd:
+
+>> node dist/cli/cli.js {command here}
 
 Additional info inside the application
