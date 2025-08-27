@@ -1,6 +1,6 @@
 
   import { program } from 'commander';
-  import { submitStatement, getProjectEntities, sortEntities} from '../app.js';
+  import  { submitStatement, getProjectEntities, sortEntities, filterEntitiesByRole, filterEntitiesBySubmitter, filterEntitiesByDateRange } from '../app.js';
   import { VALID_ROLES , isRoleValid, getRoleConfig, VALID_ROLE_IDS} from "../systems/roles.js";
 
 
@@ -56,6 +56,8 @@
     .option('-r, --role <role>', 'Filter by role')
     .option('-s, --submitter <address>', 'Filter by Submitter Address')
     .option('-o, --sort <order>', 'Sort order (newest,oldest,expiry-asc,expiry-desc)', 'newest')
+    .option('-b, --begin-date <date>', 'Filter by start date (dd-mm-yyyy)')
+    .option('-e, --end-date <date>', 'Filter by end date (dd-mm-yyyy)')
     .action(async (options) => {
       try {
         console.log('Fetching CivicCommit statements...');
@@ -66,44 +68,38 @@
           return;
         }
 
-        let filteredEntities = entities;
-        if (options.role) {
-          filteredEntities = entities.filter(entity => {
-            const roleAnnotation = entity.metadata?.stringAnnotations?.find(
-              ann => ann.key === 'role'
-            );
-            return roleAnnotation?.value === options.role;
-          });
-        }
-
-        if (options.submitter) {
-          filteredEntities = filteredEntities.filter(entity => {
-            const submitterAnnotation = entity.metadata?.stringAnnotations.find(
-              ann => ann.key === 'submitter_addr'
-            );
-            return submitterAnnotation?.value?.toLowerCase() === options.submitter.toLowerCase();
-          });
-        }
-
-        if (options.sort) {
-          const validSortOrders = ['newest', 'oldest', 'expiry-asc', 'expiry-desc'];
-          if (!validSortOrders.includes(options.sort)) {
-            throw new Error(`Invalid sort order. Use one of : ${validSortOrders.join(', ')}`);
-          }
-          filteredEntities = sortEntities(filteredEntities, options.sort);
-        }
-
-        if (options.json) {
-          console.log(JSON.stringify(filteredEntities, null, 2));
-        } else {
-
+        
       let filteredEntities = entities;
+
+      if (options.beginDate && options.endDate) {
+        // Basic date format validation (dd-mm-yyyy)
+        const dateRegex = /^\d{2}-\d{2}-\d{4}$/;
+        if (!dateRegex.test(options.beginDate) || !dateRegex.test(options.endDate)) {
+          throw new Error('Invalid date format. Please use dd-mm-yyyy.');
+        }
+        filteredEntities = filterEntitiesByDateRange(filteredEntities, options.beginDate, options.endDate);
+      } else if (options.beginDate || options.endDate) {
+        throw new Error('Both --begin-date and --end-date must be provided for date range filtering.');
+      }
+
+       if (options.json) {
+        console.log(JSON.stringify(filteredEntities, null, 2));
+      } else {
+
       if (options.role) {
         filteredEntities = filterEntitiesByRole(filteredEntities, options.role);
       }
 
       if (options.submitter) {
         filteredEntities = filterEntitiesBySubmitter(filteredEntities, options.submitter);
+      }
+      
+      if (options.sort) {
+        const validSortOrders = ['newest', 'oldest', 'expiry-asc', 'expiry-desc'];
+        if (!validSortOrders.includes(options.sort)) {
+          throw new Error(`Invalid sort order. Use one of : ${validSortOrders.join(', ')}`);
+        }
+        filteredEntities = sortEntities(filteredEntities, options.sort);
       }
 
 
@@ -161,22 +157,10 @@
         const roles = new Set<string>();
 
 
-      if (options.beginDate && options.endDate) {
-        // Basic date format validation (dd-mm-yyyy)
-        const dateRegex = /^\d{2}-\d{2}-\d{4}$/;
-        if (!dateRegex.test(options.beginDate) || !dateRegex.test(options.endDate)) {
-          throw new Error('Invalid date format. Please use dd-mm-yyyy.');
-        }
-        filteredEntities = filterEntitiesByDateRange(filteredEntities, options.beginDate, options.endDate);
-      } else if (options.beginDate || options.endDate) {
-        throw new Error('Both --begin-date and --end-date must be provided for date range filtering.');
+      if (entities.length === 0) {
+        console.log('No roles found in submitted statements.');
+        return;
       }
-
-      if (options.json) {
-        console.log(JSON.stringify(filteredEntities, null, 2));
-      } else {
-
-        console.log(`\nFound ${filteredEntities.length} statement(s):\n`);
 
         
         entities.forEach(entity => {
