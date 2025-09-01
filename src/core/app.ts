@@ -9,7 +9,7 @@ import {
     type CreateEntityReceipt
   } from "golem-base-sdk"
 
-import { VALID_ROLES , isRoleValid, getRoleConfig, VALID_ROLE_IDS} from "./systems/roles.js";
+import { VALID_ROLES , isRoleValid, getRoleConfig, VALID_ROLE_IDS} from "../systems/roles.js";
 
 
 const filename = "private.key"; // This is only for dev purposes and will be replcaed in Phase 2

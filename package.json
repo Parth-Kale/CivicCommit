@@ -13,11 +13,17 @@
     "strict": true,
     "baseUrl": "./src",
     "paths": {
-      "@systems/*": ["./systems/*"]
+      "@systems/*": [
+        "./systems/*"
+      ]
     }
   },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules"],
+  "include": [
+    "src/**/*"
+  ],
+  "exclude": [
+    "node_modules"
+  ],
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "build": "tsc",
@@ -45,7 +51,8 @@
     "typescript": "^5.9.2"
   },
   "dependencies": {
-    "commander": "^14.0.0"
+    "clsx": "^2.1.1",
+    "commander": "^14.0.0",
+    "tailwind-merge": "^3.3.1"
   }
-
 }
