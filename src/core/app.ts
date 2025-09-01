@@ -33,7 +33,7 @@ const client: GolemBaseClient = await createClient(
 
 async function submitStatement(statementText: string, role: string, expiryDays: number, ipfsHash?: string): Promise<CreateEntityReceipt[]>{
     
-    //Here we convert the expiry days number to BTL (Block Time to Live) (NEEDS CLARIFICATION!!!!!!)
+    //Here we convert the expiry days number to BTL (Block Time to Live)
     const btl = expiryDays * 1440 * 30; // BTL lasts 2 sec so 1440 = 30sec * 60mins * 24 hours (to make a day)
     
     
