@@ -48,36 +48,48 @@ const PublicDirectorySection: React.FC = () => {
   ];
 
   return (
-    <section className="w-full py-20 bg-[#EEEEEE]">
+    <section className="w-full py-20 bg-gradient-to-b from-[#EEEEEE] to-gray-100 shadow-inset-1">
       <div className="max-w-7xl mx-auto px-4">
         {/* Title */}
-        <div className="text-center mb-12">
+        <div className="text-center mb-16 fade-in">
           <h2 className="text-4xl md:text-5xl font-bold text-black">
             Public Directory
           </h2>
+          <p className="text-lg text-gray-600 mt-4">Explore verified commitments from public figures</p>
         </div>
 
         {/* Directory List */}
-        <div className="bg-white rounded-2xl shadow-lg p-6 space-y-6">
-          {statements.map((entry) => (
+        <div className="bg-white rounded-2xl shadow-elegant p-8 space-y-6 border-glow">
+          {statements.map((entry, index) => (
             <div
               key={entry.id}
-              className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b last:border-b-0 pb-4 last:pb-0 transition-all duration-200 hover:-translate-y-1 hover:shadow-lg cursor-pointer"
+              className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-xl border border-gray-100 hover:border-red-200/50 transition-all duration-300 shadow-hover cursor-pointer group slide-up"
+              style={{ animationDelay: `${index * 0.1}s` }}
             >
-              <p className="text-lg text-black flex-1">{entry.statement}</p>
+              <p className="text-lg text-black flex-1 group-hover:text-red-700 transition-colors duration-300">
+                {entry.statement}
+              </p>
               <div className="flex items-center gap-4">
-                <Badge color={entry.color}>{entry.label}</Badge>
-                <span className="text-sm text-gray-600">{entry.expiry}</span>
+                <Badge color={entry.color} className="group-hover:scale-105 transition-transform duration-300">
+                  {entry.label}
+                </Badge>
+                <span className="text-sm text-gray-600 bg-gray-50 px-3 py-1 rounded-full">
+                  {entry.expiry}
+                </span>
               </div>
             </div>
           ))}
         </div>
 
         {/* Button */}
-        <div className="flex justify-center mt-10">
+        <div className="flex justify-center mt-12 fade-in" style={{ animationDelay: "0.4s" }}>
           <Link href="/directory">
-            <Button size="lg" variant="primary">
-              View All
+            <Button 
+              size="lg" 
+              variant="primary"
+              className="shadow-button-1 hover:shadow-hover transform hover:scale-105 transition-all duration-300"
+            >
+              View All Statements
             </Button>
           </Link>
         </div>

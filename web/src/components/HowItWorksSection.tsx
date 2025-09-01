@@ -23,10 +23,25 @@ const HowItWorksSection: React.FC = () => {
   ];
 
   return (
-    <section className="w-full py-20 bg-[#FFFFFF]">
-      <div className="max-w-7xl mx-auto px-4">
+    <section className="w-full py-20 bg-[#FFFFFF] relative overflow-hidden">
+      {/* Background elements for consistency */}
+      <div className="absolute inset-0 z-0 overflow-hidden">
+        <div className="absolute top-1/4 right-1/4 w-48 h-48 rounded-full bg-red-100 opacity-10 animate-pulse-soft"></div>
+        <div className="absolute bottom-1/4 left-1/4 w-32 h-32 rounded-full bg-red-200 opacity-10 animate-pulse-soft" style={{ animationDelay: "1.5s" }}></div>
+        
+        {/* Grid pattern */}
+        <div className="absolute inset-0 opacity-[0.2]"
+             style={{
+               backgroundImage: `linear-gradient(to right, gray 1px, transparent 1px),
+                                 linear-gradient(to bottom, gray 1px, transparent 1px)`,
+               backgroundSize: '50px 50px'
+             }}>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 relative z-10">
         {/* Title */}
-        <div className="text-center mb-16">
+        <div className="text-center mb-16 fade-in">
           <h2 className="text-4xl md:text-5xl font-bold text-black">
             How it Works
           </h2>
@@ -36,8 +51,12 @@ const HowItWorksSection: React.FC = () => {
           {/* Steps */}
           <div className="flex-1 space-y-12">
             {steps.map((step, index) => (
-              <div key={index} className="flex items-start gap-6">
-                <div className="w-14 h-14 flex items-center justify-center rounded-full bg-white shadow-md text-2xl">
+              <div 
+                key={index} 
+                className="flex items-start gap-6 p-6 rounded-xl bg-white/80 backdrop-blur-sm border-glow shadow-elegant hover:shadow-hover transition-all duration-300 slide-up"
+                style={{ animationDelay: `${index * 0.2}s` }}
+              >
+                <div className="w-14 h-14 flex items-center justify-center rounded-full bg-white shadow-elegant text-2xl pulse-soft">
                   {step.icon}
                 </div>
                 <div>
@@ -55,12 +74,14 @@ const HowItWorksSection: React.FC = () => {
           {/* Illustration */}
           <div className="flex-1 space-y-8">
             <img
-              className="w-full max-w-lg rounded-2xl object-cover shadow-lg"
+              className="w-full max-w-lg rounded-2xl object-cover shadow-elegant hover:shadow-hover transition-all duration-500 slide-up"
+              style={{ animationDelay: "0.6s" }}
               src="https://placehold.co/600x350/eeeeee/000000?text=Submit+Process"
               alt="Submit process illustration"
             />
             <img
-              className="w-full max-w-lg rounded-2xl object-cover shadow-lg"
+              className="w-full max-w-lg rounded-2xl object-cover shadow-elegant hover:shadow-hover transition-all duration-500 slide-up"
+              style={{ animationDelay: "0.8s" }}
               src="https://placehold.co/600x350/eeeeee/000000?text=Verification+Flow"
               alt="Verification process illustration"
             />

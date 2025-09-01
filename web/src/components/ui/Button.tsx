@@ -14,13 +14,13 @@ const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const baseStyles =
-    "rounded-2xl font-semibold transition-colors shadow-md disabled:opacity-50 disabled:cursor-not-allowed";
+    "rounded-2xl font-semibold transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed shadow-hover";
 
   const variants: Record<string, string> = {
-    primary: "bg-black text-white hover:bg-gray-800",
-    secondary: "bg-[#EEEEEE] text-black hover:bg-gray-300",
+    primary: "bg-black text-white hover:bg-gray-800 shadow-button-1",
+    secondary: "bg-[#EEEEEE] text-black hover:bg-gray-300 shadow-button-1",
     outline:
-      "border border-black text-black bg-white hover:bg-[#F6F6F6]"
+      "border border-black text-black bg-white hover:bg-[#F6F6F6] border-glow"
   };
 
   const sizes: Record<string, string> = {

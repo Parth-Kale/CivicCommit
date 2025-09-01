@@ -19,7 +19,7 @@ const Badge: React.FC<BadgeProps> = ({ children, color = "gray", className }) =>
   return (
     <span
       className={cn(
-        "px-3 py-1 rounded-full text-sm font-medium shadow-sm",
+        "px-3 py-1 rounded-full text-sm font-medium shadow-button-1 transition-all duration-300 hover:scale-105",
         colors[color],
         className
       )}
