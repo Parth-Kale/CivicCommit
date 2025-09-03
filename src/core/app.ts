@@ -19,6 +19,19 @@ const decoder = new TextDecoder();
 // Lazy initialization of client
 let client: GolemBaseClient | null = null;
 
+/**
+ * Gets or initializes the Golem Base client with lazy loading.
+ * The client is only created when first needed, improving startup performance.
+ * 
+ * @returns {Promise<GolemBaseClient>} The initialized Golem Base client
+ * @throws {Error} If the private key file is not found or client creation fails
+ * 
+ * @example
+ * ```typescript
+ * const client = await getClient();
+ * const address = await client.getOwnerAddress();
+ * ```
+ */
 async function getClient(): Promise<GolemBaseClient> {
     if (client) {
         return client;
@@ -42,6 +55,27 @@ async function getClient(): Promise<GolemBaseClient> {
     return client;
 }
 
+/**
+ * Submits a political statement to the Golem Base network.
+ * Creates an entity with the statement text, role, and metadata annotations.
+ * 
+ * @param {string} statementText - The text content of the political statement
+ * @param {string} role - The role of the submitter (must be a valid role from VALID_ROLE_IDS)
+ * @param {number} expiryDays - Number of days until the statement expires
+ * @param {string} [ipfsHash] - Optional IPFS hash for additional data storage
+ * @returns {Promise<CreateEntityReceipt[]>} Array of entity creation receipts
+ * @throws {Error} If statement submission fails or role is invalid
+ * 
+ * @example
+ * ```typescript
+ * const receipts = await submitStatement(
+ *   "I support renewable energy initiatives",
+ *   "citizen",
+ *   30,
+ *   "QmHash123..."
+ * );
+ * ```
+ */
 async function submitStatement(statementText: string, role: string, expiryDays: number, ipfsHash?: string): Promise<CreateEntityReceipt[]>{
     
     //Here we convert the expiry days number to BTL (Block Time to Live)
@@ -78,6 +112,17 @@ async function submitStatement(statementText: string, role: string, expiryDays: 
     }
 }
 
+/**
+ * Main function that runs when the app is executed directly.
+ * Prints balance and fetches project entities for demonstration.
+ * 
+ * @returns {Promise<void>}
+ * 
+ * @example
+ * ```typescript
+ * await main();
+ * ```
+ */
 async function main() {
     
     // Print out the balance
@@ -92,6 +137,20 @@ async function main() {
 
 }
 
+/**
+ * Prints the current balance of the connected wallet address.
+ * Displays balance in both Wei and Ether units.
+ * 
+ * @returns {Promise<void>}
+ * @throws {Error} If balance retrieval fails
+ * 
+ * @example
+ * ```typescript
+ * await printBalance();
+ * // Output: Balance for address 0x... (Wei, Eth):
+ * //         1000000000000000000 Wei, 1 Eth
+ * ```
+ */
 async function printBalance() {
     const golemClient = await getClient();
     const address = await golemClient.getOwnerAddress();
@@ -105,7 +164,19 @@ async function printBalance() {
     console.log(`${balanceWei} Wei, ${balanceWei / 10n ** 18n} Eth \n`);
 }
 
-
+/**
+ * Retrieves all project entities from the Golem Base network.
+ * Queries entities with the project annotation matching the configured project name.
+ * 
+ * @returns {Promise<any[]>} Array of processed entities with metadata
+ * @throws {Error} If entity querying fails
+ * 
+ * @example
+ * ```typescript
+ * const entities = await getProjectEntities();
+ * console.log(`Found ${entities.length} entities`);
+ * ```
+ */
 async function getProjectEntities() {
     try {
         const golemClient = await getClient();
@@ -145,6 +216,19 @@ async function getProjectEntities() {
     }
 }
 
+/**
+ * Sorts entities by various criteria including timestamp and expiry date.
+ * 
+ * @param {any[]} entities - Array of entities to sort
+ * @param {'newest' | 'oldest' | 'expiry-asc' | 'expiry-desc'} [sortOrder='newest'] - Sort order preference
+ * @returns {any[]} Sorted array of entities
+ * 
+ * @example
+ * ```typescript
+ * const sortedEntities = sortEntities(entities, 'oldest');
+ * const newestFirst = sortEntities(entities, 'newest');
+ * ```
+ */
 function sortEntities(entities: any[], sortOrder: 'newest' | 'oldest'|'expiry-asc'|'expiry-desc' = 'newest'){
     return entities.sort((a, b) => {
         const getTimestamp = (entity: any) => {
@@ -178,6 +262,19 @@ function sortEntities(entities: any[], sortOrder: 'newest' | 'oldest'|'expiry-as
     });
 }
 
+/**
+ * Filters entities by a specific role.
+ * 
+ * @param {any[]} entities - Array of entities to filter
+ * @param {string} role - Role to filter by (case-sensitive)
+ * @returns {any[]} Filtered array of entities matching the role
+ * 
+ * @example
+ * ```typescript
+ * const citizenStatements = filterEntitiesByRole(entities, 'citizen');
+ * const politicianStatements = filterEntitiesByRole(entities, 'politician');
+ * ```
+ */
 function filterEntitiesByRole(entities: any[], role: string) {
     return entities.filter(entity => {
         const roleAnnotation = entity.metadata?.stringAnnotations?.find(
@@ -187,6 +284,18 @@ function filterEntitiesByRole(entities: any[], role: string) {
     });
 }
 
+/**
+ * Filters entities by submitter address (case-insensitive).
+ * 
+ * @param {any[]} entities - Array of entities to filter
+ * @param {string} submitterAddress - Submitter address to filter by
+ * @returns {any[]} Filtered array of entities from the specified submitter
+ * 
+ * @example
+ * ```typescript
+ * const myStatements = filterEntitiesBySubmitter(entities, '0x1234...');
+ * ```
+ */
 function filterEntitiesBySubmitter(entities: any[], submitterAddress: string) {
     return entities.filter(entity => {
         const submitterAnnotation = entity.metadata?.stringAnnotations.find(
@@ -196,6 +305,21 @@ function filterEntitiesBySubmitter(entities: any[], submitterAddress: string) {
     });
 }
 
+/**
+ * Filters entities by date range using dd-mm-yyyy format.
+ * Includes comprehensive date validation and handles edge cases.
+ * 
+ * @param {any[]} entities - Array of entities to filter
+ * @param {string} beginDateStr - Start date in dd-mm-yyyy format
+ * @param {string} endDateStr - End date in dd-mm-yyyy format
+ * @returns {any[]} Filtered array of entities within the date range
+ * @throws {Error} If date validation fails or date range is invalid
+ * 
+ * @example
+ * ```typescript
+ * const recentStatements = filterEntitiesByDateRange(entities, '01-01-2023', '31-12-2023');
+ * ```
+ */
 function filterEntitiesByDateRange(entities: any[], beginDateStr: string, endDateStr: string) {
     try {
         const beginTimestamp = parseDateString(beginDateStr);
@@ -223,13 +347,26 @@ function filterEntitiesByDateRange(entities: any[], beginDateStr: string, endDat
     }
 }
 
-// Helper function to check if private key exists without throwing an error
+/**
+ * Checks if the private key file exists without throwing an error.
+ * Useful for CLI commands that need to verify setup before attempting operations.
+ * 
+ * @returns {boolean} True if the private key file exists, false otherwise
+ * 
+ * @example
+ * ```typescript
+ * if (hasPrivateKey()) {
+ *   console.log('Private key found');
+ * } else {
+ *   console.log('Private key missing');
+ * }
+ * ```
+ */
 function hasPrivateKey(): boolean {
     const filename = golemConfig.privateKeyFile;
     return fs.existsSync(filename);
 }
 
 main();
-
 
 export { submitStatement, getProjectEntities, sortEntities, filterEntitiesByRole, filterEntitiesBySubmitter, filterEntitiesByDateRange, hasPrivateKey };
