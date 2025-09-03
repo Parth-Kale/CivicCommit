@@ -10,42 +10,53 @@ import {
   } from "golem-base-sdk"
 
 import { VALID_ROLES , isRoleValid, getRoleConfig, VALID_ROLE_IDS} from "../systems/roles.js";
-
-
-const filename = "private.key"; // This is only for dev purposes and will be replcaed in Phase 2
-if (!fs.existsSync(filename)){
-   console.log(`File "${filename}" not found. Aborting.` );
-   process.exit(0);
-}
+import { golemConfig } from "../config/env.js";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-const keyBytes = fs.readFileSync(filename);
-const key: AccountData = new Tagged("privatekey", keyBytes);
+// Lazy initialization of client
+let client: GolemBaseClient | null = null;
 
-const client: GolemBaseClient = await createClient(
-    60138453025, //This is the ID of the Node
-    key, // The key (will replace this with actual wallet key later in Phase 2)
-    'https://kaolin.holesky.golem-base.io/rpc', // The http address
-    'wss://kaolin.holesky.golem-base.io/rpc/ws'  // The web socket address
-)
+async function getClient(): Promise<GolemBaseClient> {
+    if (client) {
+        return client;
+    }
+
+    const filename = golemConfig.privateKeyFile;
+    if (!fs.existsSync(filename)){
+        throw new Error(`File "${filename}" not found. Please ensure the private key file exists.`);
+    }
+
+    const keyBytes = fs.readFileSync(filename);
+    const key: AccountData = new Tagged("privatekey", keyBytes);
+
+    client = await createClient(
+        golemConfig.nodeId,
+        key,
+        golemConfig.httpRpc,
+        golemConfig.wsRpc
+    );
+
+    return client;
+}
 
 async function submitStatement(statementText: string, role: string, expiryDays: number, ipfsHash?: string): Promise<CreateEntityReceipt[]>{
     
     //Here we convert the expiry days number to BTL (Block Time to Live)
     const btl = expiryDays * 1440 * 30; // BTL lasts 2 sec so 1440 = 30sec * 60mins * 24 hours (to make a day)
     
+    const golemClient = await getClient();
     
-    const creates: GolemBaseCreate[] = [
+    const creates: GolemBaseCreate[] = [    
         {
             data: encoder.encode(statementText),    // Actual Data (or short summary if we use IPFS/Filecoin)
             btl: btl,
             stringAnnotations: [
-                    new Annotation("project", "CivicCommit"),   //Using this to gather all CivicCommit files together (Huge Database, unknown file address is a big no no :) 
+                    new Annotation("project", golemConfig.projectName),   //Using this to gather all CivicCommit files together (Huge Database, unknown file address is a big no no :) 
                     new Annotation("role", role),
                     new Annotation("ipfs_hash", ipfsHash ?? ""),
-                    new Annotation("submitter_addr", await client.getOwnerAddress())
+                    new Annotation("submitter_addr", await golemClient.getOwnerAddress())
                 ],
             numericAnnotations: [
                     new Annotation("timestamp", Date.now()),
@@ -55,7 +66,7 @@ async function submitStatement(statementText: string, role: string, expiryDays: 
     ];
 
     try {
-        const reciepts: CreateEntityReceipt[] = await client.createEntities(creates);
+        const reciepts: CreateEntityReceipt[] = await golemClient.createEntities(creates);
         console.log(`Statement submitted!`);
         return reciepts;
     }
@@ -71,7 +82,7 @@ async function main() {
     // Print out the balance
 
     console.log(" ");
-    printBalance();
+    await printBalance();
 
     const entities = await getProjectEntities();
 
@@ -81,9 +92,10 @@ async function main() {
 }
 
 async function printBalance() {
-    const address = await client.getOwnerAddress();
+    const golemClient = await getClient();
+    const address = await golemClient.getOwnerAddress();
 
-    const balanceWei = await client.getRawClient().httpClient.getBalance({
+    const balanceWei = await golemClient.getRawClient().httpClient.getBalance({
         address: address,
         blockTag: 'latest'
     });
@@ -95,14 +107,15 @@ async function printBalance() {
 
 async function getProjectEntities() {
     try {
+        const golemClient = await getClient();
         // Query with proper quoted syntax
-        const results = await client.queryEntities('project="CivicCommit"');
+        const results = await golemClient.queryEntities(`project="${golemConfig.projectName}"`);
         
         // Process results asynchronously
         const processedEntities = await Promise.all(
             results.map(async (entity) => {
                 try {
-                    const metadata = await client.getEntityMetaData(entity.entityKey);
+                    const metadata = await golemClient.getEntityMetaData(entity.entityKey);
                     return {
                         entityKey: entity.entityKey,
                         content: decoder.decode(entity.storageValue),
@@ -204,7 +217,13 @@ function filterEntitiesByDateRange(entities: any[], beginDateStr: string, endDat
     });
 }
 
+// Helper function to check if private key exists without throwing an error
+function hasPrivateKey(): boolean {
+    const filename = golemConfig.privateKeyFile;
+    return fs.existsSync(filename);
+}
+
 main();
 
 
-export { submitStatement, getProjectEntities, sortEntities, filterEntitiesByRole, filterEntitiesBySubmitter, filterEntitiesByDateRange };
+export { submitStatement, getProjectEntities, sortEntities, filterEntitiesByRole, filterEntitiesBySubmitter, filterEntitiesByDateRange, hasPrivateKey };

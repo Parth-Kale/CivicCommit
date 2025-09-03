@@ -2,3 +2,4 @@ node_modules
 private.key
 dist
 statementKeys.json
+.env

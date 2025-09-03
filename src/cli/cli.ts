@@ -1,6 +1,6 @@
 
   import { program } from 'commander';
-  import  { submitStatement, getProjectEntities, sortEntities, filterEntitiesByRole, filterEntitiesBySubmitter, filterEntitiesByDateRange } from '../core/app.js';
+  import  { submitStatement, getProjectEntities, sortEntities, filterEntitiesByRole, filterEntitiesBySubmitter, filterEntitiesByDateRange, hasPrivateKey } from '../core/app.js';
   import { VALID_ROLES , isRoleValid, getRoleConfig, VALID_ROLE_IDS} from "../systems/roles.js";
 
 
@@ -44,7 +44,14 @@
               console.log('Failed to submit statement.');
           }
           } catch (error) {
-          console.error('Error submitting statement:', (error as Error).message);
+          const errorMessage = (error as Error).message;
+          if (errorMessage.includes('private.key') || errorMessage.includes('not found')) {
+              console.error('Error: Private key file not found.');
+              console.error('Please ensure that "private.key" exists in the current directory.');
+              console.error('This file is required for authentication with the Golem Base network.');
+          } else {
+              console.error('Error submitting statement:', errorMessage);
+          }
           process.exit(1);
           }
     });
@@ -141,7 +148,14 @@
           });
         }
       } catch (error) {
-        console.error('Error fetching statements:', (error as Error).message);
+        const errorMessage = (error as Error).message;
+        if (errorMessage.includes('private.key') || errorMessage.includes('not found')) {
+            console.error('Error: Private key file not found.');
+            console.error('Please ensure that "private.key" exists in the current directory.');
+            console.error('This file is required for authentication with the Golem Base network.');
+        } else {
+            console.error('Error fetching statements:', errorMessage);
+        }
         process.exit(1);
       }
 
@@ -179,7 +193,29 @@
           });
         }
       } catch (error) {
-        console.error('Error fetching roles:', (error as Error).message);
+        const errorMessage = (error as Error).message;
+        if (errorMessage.includes('private.key') || errorMessage.includes('not found')) {
+            console.error('Error: Private key file not found.');
+            console.error('Please ensure that "private.key" exists in the current directory.');
+            console.error('This file is required for authentication with the Golem Base network.');
+        } else {
+            console.error('Error fetching roles:', errorMessage);
+        }
+        process.exit(1);
+      }
+    });
+
+  program
+    .command('check-key')
+    .description('Check if private key file exists')
+    .action(() => {
+      if (hasPrivateKey()) {
+        console.log('✓ Private key file found');
+        console.log('The private.key file exists and can be used for authentication.');
+      } else {
+        console.log('✗ Private key file not found');
+        console.log('Please ensure that "private.key" exists in the current directory.');
+        console.log('This file is required for authentication with the Golem Base network.');
         process.exit(1);
       }
     });
