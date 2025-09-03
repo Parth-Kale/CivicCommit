@@ -11,6 +11,7 @@ import {
 
 import { VALID_ROLES , isRoleValid, getRoleConfig, VALID_ROLE_IDS} from "../systems/roles.js";
 import { golemConfig } from "../config/env.js";
+import { parseDateString } from "../utils/dateValidation.js";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -196,25 +197,30 @@ function filterEntitiesBySubmitter(entities: any[], submitterAddress: string) {
 }
 
 function filterEntitiesByDateRange(entities: any[], beginDateStr: string, endDateStr: string) {
-    const parseDate = (dateStr: string) => {
-        const [day, month, year] = dateStr.split('-').map(Number);
-        return new Date(year, month - 1, day).getTime(); // Month is 0-indexed
-    };
+    try {
+        const beginTimestamp = parseDateString(beginDateStr);
+        // Add 23 hours, 59 minutes, 59 seconds, and 999 milliseconds to the end date to include the whole day
+        const endTimestamp = parseDateString(endDateStr) + 86399999; 
 
-    const beginTimestamp = parseDate(beginDateStr);
-    // Add 23 hours, 59 minutes, 59 seconds, and 999 milliseconds to the end date to include the whole day
-    const endTimestamp = parseDate(endDateStr) + 86399999; 
-
-    return entities.filter(entity => {
-        const timestampAnnotation = entity.metadata?.numericAnnotations?.find(
-            (ann: any) => ann.key === 'timestamp'
-        );
-        if (!timestampAnnotation) {
-            return false;
+        // Validate that begin date is before end date
+        if (beginTimestamp > endTimestamp) {
+            throw new Error(`Begin date (${beginDateStr}) must be before or equal to end date (${endDateStr})`);
         }
-        const entityTimestamp = Number(timestampAnnotation.value);
-        return entityTimestamp >= beginTimestamp && entityTimestamp <= endTimestamp;
-    });
+
+        return entities.filter(entity => {
+            const timestampAnnotation = entity.metadata?.numericAnnotations?.find(
+                (ann: any) => ann.key === 'timestamp'
+            );
+            if (!timestampAnnotation) {
+                return false;
+            }
+            const entityTimestamp = Number(timestampAnnotation.value);
+            return entityTimestamp >= beginTimestamp && entityTimestamp <= endTimestamp;
+        });
+    } catch (error) {
+        // Re-throw validation errors with clear messages
+        throw new Error(`Date range validation failed: ${(error as Error).message}`);
+    }
 }
 
 // Helper function to check if private key exists without throwing an error

@@ -1,7 +1,8 @@
 
   import { program } from 'commander';
-  import  { submitStatement, getProjectEntities, sortEntities, filterEntitiesByRole, filterEntitiesBySubmitter, filterEntitiesByDateRange, hasPrivateKey } from '../core/app.js';
-  import { VALID_ROLES , isRoleValid, getRoleConfig, VALID_ROLE_IDS} from "../systems/roles.js";
+import  { submitStatement, getProjectEntities, sortEntities, filterEntitiesByRole, filterEntitiesBySubmitter, filterEntitiesByDateRange, hasPrivateKey } from '../core/app.js';
+import { VALID_ROLES , isRoleValid, getRoleConfig, VALID_ROLE_IDS} from "../systems/roles.js";
+import { validateDateRange } from "../utils/dateValidation.js";
 
 
   program
@@ -79,10 +80,10 @@
       let filteredEntities = entities;
 
       if (options.beginDate && options.endDate) {
-        // Basic date format validation (dd-mm-yyyy)
-        const dateRegex = /^\d{2}-\d{2}-\d{4}$/;
-        if (!dateRegex.test(options.beginDate) || !dateRegex.test(options.endDate)) {
-          throw new Error('Invalid date format. Please use dd-mm-yyyy.');
+        // Validate date range before filtering
+        const dateValidation = validateDateRange(options.beginDate, options.endDate);
+        if (!dateValidation.isValid) {
+          throw new Error(dateValidation.error);
         }
         filteredEntities = filterEntitiesByDateRange(filteredEntities, options.beginDate, options.endDate);
       } else if (options.beginDate || options.endDate) {
