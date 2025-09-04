@@ -113,3 +113,18 @@ export function getRoleConfig(role: string) {
   if (!found) throw new Error(`Invalid role: ${role}`);
   return found;
 }
+
+//creating a function to validate the statement input instead of having in the app.ts file to have better usability in api endpoints.
+export function validateStatementInput(role: string, expiryDays: number): void {
+  // Role validation using the isRoleValid function
+  if (!isRoleValid(role)) {
+    throw new Error(`Invalid role: ${role}. Valid roles are: ${VALID_ROLE_IDS.join(', ')}`);
+  }
+  
+  // Expiry days validation
+  const roleConfig = getRoleConfig(role);
+  if (expiryDays < roleConfig.minExpiryDays) {
+    throw new Error(`Expiry days (${expiryDays}) must be at least ${roleConfig.minExpiryDays} for role '${role}' (${roleConfig.label})`);
+  }
+}
+
