@@ -9,7 +9,7 @@ import {
     type CreateEntityReceipt
   } from "golem-base-sdk"
 
-import { VALID_ROLES , isRoleValid, getRoleConfig, VALID_ROLE_IDS} from "../systems/roles.js";
+import { VALID_ROLES , isRoleValid, getRoleConfig, VALID_ROLE_IDS,validateStatementInput} from "../systems/roles.js";
 import { golemConfig } from "../config/env.js";
 import { parseDateString } from "../utils/dateValidation.js";
 
@@ -78,6 +78,8 @@ async function getClient(): Promise<GolemBaseClient> {
  */
 async function submitStatement(statementText: string, role: string, expiryDays: number, ipfsHash?: string): Promise<CreateEntityReceipt[]>{
     
+    // Validate the statement input
+    validateStatementInput(role, expiryDays);
     //Here we convert the expiry days number to BTL (Block Time to Live)
     const btl = expiryDays * 1440 * 30; // BTL lasts 2 sec so 1440 = 30sec * 60mins * 24 hours (to make a day)
     
