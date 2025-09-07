@@ -16,3 +16,4 @@ web/.env.development
 web/.env.test
 web/.env.production
 web/public
+.env
