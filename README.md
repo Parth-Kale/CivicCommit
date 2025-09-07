@@ -299,7 +299,7 @@ The application provides comprehensive error handling with clear error messages:
 
 ## License
 
-[Add your license information here]
+Coming Soon
 
 ## Support
 

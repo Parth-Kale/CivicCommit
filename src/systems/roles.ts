@@ -33,7 +33,12 @@ export const VALID_ROLES = {
       id: 'dev',
       label: 'Developer',
       minExpiryDays: 0
-  }
+    },
+    CITIZEN: {
+      id: 'citizen',
+      label: 'Citizen',
+      minExpiryDays: 1
+    }
   } as const;
   
 /**
