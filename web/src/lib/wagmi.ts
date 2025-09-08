@@ -8,6 +8,6 @@ export const config = createConfig({
   chains: [holesky],
   connectors: [metaMask()],
   transports: {
-    [holesky.id]: http('https://ethereum-holesky.publicnode.com'),
+    [holesky.id]: http('https://kaolin.holesky.golem-base.io/rpc'),
   },
 });
