@@ -3,15 +3,46 @@ import { createConfig, http, WagmiProvider } from 'wagmi';
 import { holesky } from 'wagmi/chains';
 import { metaMask } from 'wagmi/connectors';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { defineChain } from 'viem';
+
+
+export const kaolin = defineChain({
+  id: 60138453025,
+  name: 'Golem Base L3 Testnet Kaolin',
+  network: 'kaolin',
+  nativeCurrency: {
+    decimals: 18,
+    name: 'Ethereum',
+    symbol: 'ETH',
+  },
+  rpcUrls: {
+    default: {
+      http: ['https://kaolin.holesky.golem-base.io/rpc'],
+    },
+    public: {
+      http: ['https://kaolin.holesky.golem-base.io/rpc'],
+    },
+  },
+  blockExplorers: {
+    default: {
+      name: 'Golem Base Explorer',
+      url: 'https://explorer.golem-base.io',
+    },
+  },
+  testnet: true,
+})
+
 
 // Configure chains & connectors
 export const config = createConfig({
-  chains: [holesky], // Focus on Holesky since that's what you have ETH on
+  chains: [kaolin], // Include both chains
   connectors: [metaMask()],
   transports: {
-    [holesky.id]: http('https://ethereum-holesky.publicnode.com'),
+    //[holesky.id]: http('https://ethereum-holesky.publicnode.com'),
+    [kaolin.id]: http('https://kaolin.holesky.golem-base.io/rpc'),
   },
-});
+})
+
 // Create query client
 const queryClient = new QueryClient();
 
