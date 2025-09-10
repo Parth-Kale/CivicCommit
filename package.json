@@ -13,11 +13,17 @@
     "strict": true,
     "baseUrl": "./src",
     "paths": {
-      "@systems/*": ["./systems/*"]
+      "@systems/*": [
+        "./systems/*"
+      ]
     }
   },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules"],
+  "include": [
+    "src/**/*"
+  ],
+  "exclude": [
+    "node_modules"
+  ],
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "build": "tsc",
@@ -40,12 +46,13 @@
   "homepage": "https://github.com/Parth-Kale/CivicCommit#readme",
   "devDependencies": {
     "@ethereumjs/wallet": "^10.0.0",
+    "@types/node": "^24.3.0",
     "golem-base-sdk": "^0.1.8",
     "tslib": "^2.8.1",
     "typescript": "^5.9.2"
   },
   "dependencies": {
-    "commander": "^14.0.0"
+    "commander": "^14.0.0",
+    "dotenv": "^17.2.2"
   }
-
 }
