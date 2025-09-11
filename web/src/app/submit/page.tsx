@@ -2,6 +2,6 @@
 
 import SubmitPage from '@/components/SubmitPage';
 
-export default function Login() {
+export default function Submit() {
   return <SubmitPage />;
 }
