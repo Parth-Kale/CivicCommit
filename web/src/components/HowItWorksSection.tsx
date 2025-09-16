@@ -23,7 +23,7 @@ const HowItWorksSection: React.FC = () => {
   ];
 
   return (
-    <section className="w-full py-20 bg-[#FFFFFF] relative overflow-hidden">
+    <section className="w-full py-20 bg-[#FFFFFF] relative overflow-hidden" id="HowItWorksSection">
       {/* Background elements for consistency */}
       <div className="absolute inset-0 z-0 overflow-hidden">
         <div className="absolute top-1/4 right-1/4 w-48 h-48 rounded-full bg-red-100 opacity-10 animate-pulse-soft"></div>

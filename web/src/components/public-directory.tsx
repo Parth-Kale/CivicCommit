@@ -15,8 +15,8 @@ const roleLabels = {
 };
 
 const roleColors = {
-  politician: "bg-blue-100 text-blue-800",
-  organization: "bg-purple-100 text-purple-800",
+  politician: "bg-purple-100 text-purple-800",
+  organization: "bg-blue-100 text-blue-800",
   dev: "bg-green-100 text-green-800",
   citizen: "bg-yellow-100 text-yellow-800",
   activist: "bg-red-100 text-red-800"
@@ -32,97 +32,97 @@ const StatementModal: React.FC<{
 
   return (
     <div className="fixed inset-0 backdrop-blur-3xl flex items-center justify-center z-50 p-4">
-    <div className="modal-container modal-pop max-w-2xl w-full max-h-[120vh]">
-      <div className="modal-content overflow-y-auto">
-        <div className="p-6">
-          <div className="flex justify-between items-start mb-4">
-            <h2 className="text-2xl font-bold text-gray-800">Statement Details</h2>
-            <button
-              onClick={onClose}
-              className="text-gray-500 hover:text-gray-700 text-2xl"
-            >
-              &times;
-            </button>
-          </div>
-  
-          <div className="space-y-4">
-          <div>
-            <h3 className="text-sm font-medium text-gray-500">Statement</h3>
-            <p className="text-gray-800 mt-1">{statement.content}</p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <h3 className="text-sm font-medium text-gray-500">Role</h3>
-              <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium mt-1 ${roleColors[statement.metadata.stringAnnotations.role as keyof typeof roleColors] || 'bg-gray-100 text-gray-800'}`}>
-                {roleLabels[statement.metadata.stringAnnotations.role as keyof typeof roleLabels] || statement.metadata.stringAnnotations.role}
-              </span>
+      <div className="modal-container modal-pop max-w-2xl w-full max-h-[120vh]">
+        <div className="modal-content overflow-y-auto">
+          <div className="p-6">
+            <div className="flex justify-between items-start mb-4">
+              <h2 className="text-2xl font-bold text-gray-800">Statement Details</h2>
+              <button
+                onClick={onClose}
+                className="text-gray-500 hover:text-gray-700 text-2xl"
+              >
+                &times;
+              </button>
             </div>
 
-            <div>
-              <h3 className="text-sm font-medium text-gray-500">Expiry Date</h3>
-              <p className="text-gray-800 mt-1">
-                {statement.metadata.numericAnnotations.expiry 
-                  ? new Date(statement.metadata.numericAnnotations.expiry).toLocaleDateString()
-                  : 'N/A'
-                }
-              </p>
-            </div>
+            <div className="space-y-4">
+              <div>
+                <h3 className="text-sm font-medium text-gray-500">Statement</h3>
+                <p className="text-gray-800 mt-1">{statement.content}</p>
+              </div>
 
-            <div>
-              <h3 className="text-sm font-medium text-gray-500">Submitted On</h3>
-              <p className="text-gray-800 mt-1">
-                {statement.metadata.numericAnnotations.timestamp 
-                  ? new Date(statement.metadata.numericAnnotations.timestamp).toLocaleDateString()
-                  : 'N/A'
-                }
-              </p>
-            </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <h3 className="text-sm font-medium text-gray-500">Role</h3>
+                  <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium mt-1 ${roleColors[statement.metadata.stringAnnotations.role as keyof typeof roleColors] || 'bg-gray-100 text-gray-800'}`}>
+                    {roleLabels[statement.metadata.stringAnnotations.role as keyof typeof roleLabels] || statement.metadata.stringAnnotations.role}
+                  </span>
+                </div>
 
-            <div>
-              <h3 className="text-sm font-medium text-gray-500">Status</h3>
-              <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium mt-1 ${'bg-green-100 text-green-800'}`}>
-                Verified
-              </span>
+                <div>
+                  <h3 className="text-sm font-medium text-gray-500">Expiry Date</h3>
+                  <p className="text-gray-800 mt-1">
+                    {statement.metadata.numericAnnotations.expiry 
+                      ? new Date(statement.metadata.numericAnnotations.expiry).toLocaleDateString()
+                      : 'N/A'
+                    }
+                  </p>
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-medium text-gray-500">Submitted On</h3>
+                  <p className="text-gray-800 mt-1">
+                    {statement.metadata.numericAnnotations.timestamp 
+                      ? new Date(statement.metadata.numericAnnotations.timestamp).toLocaleDateString()
+                      : 'N/A'
+                    }
+                  </p>
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-medium text-gray-500">Status</h3>
+                  <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium mt-1 ${'bg-green-100 text-green-800'}`}>
+                    Verified
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-sm font-medium text-gray-500">Author Address</h3>
+                <p className="text-gray-800 font-mono text-sm mt-1 break-all">
+                  {statement.metadata.stringAnnotations.submitter_addr || statement.metadata.owner || 'N/A'}
+                </p>
+              </div>
+
+              {statement.metadata.stringAnnotations.ipfs_hash && (
+                <div>
+                  <h3 className="text-sm font-medium text-gray-500">IPFS Hash</h3>
+                  <p className="text-gray-800 font-mono text-sm mt-1 break-all">
+                    {statement.metadata.stringAnnotations.ipfs_hash}
+                  </p>
+                </div>
+              )}
+
+              <div>
+                <h3 className="text-sm font-medium text-gray-500">Entity Key</h3>
+                <p className="text-gray-800 font-mono text-sm mt-1 break-all">
+                  {statement.entityKey}
+                </p>
+              </div>
+
+              <div className="pt-4 border-t border-gray-200">
+                <button
+                  onClick={onClose}
+                  className="bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
-
-          <div>
-            <h3 className="text-sm font-medium text-gray-500">Author Address</h3>
-            <p className="text-gray-800 font-mono text-sm mt-1 break-all">
-              {statement.metadata.stringAnnotations.submitter_addr || statement.metadata.owner || 'N/A'}
-            </p>
-          </div>
-
-          {statement.metadata.stringAnnotations.ipfs_hash && (
-            <div>
-              <h3 className="text-sm font-medium text-gray-500">IPFS Hash</h3>
-              <p className="text-gray-800 font-mono text-sm mt-1 break-all">
-                {statement.metadata.stringAnnotations.ipfs_hash}
-              </p>
-            </div>
-          )}
-
-          <div>
-            <h3 className="text-sm font-medium text-gray-500">Entity Key</h3>
-            <p className="text-gray-800 font-mono text-sm mt-1 break-all">
-              {statement.entityKey}
-            </p>
-          </div>
-
-          <div className="pt-4 border-t border-gray-200">
-            <button
-              onClick={onClose}
-              className="bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200"
-            >
-              Close
-            </button>
-           </div>
+        </div>
       </div>
     </div>
-    </div>
-  </div>
-</div>
   );
 };
 
@@ -133,7 +133,7 @@ const DirectoryComponent: React.FC = () => {
   const [roleFilter, setRoleFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 15;
+  const [itemsPerPage, setItemsPerPage] = useState(15);
   
   const { statements, loading, error, retrieveStatements } = useRetrieveStatements();
 
@@ -153,12 +153,17 @@ const DirectoryComponent: React.FC = () => {
 
   const handleRoleFilterChange = (role: string) => {
     setRoleFilter(role);
-    setCurrentPage(1); // Reset to first page when filter changes
+    setCurrentPage(1);
   };
 
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(e.target.value);
-    setCurrentPage(1); // Reset to first page when search changes
+    setCurrentPage(1);
+  };
+
+  const handleItemsPerPageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setItemsPerPage(Number(e.target.value));
+    setCurrentPage(1);
   };
 
   // Filter and sort statements
@@ -267,7 +272,7 @@ const DirectoryComponent: React.FC = () => {
 
           {/* Filters and Search */}
           {!loading && !error && (
-            <div className="text-black/70 bg-white/90 backdrop-blur-sm rounded-2xl p-6 shadow-elegant border-glow mb-8 slide-up color">
+            <div className="text-black/70 bg-white/90 backdrop-blur-sm rounded-2xl p-6 shadow-elegant border-glow mb-8 slide-up">
               <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
                 <div className="w-full md:w-1/2">
                   <input
@@ -311,7 +316,7 @@ const DirectoryComponent: React.FC = () => {
             <>
               <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-elegant border-glow overflow-hidden slide-up">
                 <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-gray-200">
+                  <table className="min-w-full">
                     <thead className="bg-gray-50">
                       <tr>
                         <th scope="col" className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -328,21 +333,25 @@ const DirectoryComponent: React.FC = () => {
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="bg-white divide-y divide-gray-200">
+                    <tbody>
                       {paginatedStatements.map((statement, index) => (
                         <tr 
                           key={statement.entityKey} 
-                          className="hover:bg-gray-50 cursor-pointer transition-colors duration-150 shadow-hover"
+                          className={`cursor-pointer transition-all duration-150 shadow-hover group ${
+                            index % 2 === 0 ? 'bg-[#FEFEFE]' : 'bg-[#EEEEEE]'
+                          } hover:bg-red-50 border-b border-gray-100`}
                           onClick={() => openModal(statement)}
                         >
                           <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                             {startIndex + index + 1}
                           </td>
-                          <td className="px-6 py-4 text-sm text-gray-800 max-w-md truncate">
-                            {statement.content}
+                          <td className="px-6 py-4 text-sm text-gray-800 max-w-md">
+                            <p className="line-clamp-2 group-hover:text-red-700 transition-colors duration-300">
+                              {statement.content}
+                            </p>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
-                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${roleColors[statement.metadata.stringAnnotations.role as keyof typeof roleColors] || 'bg-gray-100 text-gray-800'}`}>
+                            <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${roleColors[statement.metadata.stringAnnotations.role as keyof typeof roleColors] || 'bg-gray-100 text-gray-800'}`}>
                               {roleLabels[statement.metadata.stringAnnotations.role as keyof typeof roleLabels] || statement.metadata.stringAnnotations.role}
                             </span>
                           </td>
@@ -360,13 +369,30 @@ const DirectoryComponent: React.FC = () => {
               </div>
 
               {/* Pagination */}
-              {totalPages > 1 && (
-                <div className="mt-6 flex justify-between items-center bg-white/80 backdrop-blur-sm rounded-2xl p-4 shadow-elegant border-glow">
+              {totalPages > 0 && (
+                <div className="mt-6 flex flex-col sm:flex-row justify-between items-center bg-white/80 backdrop-blur-sm rounded-2xl p-4 shadow-elegant border-glow gap-4">
+                  <div className="flex items-center gap-3">
+                    <span className="text-sm text-gray-700">Show</span>
+                    <select
+                      className="text-black/70 px-3 py-1.5 border border-gray-300 rounded-md text-sm"
+                      value={itemsPerPage}
+                      onChange={handleItemsPerPageChange}
+                    >
+                      <option value={5}>5</option>
+                      <option value={10}>10</option>
+                      <option value={15}>15</option>
+                      <option value={25}>25</option>
+                      <option value={50}>50</option>
+                    </select>
+                    <span className="text-sm text-gray-700">entries per page</span>
+                  </div>
+                  
                   <div className="text-sm text-gray-700">
                     Showing <span className="font-medium">{startIndex + 1}</span> to{' '}
                     <span className="font-medium">{Math.min(startIndex + itemsPerPage, filteredStatements.length)}</span> of{' '}
                     <span className="font-medium">{filteredStatements.length}</span> results
                   </div>
+                  
                   <div className="flex space-x-2">
                     <button 
                       onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
@@ -455,6 +481,12 @@ const DirectoryComponent: React.FC = () => {
           -webkit-mask-composite: xor;
           mask-composite: exclude;
           pointer-events: none;
+        }
+        .line-clamp-2 {
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
         }
       `}</style>
     </div>

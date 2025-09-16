@@ -1,3 +1,5 @@
+'use client'
+
 import React from "react";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
@@ -52,14 +54,14 @@ const HeroSection: React.FC = () => {
 
         {/* CTA Buttons */}
         <div className="flex gap-6 flex-wrap justify-center slide-up" style={{ animationDelay: "0.4s" }}>
-          <Link href="/get-started" className="shadow-hover">
+          <Link href="#HowItWorksSection" className="shadow-hover" scroll={true}>
             <Button size="lg" variant="primary" className="shadow-button-1">
-              Get Started
+              How it Works
             </Button>
           </Link>
-          <Link href="/directory" className="shadow-hover">
+          <Link href="/public-directory" className="shadow-hover">
             <Button size="lg" variant="secondary" className="border-glow">
-              View Directory
+              View Statements
             </Button>
           </Link>
         </div>
