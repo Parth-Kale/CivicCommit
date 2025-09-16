@@ -21,21 +21,7 @@ const WhyCivicCommitSection: React.FC = () => {
 
   return (
     <section className="w-full py-20 bg-gradient-to-b from-white to-[#EEEEEE] shadow-inset-1 relative overflow-hidden">
-      {/* Background elements for consistency */}
-      <div className="absolute inset-0 z-0 overflow-hidden">
-        <div className="absolute top-1/3 left-1/4 w-56 h-56 rounded-full bg-red-100 opacity-10 animate-pulse-soft" style={{ animationDelay: "1s" }}></div>
-        <div className="absolute bottom-1/3 right-1/4 w-40 h-40 rounded-full bg-red-200 opacity-10 animate-pulse-soft" style={{ animationDelay: "2s" }}></div>
-        
-        {/* Grid pattern */}
-        <div className="absolute inset-0 opacity-[0.2]"
-             style={{
-               backgroundImage: `linear-gradient(to right, gray 1px, transparent 1px),
-                                 linear-gradient(to bottom, gray 1px, transparent 1px)`,
-               backgroundSize: '50px 50px'
-             }}>
-        </div>
-      </div>
-
+      
       <div className="max-w-7xl mx-auto px-4 relative z-10">
         {/* Title */}
         <div className="text-center mb-16 fade-in">
@@ -52,13 +38,13 @@ const WhyCivicCommitSection: React.FC = () => {
             <img
               className="w-full max-w-lg rounded-2xl shadow-elegant hover:shadow-hover transition-all duration-500 slide-up"
               style={{ animationDelay: "0.2s" }}
-              src="https://placehold.co/600x350/f6f6f6/000000?text=Decentralization"
+              src="https://blog.qasource.com/hs-fs/hubfs/image/qe-organizations.jpg?width=640&name=qe-organizations.jpg"
               alt="Decentralization"
             />
             <img
               className="w-full max-w-lg rounded-2xl shadow-elegant hover:shadow-hover transition-all duration-500 slide-up"
               style={{ animationDelay: "0.4s" }}
-              src="https://placehold.co/600x350/f6f6f6/000000?text=Transparency"
+              src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTrrMtScSIdavU7n7GMRbQIOpy-6f0XUz03eA&s"
               alt="Transparency"
             />
           </div>

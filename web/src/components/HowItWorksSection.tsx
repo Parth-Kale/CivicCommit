@@ -76,13 +76,13 @@ const HowItWorksSection: React.FC = () => {
             <img
               className="w-full max-w-lg rounded-2xl object-cover shadow-elegant hover:shadow-hover transition-all duration-500 slide-up"
               style={{ animationDelay: "0.6s" }}
-              src="https://placehold.co/600x350/eeeeee/000000?text=Submit+Process"
+              src="https://media.istockphoto.com/id/1182326712/photo/leadership-and-career-development-concept.jpg?s=612x612&w=0&k=20&c=Z50XHvlnWmjiNBb2Ci8WCmGqfmqomjF7w7JPxKa6FXQ="
               alt="Submit process illustration"
             />
             <img
               className="w-full max-w-lg rounded-2xl object-cover shadow-elegant hover:shadow-hover transition-all duration-500 slide-up"
               style={{ animationDelay: "0.8s" }}
-              src="https://placehold.co/600x350/eeeeee/000000?text=Verification+Flow"
+              src="https://lab-training.com/wp-content/uploads/2017/12/Data-Scrutiny-is-important-before-reporting.jpg"
               alt="Verification process illustration"
             />
           </div>

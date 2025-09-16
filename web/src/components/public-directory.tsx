@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import { useRetrieveStatements } from '@/hooks/useRetrieveStatements';
 import CTASection from './CTASection';
 import StatementModal from './StatementModal';
+import Badge from '@/components/ui/Badge';
 
 const roleLabels = {
   politician: "Politician",
@@ -16,11 +17,11 @@ const roleLabels = {
 };
 
 const roleColors = {
-  politician: "bg-purple-100 text-purple-800",
-  organization: "bg-blue-100 text-blue-800",
-  dev: "bg-green-100 text-green-800",
-  citizen: "bg-yellow-100 text-yellow-800",
-  activist: "bg-red-100 text-red-800"
+  politician: "purple",
+  organization: "teal",
+  dev: "green",
+  citizen: "yellow",
+  activist: "gray"
 };
 
 const DirectoryComponent: React.FC = () => {
@@ -30,9 +31,33 @@ const DirectoryComponent: React.FC = () => {
   const [roleFilter, setRoleFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(15);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
   
   const { statements, loading, error, retrieveStatements } = useRetrieveStatements();
+
+  // Function to refresh data
+  const refreshData = useCallback(async () => {
+    try {
+      await retrieveStatements();
+      setLastRefresh(new Date());
+      console.log('Directory data refreshed');
+    } catch (err) {
+      console.error('Failed to refresh directory data:', err);
+    }
+  }, [retrieveStatements]);
+
+  // Set up auto-refresh every 30 seconds
+  useEffect(() => {
+    const refreshInterval = setInterval(() => {
+      if (!loading) {
+        refreshData();
+      }
+    }, 30000); // 30 seconds
+
+    // Clean up interval on component unmount
+    return () => clearInterval(refreshInterval);
+  }, [loading, refreshData]);
 
   const openModal = (statement: any) => {
     setSelectedStatement(statement);
@@ -61,6 +86,11 @@ const DirectoryComponent: React.FC = () => {
   const handleItemsPerPageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     setItemsPerPage(Number(e.target.value));
     setCurrentPage(1);
+  };
+
+  // Manual refresh function
+  const handleManualRefresh = () => {
+    refreshData();
   };
 
   // Filter and sort statements
@@ -97,7 +127,7 @@ const DirectoryComponent: React.FC = () => {
   const paginatedStatements = filteredStatements.slice(startIndex, startIndex + itemsPerPage);
 
   useEffect(() => {
-    retrieveStatements();
+    refreshData();
   }, []);
 
   return (
@@ -129,11 +159,36 @@ const DirectoryComponent: React.FC = () => {
         </div>
 
         <div className="container mx-auto px-4 relative z-10">
-          <div className="text-center mb-8 slide-up">
-            <h1 className="text-4xl md:text-5xl font-bold text-black mb-4">Public Directory</h1>
-            <p className="text-lg text-gray-600 max-w-3xl mx-auto">
-              Browse all public commitments and statements submitted to the decentralized registry for political transparency.
-            </p>
+          {/* Refresh indicator and button */}
+          <div className="flex justify-between items-center mb-6">
+            <div className="text-center flex-1">
+              <h1 className="text-4xl md:text-5xl font-bold text-black mb-2">Public Directory</h1>
+              <p className="text-lg text-gray-600 max-w-3xl mx-auto">
+                Browse all public commitments and statements submitted to the decentralized registry for political transparency.
+              </p>
+            </div>
+            <div className="text-black/70 flex flex-col items-end">
+              <button
+                onClick={handleManualRefresh}
+                disabled={loading}
+                className="flex items-center gap-2 px-4 py-2 bg-white rounded-lg shadow-elegant border-glow hover:bg-gray-50 disabled:opacity-50 transition-all duration-200 mb-2"
+              >
+                <svg 
+                  className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} 
+                  fill="none" 
+                  viewBox="0 0 24 24" 
+                  stroke="currentColor"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Refresh
+              </button>
+              <p className="text-xs text-gray-500">
+                Last updated: {lastRefresh.toLocaleTimeString()}
+                <br />
+                <span className="text-green-600">Auto-refresh every 30s</span>
+              </p>
+            </div>
           </div>
 
           {/* Loading State */}
@@ -157,7 +212,7 @@ const DirectoryComponent: React.FC = () => {
                   <h3 className="text-lg font-medium text-red-800">Error loading statements</h3>
                   <p className="text-gray-700 mt-2">{error}</p>
                   <button
-                    onClick={() => retrieveStatements()}
+                    onClick={refreshData}
                     className="mt-3 bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200"
                   >
                     Try Again
@@ -169,7 +224,7 @@ const DirectoryComponent: React.FC = () => {
 
           {/* Filters and Search */}
           {!loading && !error && (
-            <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-6 shadow-elegant border-glow mb-8 slide-up">
+            <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-6 shadow-elegant border-glow-2 mb-8 slide-up">
               <div className="text-black/70 flex flex-col md:flex-row gap-4 items-center justify-between">
                 <div className="w-full md:w-1/2">
                   <input
@@ -211,21 +266,21 @@ const DirectoryComponent: React.FC = () => {
           {/* Directory Table */}
           {!loading && !error && (
             <>
-              <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-elegant border-glow overflow-hidden slide-up">
+              <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-elegant border-glow-2 overflow-hidden slide-up">
                 <div className="overflow-x-auto">
                   <table className="min-w-full">
                     <thead className="bg-gray-50">
                       <tr>
-                        <th scope="col" className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <th scope="col" className="px-6 py-4 text-left text-s font-medium text-gray-500 uppercase tracking-wider">
                           Serial No.
                         </th>
-                        <th scope="col" className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <th scope="col" className="px-6 py-4 text-left text-s font-meduim text-gray-500 uppercase tracking-wider">
                           Statement
                         </th>
-                        <th scope="col" className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <th scope="col" className="px-6 py-4 text-left text-m font-medium text-gray-500 uppercase tracking-wider">
                           Role
                         </th>
-                        <th scope="col" className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <th scope="col" className="px-6 py-4 text-left text-l font-medium text-gray-500 uppercase tracking-wider">
                           Expiry
                         </th>
                       </tr>
@@ -236,23 +291,26 @@ const DirectoryComponent: React.FC = () => {
                           key={statement.entityKey} 
                           className={`cursor-pointer transition-all duration-150 group ${
                             index % 2 === 0 ? 'bg-white' : 'bg-[#EEEEEE]'
-                          } hover:bg-red-50 border-b border-gray-100`}
+                          } hover:bg-[#BA0C0C]/100 border-b border-black/50`}
                           onClick={() => openModal(statement)}
                         >
-                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                          <td className="px-14 py-8 whitespace-nowrap text-m font-medium text-gray-900 group-hover:text-white">
                             {startIndex + index + 1}
                           </td>
-                          <td className="px-6 py-4 text-sm text-gray-800 max-w-md">
-                            <p className="line-clamp-2 group-hover:text-red-700 transition-colors duration-300">
+                          <td className="px-6 py-4 text-l text-black/80 max-w-md">
+                            <p className="line-clamp-2 group-hover:text-white transition-colors duration-300">
                               {statement.content}
                             </p>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
-                            <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${roleColors[statement.metadata.stringAnnotations.role as keyof typeof roleColors] || 'bg-gray-100 text-gray-800'}`}>
+                            <Badge 
+                              color={roleColors[statement.metadata.stringAnnotations.role as keyof typeof roleColors] as any || 'gray'}
+                              className="transition-all duration-300 group-hover:scale-105"
+                            >
                               {roleLabels[statement.metadata.stringAnnotations.role as keyof typeof roleLabels] || statement.metadata.stringAnnotations.role}
-                            </span>
+                            </Badge>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          <td className="px-6 py-4 whitespace-nowrap text-m text-black/60 group-hover:text-white">
                             {statement.metadata.numericAnnotations.expiry 
                               ? new Date(statement.metadata.numericAnnotations.expiry).toLocaleDateString()
                               : 'N/A'
@@ -267,7 +325,7 @@ const DirectoryComponent: React.FC = () => {
 
               {/* Pagination */}
               {totalPages > 0 && (
-                <div className="mt-6 flex flex-col sm:flex-row justify-between items-center bg-white/80 backdrop-blur-sm rounded-2xl p-4 shadow-elegant border-glow gap-4">
+                <div className="mt-6 flex flex-col sm:flex-row justify-between items-center bg-white/80 backdrop-blur-sm rounded-2xl p-4 shadow-elegant border-glow-2 gap-4">
                   <div className="flex items-center gap-3">
                     <span className="text-sm text-gray-700">Show</span>
                     <select
