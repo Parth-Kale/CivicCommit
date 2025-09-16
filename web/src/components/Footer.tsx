@@ -5,7 +5,7 @@ const Footer: React.FC = () => {
   const footerSections = [
     {
       title: "Product",
-      links: ["Public Directory", "Submit Statement", "Verification", "Docs"],
+      links: ["Public Directory", "Submit", "Verification", "Docs"],
     },
     {
       title: "Company",

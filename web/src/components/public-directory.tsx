@@ -5,6 +5,7 @@ import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import { useRetrieveStatements } from '@/hooks/useRetrieveStatements';
 import CTASection from './CTASection';
+import StatementModal from './StatementModal';
 
 const roleLabels = {
   politician: "Politician",
@@ -20,110 +21,6 @@ const roleColors = {
   dev: "bg-green-100 text-green-800",
   citizen: "bg-yellow-100 text-yellow-800",
   activist: "bg-red-100 text-red-800"
-};
-
-// Modal component for statement details
-const StatementModal: React.FC<{
-  statement: any;
-  isOpen: boolean;
-  onClose: () => void;
-}> = ({ statement, isOpen, onClose }) => {
-  if (!isOpen) return null;
-
-  return (
-    <div className="fixed inset-0 backdrop-blur-3xl flex items-center justify-center z-50 p-4">
-      <div className="modal-container modal-pop max-w-2xl w-full max-h-[120vh]">
-        <div className="modal-content overflow-y-auto">
-          <div className="p-6">
-            <div className="flex justify-between items-start mb-4">
-              <h2 className="text-2xl font-bold text-gray-800">Statement Details</h2>
-              <button
-                onClick={onClose}
-                className="text-gray-500 hover:text-gray-700 text-2xl"
-              >
-                &times;
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <h3 className="text-sm font-medium text-gray-500">Statement</h3>
-                <p className="text-gray-800 mt-1">{statement.content}</p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500">Role</h3>
-                  <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium mt-1 ${roleColors[statement.metadata.stringAnnotations.role as keyof typeof roleColors] || 'bg-gray-100 text-gray-800'}`}>
-                    {roleLabels[statement.metadata.stringAnnotations.role as keyof typeof roleLabels] || statement.metadata.stringAnnotations.role}
-                  </span>
-                </div>
-
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500">Expiry Date</h3>
-                  <p className="text-gray-800 mt-1">
-                    {statement.metadata.numericAnnotations.expiry 
-                      ? new Date(statement.metadata.numericAnnotations.expiry).toLocaleDateString()
-                      : 'N/A'
-                    }
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500">Submitted On</h3>
-                  <p className="text-gray-800 mt-1">
-                    {statement.metadata.numericAnnotations.timestamp 
-                      ? new Date(statement.metadata.numericAnnotations.timestamp).toLocaleDateString()
-                      : 'N/A'
-                    }
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500">Status</h3>
-                  <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium mt-1 ${'bg-green-100 text-green-800'}`}>
-                    Verified
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <h3 className="text-sm font-medium text-gray-500">Author Address</h3>
-                <p className="text-gray-800 font-mono text-sm mt-1 break-all">
-                  {statement.metadata.stringAnnotations.submitter_addr || statement.metadata.owner || 'N/A'}
-                </p>
-              </div>
-
-              {statement.metadata.stringAnnotations.ipfs_hash && (
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500">IPFS Hash</h3>
-                  <p className="text-gray-800 font-mono text-sm mt-1 break-all">
-                    {statement.metadata.stringAnnotations.ipfs_hash}
-                  </p>
-                </div>
-              )}
-
-              <div>
-                <h3 className="text-sm font-medium text-gray-500">Entity Key</h3>
-                <p className="text-gray-800 font-mono text-sm mt-1 break-all">
-                  {statement.entityKey}
-                </p>
-              </div>
-
-              <div className="pt-4 border-t border-gray-200">
-                <button
-                  onClick={onClose}
-                  className="bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors duration-200"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
 };
 
 const DirectoryComponent: React.FC = () => {
@@ -243,7 +140,7 @@ const DirectoryComponent: React.FC = () => {
           {loading && (
             <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-8 shadow-elegant border-glow mb-8 text-center">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-600 mx-auto mb-4"></div>
-              <p className="text-gray-600">Loading statements from blockchain...</p>
+              <p className="text-lg text-gray-600">Loading statements from blockchain...</p>
             </div>
           )}
 
@@ -257,11 +154,11 @@ const DirectoryComponent: React.FC = () => {
                   </svg>
                 </div>
                 <div className="ml-3">
-                  <h3 className="text-sm font-medium text-red-800">Error loading statements</h3>
-                  <p className="text-sm text-red-700 mt-2">{error}</p>
+                  <h3 className="text-lg font-medium text-red-800">Error loading statements</h3>
+                  <p className="text-gray-700 mt-2">{error}</p>
                   <button
                     onClick={() => retrieveStatements()}
-                    className="mt-3 bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg text-sm"
+                    className="mt-3 bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200"
                   >
                     Try Again
                   </button>
@@ -272,20 +169,20 @@ const DirectoryComponent: React.FC = () => {
 
           {/* Filters and Search */}
           {!loading && !error && (
-            <div className="text-black/70 bg-white/90 backdrop-blur-sm rounded-2xl p-6 shadow-elegant border-glow mb-8 slide-up">
-              <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
+            <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-6 shadow-elegant border-glow mb-8 slide-up">
+              <div className="text-black/70 flex flex-col md:flex-row gap-4 items-center justify-between">
                 <div className="w-full md:w-1/2">
                   <input
                     type="text"
                     placeholder="Search statements, addresses, or entity keys..."
-                    className="text-black/70 w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
                     value={searchQuery}
                     onChange={handleSearch}
                   />
                 </div>
                 <div className="flex flex-wrap gap-3">
                   <select
-                    className="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200 bg-white"
+                    className="text-black/70 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200 bg-white"
                     value={roleFilter}
                     onChange={(e) => handleRoleFilterChange(e.target.value)}
                   >
@@ -337,8 +234,8 @@ const DirectoryComponent: React.FC = () => {
                       {paginatedStatements.map((statement, index) => (
                         <tr 
                           key={statement.entityKey} 
-                          className={`cursor-pointer transition-all duration-150 shadow-hover group ${
-                            index % 2 === 0 ? 'bg-[#FEFEFE]' : 'bg-[#EEEEEE]'
+                          className={`cursor-pointer transition-all duration-150 group ${
+                            index % 2 === 0 ? 'bg-white' : 'bg-[#EEEEEE]'
                           } hover:bg-red-50 border-b border-gray-100`}
                           onClick={() => openModal(statement)}
                         >
@@ -374,10 +271,11 @@ const DirectoryComponent: React.FC = () => {
                   <div className="flex items-center gap-3">
                     <span className="text-sm text-gray-700">Show</span>
                     <select
-                      className="text-black/70 px-3 py-1.5 border border-gray-300 rounded-md text-sm"
+                      className="text-black/70 px-3 py-1.5 border border-gray-300 rounded-md text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
                       value={itemsPerPage}
                       onChange={handleItemsPerPageChange}
                     >
+                      <option value={2}>2</option>
                       <option value={5}>5</option>
                       <option value={10}>10</option>
                       <option value={15}>15</option>
@@ -397,14 +295,14 @@ const DirectoryComponent: React.FC = () => {
                     <button 
                       onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                       disabled={currentPage === 1}
-                      className="px-3 py-1.5 rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors"
+                      className="px-3 py-1.5 rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors duration-200"
                     >
                       Previous
                     </button>
                     <button 
                       onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                       disabled={currentPage === totalPages}
-                      className="px-3 py-1.5 rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors"
+                      className="px-3 py-1.5 rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors duration-200"
                     >
                       Next
                     </button>
@@ -431,9 +329,6 @@ const DirectoryComponent: React.FC = () => {
         </div>
       </main>
 
-      <CTASection />
-
-      <Footer />
       
       {/* Statement Modal */}
       <StatementModal 
