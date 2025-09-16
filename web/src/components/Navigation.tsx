@@ -122,6 +122,13 @@ const Navigation: React.FC = () => {
 
         {/* Wallet Connection */}
         <div className="flex items-center gap-4 sm:gap-6">
+        <Link
+            href="/submit"
+            className="text-gray-300 font-medium hover:text-white hover:gradient-text transition-all duration-300 hover:scale-105 whitespace-nowrap text-sm sm:text-base"
+          >
+            Submit Statement
+          </Link>
+
           <Link
             href="/public-directory"
             className="text-gray-300 font-medium hover:text-white hover:gradient-text transition-all duration-300 hover:scale-105 whitespace-nowrap text-sm sm:text-base"
@@ -131,7 +138,6 @@ const Navigation: React.FC = () => {
           
           {isConnected ? (
             <>
-              {/* FIX for hydration error: Only render after component mounts */}
               {isMounted && (
                 <span className="text-gray-300 whitespace-nowrap hidden sm:block text-sm">
                   {address?.substring(0, 6)}...{address?.substring(address.length - 4)}
