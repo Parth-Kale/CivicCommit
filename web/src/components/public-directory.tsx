@@ -175,10 +175,12 @@ const DirectoryComponent: React.FC = () => {
               </p>
             </div>
             <div className="text-black/70 flex flex-col items-end">
-              <button
+              <Button
+                size="sm"
+                variant="outline"
                 onClick={handleManualRefresh}
                 disabled={loading}
-                className="flex items-center gap-2 px-4 py-2 bg-white rounded-lg shadow-elegant border-glow hover:bg-gray-50 disabled:opacity-50 transition-all duration-200 mb-2"
+                className="flex items-center gap-2"
               >
                 <svg 
                   className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} 
@@ -189,11 +191,11 @@ const DirectoryComponent: React.FC = () => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                 </svg>
                 Refresh
-              </button>
-              <p className="text-xs text-gray-500">
+              </Button>
+              <p className="py-2 text-xs text-gray-500">
                 Last updated: {lastRefresh.toLocaleTimeString()}
                 <br />
-                <span className="text-green-600">Auto-refresh every 30s</span>
+                {/*<span className="text-green-600">Auto-refresh every 30s</span>*/}
               </p>
             </div>
           </div>
@@ -371,20 +373,25 @@ const DirectoryComponent: React.FC = () => {
                   </div>
                   
                   <div className="flex space-x-2">
-                    <button 
+                    <Button 
+                      size="sm"
+                      variant="outline"
                       onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                       disabled={currentPage === 1}
-                      className="px-3 py-1.5 rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors duration-200"
+                      className="min-w-[80px]"
                     >
                       Previous
-                    </button>
-                    <button 
+                    </Button>
+                    
+                    <Button 
+                      size="sm"
+                      variant="outline"
                       onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                       disabled={currentPage === totalPages}
-                      className="px-3 py-1.5 rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors duration-200"
+                      className="min-w-[80px]"
                     >
                       Next
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
