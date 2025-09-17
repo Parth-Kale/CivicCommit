@@ -6,6 +6,8 @@ import {
   Annotation
 } from "golem-base-sdk";
 
+import DOMPurify from 'dompurify';
+
 import { 
   VALID_ROLES, 
   isRoleValid, 
@@ -17,6 +19,10 @@ import { parseDateString } from "./dateValidation";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+
+const sanitizeInput = (text: string): string => {
+  return DOMPurify.sanitize(text.trim())
+}
 
 /**
  * Submits a political statement to the Golem Base network.
@@ -52,7 +58,7 @@ export async function submitStatement(
   
   const creates: GolemBaseCreate[] = [
     {
-      data: encoder.encode(statementText),
+      data: encoder.encode(sanitizeInput(statementText)),
       btl: btl,
       stringAnnotations: [
         new Annotation("project", "CivicCommit"),
