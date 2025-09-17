@@ -8,21 +8,20 @@ import StatementModal from './StatementModal';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 import Link from 'next/link';
+import { VALID_ROLES, isRoleValid, getRoleConfig } from '@/lib/roles';
 
-const roleLabels = {
-  politician: "Politician",
-  organization: "Organization", 
-  dev: "Developer",
-  citizen: "Citizen",
-  activist: "Activist"
-};
+// Generating role labels and colors from roles.ts
+const roleLabels = Object.fromEntries(
+  Object.values(VALID_ROLES).map(role => [role.id, role.label])
+);
 
 const roleColors = {
   politician: "purple",
-  organization: "teal",
-  dev: "green", 
+  organization: "teal", 
+  dev: "green",
   citizen: "yellow",
-  activist: "gray"
+  activist: "gray",
+  anonymous: "blue"
 };
 
 const DirectoryComponent: React.FC = () => {
@@ -244,11 +243,11 @@ const DirectoryComponent: React.FC = () => {
                     onChange={(e) => handleRoleFilterChange(e.target.value)}
                   >
                     <option value="all">All Roles</option>
-                    <option value="politician">Politician</option>
-                    <option value="organization">Organization</option>
-                    <option value="dev">Developer</option>
-                    <option value="citizen">Citizen</option>
-                    <option value="activist">Activist</option>
+                    {Object.values(VALID_ROLES).map((role) => (
+                      <option key={role.id} value={role.id}>
+                        {role.label}
+                      </option>
+                    ))}
                   </select>
                   
                   <select
@@ -295,38 +294,44 @@ const DirectoryComponent: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {paginatedStatements.map((statement, index) => (
-                        <tr 
-                          key={statement.entityKey} 
-                          className={`cursor-pointer transition-all duration-150 group ${
-                            index % 2 === 0 ? 'bg-white' : 'bg-[#EEEEEE]'
-                          } hover:bg-[#BA0C0C] border-b border-black/50`}
-                          onClick={() => openModal(statement)}
-                        >
-                          <td className="px-6 py-8 whitespace-nowrap text-sm font-medium text-gray-900 group-hover:text-white">
-                            {startIndex + index + 1}
-                          </td>
-                          <td className="px-6 py-4 text-base text-black/80 max-w-md">
-                            <p className="line-clamp-2 group-hover:text-white transition-colors duration-300">
-                              {statement.content} -- said by {statement.metadata.stringAnnotations.author || 'N/A'}
-                            </p>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <Badge 
-                              color={roleColors[statement.metadata.stringAnnotations.role as keyof typeof roleColors] as any || 'gray'}
-                              className="transition-all duration-300 group-hover:scale-105"
-                            >
-                              {roleLabels[statement.metadata.stringAnnotations.role as keyof typeof roleLabels] || statement.metadata.stringAnnotations.role}
-                            </Badge>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-black/60 group-hover:text-white">
-                            {statement.metadata.numericAnnotations.expiry 
-                              ? new Date(statement.metadata.numericAnnotations.expiry).toLocaleDateString()
-                              : 'N/A'
-                            }
-                          </td>
-                        </tr>
-                      ))}
+                      {paginatedStatements.map((statement, index) => {
+                        const role = statement.metadata.stringAnnotations.role;
+                        const roleLabel = isRoleValid(role) ? roleLabels[role] : role;      //Shows error but works? Needs to be checked later
+                        const roleColor = isRoleValid(role) ? roleColors[role] : 'gray';
+                        
+                        return (
+                          <tr 
+                            key={statement.entityKey} 
+                            className={`cursor-pointer transition-all duration-150 group ${
+                              index % 2 === 0 ? 'bg-white' : 'bg-[#EEEEEE]'
+                            } hover:bg-[#BA0C0C] border-b border-black/50`}
+                            onClick={() => openModal(statement)}
+                          >
+                            <td className="px-6 py-8 whitespace-nowrap text-sm font-medium text-gray-900 group-hover:text-white">
+                              {startIndex + index + 1}
+                            </td>
+                            <td className="px-6 py-4 text-base text-black/80 max-w-md">
+                              <p className="line-clamp-2 group-hover:text-white transition-colors duration-300">
+                                {statement.content} -- said by {statement.metadata.stringAnnotations.author || 'Anonymous'}
+                              </p>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <Badge 
+                                color={roleColor as any}
+                                className="transition-all duration-300 group-hover:scale-105"
+                              >
+                                {roleLabel}
+                              </Badge>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-black/60 group-hover:text-white">
+                              {statement.metadata.numericAnnotations.expiry 
+                                ? new Date(statement.metadata.numericAnnotations.expiry).toLocaleDateString()
+                                : 'No expiry'
+                              }
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -401,6 +406,8 @@ const DirectoryComponent: React.FC = () => {
         isOpen={isModalOpen} 
         onClose={closeModal} 
       />
+
+      <Footer />
 
       <style jsx global>{`
         @keyframes float {
