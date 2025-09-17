@@ -7,6 +7,8 @@ import { useRetrieveStatements } from '@/hooks/useRetrieveStatements';
 import CTASection from './CTASection';
 import StatementModal from './StatementModal';
 import Badge from '@/components/ui/Badge';
+import Button from '@/components/ui/Button';
+import Link from 'next/link';
 
 const roleLabels = {
   politician: "Politician",
@@ -91,6 +93,11 @@ const DirectoryComponent: React.FC = () => {
   // Manual refresh function
   const handleManualRefresh = () => {
     refreshData();
+  };
+
+  // Toggling sort order
+  const toggleSortOrder = () => {
+    setSortOrder(prev => prev === 'newest' ? 'oldest' : 'newest');
   };
 
   // Filter and sort statements
@@ -235,6 +242,7 @@ const DirectoryComponent: React.FC = () => {
                     onChange={handleSearch}
                   />
                 </div>
+              
                 <div className="flex flex-wrap gap-3">
                   <select
                     className="text-black/70 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200 bg-white"
@@ -259,6 +267,15 @@ const DirectoryComponent: React.FC = () => {
                     <option value="expiry-desc">Expiry: Latest</option>
                   </select>
                 </div>
+
+                <div>
+                  <Link href="/submit">
+                    <Button size="md" variant="primary" className="shadow-button-1">
+                      Submit Yourself!
+                    </Button>
+                  </Link>
+                </div>
+
               </div>
             </div>
           )}
@@ -268,19 +285,23 @@ const DirectoryComponent: React.FC = () => {
             <>
               <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-elegant border-glow-2 overflow-hidden slide-up">
                 <div className="overflow-x-auto">
-                  <table className="min-w-full">
-                    <thead className="bg-gray-50">
+                  <table className="min-w-full border-black">
+                    <thead className="bg-[#CECECE] border-b border-black">
                       <tr>
-                        <th scope="col" className="px-6 py-4 text-left text-s font-medium text-gray-500 uppercase tracking-wider">
+                        <th scope="col" className="px-6 py-4 text-left text-s font-medium text-black/80 uppercase tracking-wider">
                           Serial No.
                         </th>
-                        <th scope="col" className="px-6 py-4 text-left text-s font-meduim text-gray-500 uppercase tracking-wider">
+                        <th scope="col" className="px-6 py-4 text-left text-s font-meduim text-black/80 uppercase tracking-wider">
                           Statement
+                          <button 
+                            className="hover:bg-[#BA0C0C] rounded ml-2 transition-colors items-center max-w-3" onClick={toggleSortOrder}>
+                            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTN_4UBLdr2DLApx9jKRHCp2m16xFzeN1R2gw&s" />
+                          </button>
                         </th>
-                        <th scope="col" className="px-6 py-4 text-left text-m font-medium text-gray-500 uppercase tracking-wider">
+                        <th scope="col" className="px-6 py-4 text-left text-m font-medium text-black/80 uppercase tracking-wider">
                           Role
                         </th>
-                        <th scope="col" className="px-6 py-4 text-left text-l font-medium text-gray-500 uppercase tracking-wider">
+                        <th scope="col" className="px-6 py-4 text-left text-l font-medium text-black/80 uppercase tracking-wider">
                           Expiry
                         </th>
                       </tr>
@@ -299,7 +320,7 @@ const DirectoryComponent: React.FC = () => {
                           </td>
                           <td className="px-6 py-4 text-l text-black/80 max-w-md">
                             <p className="line-clamp-2 group-hover:text-white transition-colors duration-300">
-                              {statement.content}
+                              {statement.content}          -- said by {statement.metadata.stringAnnotations.author || 'N/A'}
                             </p>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">

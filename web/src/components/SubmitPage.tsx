@@ -28,6 +28,7 @@ const SubmitPage: React.FC = () => {
   // Form state
   const [statement, setStatement] = useState('');
   const [selectedRole, setSelectedRole] = useState('');
+  const [author, setAuthor] = useState('')
   const [expiryDays, setExpiryDays] = useState(30);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitMessage, setSubmitMessage] = useState('');
@@ -91,6 +92,10 @@ const SubmitPage: React.FC = () => {
       setSubmitError('Please wait for blockchain connection');
       return;
     }
+
+    if(!author){
+      setSubmitError('Please enter Author');
+    }
   
     if (!statement.trim()) {
       setSubmitError('Please enter a statement');
@@ -110,7 +115,8 @@ const SubmitPage: React.FC = () => {
         golemClient,
         statement.trim(),
         selectedRole,
-        expiryDays
+        expiryDays,
+        author
         // ipfsHash is optional, so we can omit it
       );
       
@@ -121,6 +127,7 @@ const SubmitPage: React.FC = () => {
       setStatement('');
       setSelectedRole('');
       setExpiryDays(30);
+      setAuthor('');
       
     } catch (error) {
       console.error('Submit error:', error);
@@ -265,6 +272,19 @@ const SubmitPage: React.FC = () => {
                   placeholder="Enter your political commitment or statement here..."
                   value={statement}
                   onChange={(e) => setStatement(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="mb-6">
+                <label htmlFor="author" className="block text-sm font-medium text-gray-700 mb-2">The author of Statement</label>
+                <textarea
+                  id="author"
+                  rows={5}
+                  className="text-gray-600 w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200 resize-none"
+                  placeholder="Enter your political commitment or statement here..."
+                  value={author}
+                  onChange={(e) => setAuthor(e.target.value)}
                   required
                 />
               </div>

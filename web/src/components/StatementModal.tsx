@@ -48,6 +48,13 @@ const StatementModal: React.FC<StatementModalProps> = ({ statement, isOpen, onCl
                 <p className="text-gray-800 text-lg">{statement.content}</p>
               </div>
 
+              <div>
+                {/*<h3 className="text-sm font-medium text-gray-500 mb-2">Author Name</h3>*/}
+                <p className="text-gray-800 text-m text-right px-10">
+                  -{statement.metadata.stringAnnotations.author || 'N/A'}
+                </p>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <h3 className="text-sm font-medium text-gray-500 mb-2">Role</h3>
@@ -85,7 +92,7 @@ const StatementModal: React.FC<StatementModalProps> = ({ statement, isOpen, onCl
               </div>
 
               <div>
-                <h3 className="text-sm font-medium text-gray-500 mb-2">Author Address</h3>
+                <h3 className="text-sm font-medium text-gray-500 mb-2">Submitter Address</h3>
                 <p className="text-gray-800 font-mono text-sm break-all bg-gray-50 p-3 rounded-lg">
                   {statement.metadata.stringAnnotations.submitter_addr || statement.metadata.owner || 'N/A'}
                 </p>

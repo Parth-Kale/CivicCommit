@@ -35,6 +35,7 @@ export async function submitStatement(
   statementText: string,
   role: string,
   expiryDays: number,
+  author: string, // New
   ipfsHash?: string
 ): Promise<CreateEntityReceipt[]> {
   
@@ -57,7 +58,8 @@ export async function submitStatement(
         new Annotation("project", "CivicCommit"),
         new Annotation("role", role),
         new Annotation("ipfs_hash", ipfsHash || ""),
-        new Annotation("submitter_addr", await client.getOwnerAddress())
+        new Annotation("submitter_addr", await client.getOwnerAddress()),
+        new Annotation("author", author)
       ],
       numericAnnotations: [
         new Annotation("timestamp", Date.now()),

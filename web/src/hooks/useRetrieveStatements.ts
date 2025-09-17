@@ -21,6 +21,7 @@ export interface Statement {
       role?: string;
       ipfs_hash?: string;
       submitter_addr?: string;
+      author?: string;
     };
     numericAnnotations: {
       timestamp?: number;
