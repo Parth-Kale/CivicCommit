@@ -7,8 +7,9 @@ import { Eip1193Provider } from 'ethers';
 
 // Allowed Method list, add something here if needed.
 const ALLOWED_METHODS = new Set([
-  'eth_requestAccounts', 'eth_sendTransaction', 'eth_sign',
-  'personal_sign', 'eth_chainId', 'eth_accounts'
+  'eth_accounts', 'eth_chainId', 'eth_sendTransaction',
+  'eth_getTransactionReceipt', 'etth_blockNumber', 'eth_getTransactionByHash',
+  'eth.getBlockbyNumber','eth_blockNumber'
 ]);
 
 export function useGolemClient() {
@@ -42,10 +43,14 @@ export function useGolemClient() {
             
 
             //Only using allowed methods to be used
-
+            //console.log('Method called:', args.method, 'Params:', args.params);
+            
             if(!ALLOWED_METHODS.has(args.method)){
               throw new Error(`Method ${args.method} is not allowed broski.`);
-            } else{
+            }
+            
+            // console.log("TEST: After the ALLOWED METHODS if statement");
+
                 // Validate that method is a non-empty string
               if (!args.method || typeof args.method !== 'string') {
                 throw new Error('Method must be a non-empty string');
@@ -57,7 +62,7 @@ export function useGolemClient() {
                 console.error('Ethereum request failed:', args.method, err);
                 throw err;
               }
-            }
+            
           }
         };
 
