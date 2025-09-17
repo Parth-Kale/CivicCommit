@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import { useRetrieveStatements } from '@/hooks/useRetrieveStatements';
-import CTASection from './CTASection';
 import StatementModal from './StatementModal';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
@@ -12,7 +11,7 @@ import Link from 'next/link';
 
 const roleLabels = {
   politician: "Politician",
-  organization: "Organization",
+  organization: "Organization", 
   dev: "Developer",
   citizen: "Citizen",
   activist: "Activist"
@@ -21,7 +20,7 @@ const roleLabels = {
 const roleColors = {
   politician: "purple",
   organization: "teal",
-  dev: "green",
+  dev: "green", 
   citizen: "yellow",
   activist: "gray"
 };
@@ -38,29 +37,28 @@ const DirectoryComponent: React.FC = () => {
   
   const { statements, loading, error, retrieveStatements } = useRetrieveStatements();
 
-  // Function to refresh data
+  // Refresh data function
   const refreshData = useCallback(async () => {
     try {
       await retrieveStatements();
       setLastRefresh(new Date());
-      console.log('Directory data refreshed');
     } catch (err) {
       console.error('Failed to refresh directory data:', err);
     }
   }, [retrieveStatements]);
 
-  // Set up auto-refresh every 30 seconds
+  // Auto-refresh every 30 seconds
   useEffect(() => {
     const refreshInterval = setInterval(() => {
       if (!loading) {
         refreshData();
       }
-    }, 30000); // 30 seconds
+    }, 30000);
 
-    // Clean up interval on component unmount
     return () => clearInterval(refreshInterval);
   }, [loading, refreshData]);
 
+  // Modal handlers
   const openModal = (statement: any) => {
     setSelectedStatement(statement);
     setIsModalOpen(true);
@@ -71,10 +69,45 @@ const DirectoryComponent: React.FC = () => {
     setSelectedStatement(null);
   };
 
-  const handleSortChange = (order: 'newest' | 'oldest' | 'expiry-asc' | 'expiry-desc') => {
-    setSortOrder(order);
-  };
+  // Filter and sort statements using useMemo for performance
+  const filteredStatements = useMemo(() => {
+    return statements
+      .filter(statement => {
+        // Search filter
+        const matchesSearch = 
+          statement.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          statement.metadata.stringAnnotations.submitter_addr?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          statement.entityKey.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          statement.metadata.stringAnnotations.author?.toLowerCase().includes(searchQuery.toLowerCase());
+        
+        // Role filter
+        const matchesRole = roleFilter === 'all' || 
+          statement.metadata.stringAnnotations.role === roleFilter;
+        
+        return matchesSearch && matchesRole;
+      })
+      .sort((a, b) => {
+        switch (sortOrder) {
+          case 'newest':
+            return (b.metadata.numericAnnotations.timestamp || 0) - (a.metadata.numericAnnotations.timestamp || 0);
+          case 'oldest':
+            return (a.metadata.numericAnnotations.timestamp || 0) - (b.metadata.numericAnnotations.timestamp || 0);
+          case 'expiry-asc':
+            return (a.metadata.numericAnnotations.expiry || 0) - (b.metadata.numericAnnotations.expiry || 0);
+          case 'expiry-desc':
+            return (b.metadata.numericAnnotations.expiry || 0) - (a.metadata.numericAnnotations.expiry || 0);
+          default:
+            return 0;
+        }
+      });
+  }, [statements, searchQuery, roleFilter, sortOrder]);
 
+  // Pagination
+  const totalPages = Math.ceil(filteredStatements.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedStatements = filteredStatements.slice(startIndex, startIndex + itemsPerPage);
+
+  // Reset page when filters change
   const handleRoleFilterChange = (role: string) => {
     setRoleFilter(role);
     setCurrentPage(1);
@@ -90,49 +123,7 @@ const DirectoryComponent: React.FC = () => {
     setCurrentPage(1);
   };
 
-  // Manual refresh function
-  const handleManualRefresh = () => {
-    refreshData();
-  };
-
-  // Toggling sort order
-  const toggleSortOrder = () => {
-    setSortOrder(prev => prev === 'newest' ? 'oldest' : 'newest');
-  };
-
-  // Filter and sort statements
-  const filteredStatements = statements
-    .filter(statement => {
-      const matchesSearch = 
-        statement.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        statement.metadata.stringAnnotations.submitter_addr?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        statement.entityKey.toLowerCase().includes(searchQuery.toLowerCase());
-      
-      const matchesRole = roleFilter === 'all' || 
-        statement.metadata.stringAnnotations.role === roleFilter;
-      
-      return matchesSearch && matchesRole;
-    })
-    .sort((a, b) => {
-      switch (sortOrder) {
-        case 'newest':
-          return (b.metadata.numericAnnotations.timestamp || 0) - (a.metadata.numericAnnotations.timestamp || 0);
-        case 'oldest':
-          return (a.metadata.numericAnnotations.timestamp || 0) - (b.metadata.numericAnnotations.timestamp || 0);
-        case 'expiry-asc':
-          return (a.metadata.numericAnnotations.expiry || 0) - (b.metadata.numericAnnotations.expiry || 0);
-        case 'expiry-desc':
-          return (b.metadata.numericAnnotations.expiry || 0) - (a.metadata.numericAnnotations.expiry || 0);
-        default:
-          return 0;
-      }
-    });
-
-  // Pagination
-  const totalPages = Math.ceil(filteredStatements.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedStatements = filteredStatements.slice(startIndex, startIndex + itemsPerPage);
-
+  // Initial data load
   useEffect(() => {
     refreshData();
   }, []);
@@ -166,7 +157,7 @@ const DirectoryComponent: React.FC = () => {
         </div>
 
         <div className="container mx-auto px-4 relative z-10">
-          {/* Refresh indicator and button */}
+          {/* Header with refresh */}
           <div className="flex justify-between items-center mb-6">
             <div className="text-center flex-1">
               <h1 className="text-4xl md:text-5xl font-bold text-black mb-2">Public Directory</h1>
@@ -178,7 +169,7 @@ const DirectoryComponent: React.FC = () => {
               <Button
                 size="sm"
                 variant="outline"
-                onClick={handleManualRefresh}
+                onClick={refreshData}
                 disabled={loading}
                 className="flex items-center gap-2"
               >
@@ -194,8 +185,6 @@ const DirectoryComponent: React.FC = () => {
               </Button>
               <p className="py-2 text-xs text-gray-500">
                 Last updated: {lastRefresh.toLocaleTimeString()}
-                <br />
-                {/*<span className="text-green-600">Auto-refresh every 30s</span>*/}
               </p>
             </div>
           </div>
@@ -234,24 +223,21 @@ const DirectoryComponent: React.FC = () => {
           {/* Filters and Search */}
           {!loading && !error && (
             <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-6 shadow-elegant border-glow-2 mb-8 slide-up">
-              <div className="text-black/70 flex flex-col md:flex-row gap-4 items-center justify-between">
-                <label className="text-black/90 px-2 py-3 font-semibold">
-                    Search:
-                </label>
-                <div className="text-black w-full md:w-2/5">
+              <div className="flex flex-col lg:flex-row gap-4 items-center justify-between">
+                <div className="flex items-center gap-2 flex-1">
+                  <label className="text-black/90 font-semibold whitespace-nowrap">Search:</label>
                   <input
                     type="text"
-                    placeholder="Search statements, addresses, or entity keys..."
+                    placeholder="Search statements, addresses, authors..."
                     className="text-black w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
                     value={searchQuery}
                     onChange={handleSearch}
                   />
                 </div>
               
-                <div className="flex flex-wrap gap-3">
-                  <label className="text-black/90 px-4 py-3 font-semibold">
-                    Sort and Filter:
-                  </label>
+                <div className="flex flex-wrap gap-3 items-center text-black/70">
+                  <label className="text-black/90 font-semibold whitespace-nowrap">Filter & Sort:</label>
+                  
                   <select
                     className="text-black/70 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200 bg-white"
                     value={roleFilter}
@@ -264,26 +250,24 @@ const DirectoryComponent: React.FC = () => {
                     <option value="citizen">Citizen</option>
                     <option value="activist">Activist</option>
                   </select>
+                  
                   <select
                     className="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200 bg-white"
                     value={sortOrder}
-                    onChange={(e) => handleSortChange(e.target.value as any)}
+                    onChange={(e) => setSortOrder(e.target.value as any)}
                   >
                     <option value="newest">Newest First</option>
                     <option value="oldest">Oldest First</option>
                     <option value="expiry-asc">Expiry: Soonest</option>
                     <option value="expiry-desc">Expiry: Latest</option>
                   </select>
-                </div>
 
-                <div>
                   <Link href="/submit">
-                    <Button size="md" variant="primary" className="shadow-button-1">
-                      Submit Yourself!
+                    <Button size="md" variant="primary" className="shadow-button-1 whitespace-nowrap">
+                      Submit Statement
                     </Button>
                   </Link>
                 </div>
-
               </div>
             </div>
           )}
@@ -293,23 +277,19 @@ const DirectoryComponent: React.FC = () => {
             <>
               <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-elegant border-glow-2 overflow-hidden slide-up">
                 <div className="overflow-x-auto">
-                  <table className="min-w-full border-black">
+                  <table className="min-w-full">
                     <thead className="bg-[#CECECE] border-b border-black">
                       <tr>
-                        <th scope="col" className="px-6 py-4 text-left text-s font-medium text-black/80 uppercase tracking-wider">
-                          Serial No.
+                        <th className="px-6 py-4 text-left text-base font-semibold text-black/80 uppercase tracking-wider">
+                          #
                         </th>
-                        <th scope="col" className="px-6 py-4 text-left text-s font-meduim text-black/80 uppercase tracking-wider">
+                        <th className="px-6 py-4 text-left text-base font-semibold text-black/80 uppercase tracking-wider">
                           Statement
-                          <button 
-                            className="hover:bg-[#BA0C0C] rounded ml-2 transition-colors items-center max-w-3" onClick={toggleSortOrder}>
-                            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTN_4UBLdr2DLApx9jKRHCp2m16xFzeN1R2gw&s" />
-                          </button>
                         </th>
-                        <th scope="col" className="px-6 py-4 text-left text-m font-medium text-black/80 uppercase tracking-wider">
+                        <th className="px-6 py-4 text-left text-base font-semibold text-black/80 uppercase tracking-wider">
                           Role
                         </th>
-                        <th scope="col" className="px-6 py-4 text-left text-l font-medium text-black/80 uppercase tracking-wider">
+                        <th className="px-6 py-4 text-left text-base font-semibold text-black/80 uppercase tracking-wider">
                           Expiry
                         </th>
                       </tr>
@@ -320,15 +300,15 @@ const DirectoryComponent: React.FC = () => {
                           key={statement.entityKey} 
                           className={`cursor-pointer transition-all duration-150 group ${
                             index % 2 === 0 ? 'bg-white' : 'bg-[#EEEEEE]'
-                          } hover:bg-[#BA0C0C]/100 border-b border-black/50`}
+                          } hover:bg-[#BA0C0C] border-b border-black/50`}
                           onClick={() => openModal(statement)}
                         >
-                          <td className="px-14 py-8 whitespace-nowrap text-m font-medium text-gray-900 group-hover:text-white">
+                          <td className="px-6 py-8 whitespace-nowrap text-sm font-medium text-gray-900 group-hover:text-white">
                             {startIndex + index + 1}
                           </td>
-                          <td className="px-6 py-4 text-l text-black/80 max-w-md">
+                          <td className="px-6 py-4 text-base text-black/80 max-w-md">
                             <p className="line-clamp-2 group-hover:text-white transition-colors duration-300">
-                              {statement.content}          -- said by {statement.metadata.stringAnnotations.author || 'N/A'}
+                              {statement.content} -- said by {statement.metadata.stringAnnotations.author || 'N/A'}
                             </p>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
@@ -339,7 +319,7 @@ const DirectoryComponent: React.FC = () => {
                               {roleLabels[statement.metadata.stringAnnotations.role as keyof typeof roleLabels] || statement.metadata.stringAnnotations.role}
                             </Badge>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-m text-black/60 group-hover:text-white">
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-black/60 group-hover:text-white">
                             {statement.metadata.numericAnnotations.expiry 
                               ? new Date(statement.metadata.numericAnnotations.expiry).toLocaleDateString()
                               : 'N/A'
@@ -362,20 +342,16 @@ const DirectoryComponent: React.FC = () => {
                       value={itemsPerPage}
                       onChange={handleItemsPerPageChange}
                     >
-                      <option value={2}>2</option>
                       <option value={5}>5</option>
                       <option value={10}>10</option>
-                      <option value={15}>15</option>
                       <option value={25}>25</option>
                       <option value={50}>50</option>
                     </select>
-                    <span className="text-sm text-gray-700">entries per page</span>
+                    <span className="text-sm text-gray-700">entries</span>
                   </div>
                   
                   <div className="text-sm text-gray-700">
-                    Showing <span className="font-medium">{startIndex + 1}</span> to{' '}
-                    <span className="font-medium">{Math.min(startIndex + itemsPerPage, filteredStatements.length)}</span> of{' '}
-                    <span className="font-medium">{filteredStatements.length}</span> results
+                    Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, filteredStatements.length)} of {filteredStatements.length} results
                   </div>
                   
                   <div className="flex space-x-2">
@@ -384,7 +360,6 @@ const DirectoryComponent: React.FC = () => {
                       variant="outline"
                       onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                       disabled={currentPage === 1}
-                      className="min-w-[80px]"
                     >
                       Previous
                     </Button>
@@ -394,7 +369,6 @@ const DirectoryComponent: React.FC = () => {
                       variant="outline"
                       onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                       disabled={currentPage === totalPages}
-                      className="min-w-[80px]"
                     >
                       Next
                     </Button>
@@ -403,7 +377,7 @@ const DirectoryComponent: React.FC = () => {
               )}
 
               {/* Empty State */}
-              {filteredStatements.length === 0 && !loading && (
+              {filteredStatements.length === 0 && (
                 <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-8 shadow-elegant border-glow text-center">
                   <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -420,7 +394,6 @@ const DirectoryComponent: React.FC = () => {
           )}
         </div>
       </main>
-
       
       {/* Statement Modal */}
       <StatementModal 
