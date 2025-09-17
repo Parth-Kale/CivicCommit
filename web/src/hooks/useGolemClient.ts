@@ -9,7 +9,7 @@ import { Eip1193Provider } from 'ethers';
 const ALLOWED_METHODS = new Set([
   'eth_accounts', 'eth_chainId', 'eth_sendTransaction',
   'eth_getTransactionReceipt', 'etth_blockNumber', 'eth_getTransactionByHash',
-  'eth.getBlockbyNumber','eth_blockNumber'
+  'eth.getBlockbyNumber','eth_blockNumber', 'eth_requestAccounts'
 ]);
 
 export function useGolemClient() {
@@ -44,7 +44,7 @@ export function useGolemClient() {
 
             //Only using allowed methods to be used
             //console.log('Method called:', args.method, 'Params:', args.params);
-            
+
             if(!ALLOWED_METHODS.has(args.method)){
               throw new Error(`Method ${args.method} is not allowed broski.`);
             }
@@ -70,15 +70,23 @@ export function useGolemClient() {
           tag: 'ethereumprovider',
           data: ethereumProvider
         };
-
-        const client = await createClient(
-          60138453025,
-          accountData,
-          'https://kaolin.holesky.golem-base.io/rpc',
-          'wss://kaolin.holesky.golem-base.io/ws'
-        );
         
-        setGolemClient(client);
+
+        try{
+          const client = await createClient(
+            60138453025,
+            accountData,
+            'https://kaolin.holesky.golem-base.io/rpc',
+            'wss://kaolin.holesky.golem-base.io/ws'
+          );
+
+          await client.getOwnerAddress();
+          
+          setGolemClient(client);
+        }
+        catch(error){
+          throw new Error('Failed to establish connection');
+        }
         
       } catch (err) {
         console.error('Golem client initialization error:', err);
