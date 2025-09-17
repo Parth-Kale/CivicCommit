@@ -4,6 +4,13 @@ import { useAccount } from 'wagmi';
 import { AccountData, createClient } from 'golem-base-sdk';
 import { Eip1193Provider } from 'ethers';
 
+
+// Allowed Method list, add something here if needed.
+const ALLOWED_METHODS = new Set([
+  'eth_requestAccounts', 'eth_sendTransaction', 'eth_sign',
+  'personal_sign', 'eth_chainID'
+]);
+
 export function useGolemClient() {
   const [golemClient, setGolemClient] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -32,16 +39,24 @@ export function useGolemClient() {
         
         const ethereumProvider: Eip1193Provider = {
           request: async (args: { method: string; params?: any[] }): Promise<any> => {
-            // Validate that method is a non-empty string
-            if (!args.method || typeof args.method !== 'string') {
-              throw new Error('Method must be a non-empty string');
-            }
             
-            try {
-              return await ethereum.request(args);
-            } catch (err) {
-              console.error('Ethereum request failed:', args.method, err);
-              throw err;
+
+            //Only using allowed methods to be used
+
+            if(!ALLOWED_METHODS.has(args.method)){
+              throw new Error(`Method ${args.method} is not allowed broski.`);
+            } else{
+                // Validate that method is a non-empty string
+              if (!args.method || typeof args.method !== 'string') {
+                throw new Error('Method must be a non-empty string');
+              }
+              
+              try {
+                return await ethereum.request(args);
+              } catch (err) {
+                console.error('Ethereum request failed:', args.method, err);
+                throw err;
+              }
             }
           }
         };
