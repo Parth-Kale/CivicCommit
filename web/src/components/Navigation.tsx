@@ -124,14 +124,14 @@ const Navigation: React.FC = () => {
         <div className="flex items-center gap-4 sm:gap-6">
         <Link
             href="/submit"
-            className="text-gray-300 font-medium hover:text-white hover:gradient-text transition-all duration-300 hover:scale-105 whitespace-nowrap text-sm sm:text-base"
+            className="text-gray-300 font-semibold hover:text-white hover:gradient-text transition-all duration-300 hover:scale-105 whitespace-nowrap text-sm sm:text-base"
           >
             Submit Statement
           </Link>
 
           <Link
             href="/public-directory"
-            className="text-gray-300 font-medium hover:text-white hover:gradient-text transition-all duration-300 hover:scale-105 whitespace-nowrap text-sm sm:text-base"
+            className="text-gray-300 font-semibold hover:text-white hover:gradient-text transition-all duration-300 hover:scale-105 whitespace-nowrap text-sm sm:text-base"
           >
             Public Directory
           </Link>

@@ -235,17 +235,23 @@ const DirectoryComponent: React.FC = () => {
           {!loading && !error && (
             <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-6 shadow-elegant border-glow-2 mb-8 slide-up">
               <div className="text-black/70 flex flex-col md:flex-row gap-4 items-center justify-between">
-                <div className="w-full md:w-1/2">
+                <label className="text-black/90 px-2 py-3 font-semibold">
+                    Search:
+                </label>
+                <div className="text-black w-full md:w-2/5">
                   <input
                     type="text"
                     placeholder="Search statements, addresses, or entity keys..."
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
+                    className="text-black w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
                     value={searchQuery}
                     onChange={handleSearch}
                   />
                 </div>
               
                 <div className="flex flex-wrap gap-3">
+                  <label className="text-black/90 px-4 py-3 font-semibold">
+                    Sort and Filter:
+                  </label>
                   <select
                     className="text-black/70 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200 bg-white"
                     value={roleFilter}
