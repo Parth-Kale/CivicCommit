@@ -8,7 +8,7 @@ import { Eip1193Provider } from 'ethers';
 // Allowed Method list, add something here if needed.
 const ALLOWED_METHODS = new Set([
   'eth_requestAccounts', 'eth_sendTransaction', 'eth_sign',
-  'personal_sign', 'eth_chainID'
+  'personal_sign', 'eth_chainId', 'eth_accounts'
 ]);
 
 export function useGolemClient() {
