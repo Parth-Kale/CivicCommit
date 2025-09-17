@@ -145,7 +145,7 @@ export async function getProjectEntities(client: GolemBaseClient, projectName: s
     return validEntities;
   } catch (e : any) {
     console.error("Error querying entities:", e);
-    return [];
+    throw new Error(`Failed to query entities: ${e.message}`);
   }
 }
 
@@ -199,7 +199,7 @@ export async function getAllEntities(client: GolemBaseClient): Promise<any[]> {
     return processedEntities.filter(entity => entity !== null);
   } catch (e : any) {
     console.error("Error querying all entities:", e);
-    return [];
+    throw new Error(`Failed to query entities: ${e.message}`);
   }
 }
 

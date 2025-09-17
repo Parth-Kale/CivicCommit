@@ -4,6 +4,14 @@ import { useAccount } from 'wagmi';
 import { AccountData, createClient } from 'golem-base-sdk';
 import { Eip1193Provider } from 'ethers';
 
+
+// Allowed Method list, add something here if needed.
+const ALLOWED_METHODS = new Set([
+  'eth_accounts', 'eth_chainId', 'eth_sendTransaction',
+  'eth_getTransactionReceipt', 'etth_blockNumber', 'eth_getTransactionByHash',
+  'eth.getBlockbyNumber','eth_blockNumber', 'eth_requestAccounts'
+]);
+
 export function useGolemClient() {
   const [golemClient, setGolemClient] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -32,17 +40,29 @@ export function useGolemClient() {
         
         const ethereumProvider: Eip1193Provider = {
           request: async (args: { method: string; params?: any[] }): Promise<any> => {
-            // Validate that method is a non-empty string
-            if (!args.method || typeof args.method !== 'string') {
-              throw new Error('Method must be a non-empty string');
+            
+
+            //Only using allowed methods to be used
+            //console.log('Method called:', args.method, 'Params:', args.params);
+
+            if(!ALLOWED_METHODS.has(args.method)){
+              throw new Error(`Method ${args.method} is not allowed broski.`);
             }
             
-            try {
-              return await ethereum.request(args);
-            } catch (err) {
-              console.error('Ethereum request failed:', args.method, err);
-              throw err;
-            }
+            // console.log("TEST: After the ALLOWED METHODS if statement");
+
+                // Validate that method is a non-empty string
+              if (!args.method || typeof args.method !== 'string') {
+                throw new Error('Method must be a non-empty string');
+              }
+              
+              try {
+                return await ethereum.request(args);
+              } catch (err) {
+                console.error('Ethereum request failed:', args.method, err);
+                throw err;
+              }
+            
           }
         };
 
@@ -50,15 +70,23 @@ export function useGolemClient() {
           tag: 'ethereumprovider',
           data: ethereumProvider
         };
-
-        const client = await createClient(
-          60138453025,
-          accountData,
-          'https://kaolin.holesky.golem-base.io/rpc',
-          'wss://kaolin.holesky.golem-base.io/ws'
-        );
         
-        setGolemClient(client);
+
+        try{
+          const client = await createClient(
+            60138453025,
+            accountData,
+            'https://kaolin.holesky.golem-base.io/rpc',
+            'wss://kaolin.holesky.golem-base.io/ws'
+          );
+
+          await client.getOwnerAddress();
+          
+          setGolemClient(client);
+        }
+        catch(error){
+          throw new Error('Failed to establish connection');
+        }
         
       } catch (err) {
         console.error('Golem client initialization error:', err);

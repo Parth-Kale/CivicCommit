@@ -35,8 +35,18 @@ export function useRetrieveStatements() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { golemClient } = useGolemClient();
+  const [lastCallTime, setLastCallTime] = useState(0);
+  const RATE_LIMIT_MS = 2000; // 2 second time for rate limits
 
   const retrieveStatements = async (): Promise<Statement[]> => {
+
+    const now = Date.now();
+    if(now - lastCallTime < RATE_LIMIT_MS){
+      throw new Error('Please wait some time before a new request');
+    }
+    setLastCallTime(now);
+
+
     if (!golemClient) {
       throw new Error('Golem client not initialized. Please connect your wallet.');
     }
