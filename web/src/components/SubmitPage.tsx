@@ -1,5 +1,6 @@
 'use client';
 
+import {uploadFileToIPFS,getIPFSUrl} from '@/lib/ipfs';
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useAccount, useSwitchChain, useConnect } from 'wagmi';
@@ -43,6 +44,8 @@ const SubmitPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [isWrongNetwork, setIsWrongNetwork] = useState(false);
+
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [showError, setShowError] = useState(false);
@@ -136,7 +139,23 @@ const SubmitPage: React.FC = () => {
   const handleSubmit = async () => {
     setSubmitError('');
     setIsSubmitting(true);
+
+
+    let ipfsHash: string | undefined = undefined;
+    try{
+      if(selectedFile){
+        console.log('Uploading file to IPFS...');
+        ipfsHash = await uploadFileToIPFS(selectedFile);
+        console.log('File uploaded to IPFS successfully!');
+      }
+    } catch(error){
+      console.error('Error uploading file to IPFS:', error);
+      setSubmitError('Error uploading file to IPFS');
+      return;
+    }
+
     setShowConfirmation(false);
+
     
     try {
       await submitStatement(
@@ -144,10 +163,23 @@ const SubmitPage: React.FC = () => {
         statement.trim(),
         selectedRole,
         expiryDays,
+        author,
+        ipfsHash
+        // ipfsHash is optional, so we can omit it
+      );
+      
+      if(ipfsHash){
+        const ipfsUrl = getIPFSUrl(ipfsHash,selectedFile?.name);
+        setSubmitMessage('Statement submitted successfully to the blockchain! and file uploaded to IPFS successfully! File:'+ipfsUrl);
+      }else{
+        setSubmitMessage('Statement submitted successfully to the blockchain!');
+      }
+      console.log('Transaction receipts:', receipts);
         author.trim()
       );
       
       setShowSuccess(true);
+
       
       // Clear form after successful submission
       setTimeout(() => {
@@ -434,6 +466,29 @@ const SubmitPage: React.FC = () => {
                     required
                   />
                 </div>
+
+
+              <div className="mb-6">
+                <label htmlFor="document" className="block text-sm font-medium text-gray-700 mb-2">
+                  Supporting Document (Optional)
+                </label>
+                <input
+                  type="file"
+                  id="document"
+                  accept=".pdf,.txt,.doc,.docx,.png,.jpg,.jpeg"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
+                  onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                />
+                {selectedFile && (
+                  <p className="text-sm text-gray-600 mt-2">
+                    Selected: {selectedFile.name} ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
+                  </p>
+                )}
+              </div>
+
+              <div className="mb-8">
+                <label htmlFor="expiry" className="block text-sm font-medium text-gray-700 mb-2">Expiry Period (Days)</label>
+                <div className="flex items-center">
 
                 <div>
                   <label htmlFor="author" className="block text-sm font-medium text-gray-700 mb-2">Author Name</label>
