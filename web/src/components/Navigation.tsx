@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { useAccount, useConnect, useDisconnect } from 'wagmi';
 import Button from "@/components/ui/Button";
@@ -14,29 +14,34 @@ const Navigation: React.FC = () => {
   
   const metaMaskConnector = connectors[0];
   const [currentStatementIndex, setCurrentStatementIndex] = useState(0);
-  const [recentStatements, setRecentStatements] = useState<string[]>([]);
+  const [hasAttemptedRetrieve, setHasAttemptedRetrieve] = useState(false);
 
-  // Get recent statements from the hook
+  // Use useMemo to prevent unnecessary recalculations and re-renders
+  const recentStatements = useMemo(() => {
+    if (statements.length === 0) return [];
+    
+    return statements
+      .sort((a, b) => (b.metadata.numericAnnotations.timestamp || 0) - (a.metadata.numericAnnotations.timestamp || 0))
+      .slice(0, 5)
+      .map(statement => {
+        if (statement.content.length > 60) {
+          return statement.content.substring(0, 57) + '...';
+        }
+        return statement.content;
+      });
+  }, [statements]); // Only recalculate when statements change
+
+  // Only retrieve statements if wallet is connected and we haven't attempted yet
   useEffect(() => {
-    if (statements.length > 0) {
-      // Get the 5 most recent statements and truncate them
-      const recent = statements
-        .sort((a, b) => (b.metadata.numericAnnotations.timestamp || 0) - (a.metadata.numericAnnotations.timestamp || 0))
-        .slice(0, 5)
-        .map(statement => {
-          // Truncate long statements
-          if (statement.content.length > 60) {
-            return statement.content.substring(0, 57) + '...';
-          }
-          return statement.content;
-        });
-      
-      setRecentStatements(recent);
-    } else {
-      // If no statements yet, try to retrieve them
-      retrieveStatements().catch(console.error);
+    if (isConnected && statements.length === 0 && !hasAttemptedRetrieve) {
+      setHasAttemptedRetrieve(true);
+      retrieveStatements().catch(error => {
+        if (!error.message.includes('Golem client not initialized')) {
+          console.error('Failed to retrieve statements:', error);
+        }
+      });
     }
-  }, [statements, retrieveStatements]);
+  }, [isConnected, statements.length, retrieveStatements, hasAttemptedRetrieve]);
 
   // Rotate through statements every 8 seconds (slower)
   useEffect(() => {
@@ -46,15 +51,34 @@ const Navigation: React.FC = () => {
       setCurrentStatementIndex((prev) => 
         prev === recentStatements.length - 1 ? 0 : prev + 1
       );
-    }, 8000); // Increased from 5 to 8 seconds
+    }, 8000);
 
     return () => clearInterval(interval);
   }, [recentStatements.length]);
 
+  // Connection handlers with proper event handling
+  const handleConnect = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    connect({ connector: metaMaskConnector });
+  }, [connect, metaMaskConnector]);
+
+  const handleDisconnect = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    disconnect();
+  }, [disconnect]);
+
   // Show loading or fallback if no statements
   const displayStatements = recentStatements.length > 0 
     ? recentStatements 
-    : ["Loading recent commitments..."];
+    : ["Connect wallet to see commitments"];
+
+  // FIX for hydration error: Only render wallet address after component mounts on client
+  const [isMounted, setIsMounted] = useState(false);
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   return (
     <nav className="w-full bg-gradient-to-b from-black/95 to-gray-900/95 backdrop-blur-sm border-b border-gray-700/50 sticky top-0 z-50 shadow-elegant fade-in">
@@ -98,23 +122,32 @@ const Navigation: React.FC = () => {
 
         {/* Wallet Connection */}
         <div className="flex items-center gap-4 sm:gap-6">
+        <Link
+            href="/submit"
+            className="text-gray-300 font-semibold hover:text-white hover:gradient-text transition-all duration-300 hover:scale-105 whitespace-nowrap text-sm sm:text-base"
+          >
+            Submit Statement
+          </Link>
+
           <Link
             href="/public-directory"
-            className="text-gray-300 font-medium hover:text-white hover:gradient-text transition-all duration-300 hover:scale-105 whitespace-nowrap text-sm sm:text-base"
+            className="text-gray-300 font-semibold hover:text-white hover:gradient-text transition-all duration-300 hover:scale-105 whitespace-nowrap text-sm sm:text-base"
           >
             Public Directory
           </Link>
           
           {isConnected ? (
             <>
-              <span className="text-gray-300 whitespace-nowrap hidden sm:block text-sm">
-                {address?.substring(0, 6)}...{address?.substring(address.length - 4)}
-              </span>
+              {isMounted && (
+                <span className="text-gray-300 whitespace-nowrap hidden sm:block text-sm">
+                  {address?.substring(0, 6)}...{address?.substring(address.length - 4)}
+                </span>
+              )}
               <Button 
                 size="sm" 
                 variant="secondary"
-                className="shadow-button-1 hover:shadow-hover bg-white text-black border-glow text-sm"
-                onClick={() => disconnect()}
+                className="shadow-button-1 hover:shadow-hover bg-white text-black border-glow text-sm relative z-10"
+                onClick={handleDisconnect}
               >
                 Disconnect
               </Button>
@@ -123,8 +156,8 @@ const Navigation: React.FC = () => {
             <Button 
               size="sm" 
               variant="secondary"
-              className="shadow-button-1 hover:shadow-hover bg-white text-black border-glow text-sm"
-              onClick={() => connect({ connector: metaMaskConnector })}
+              className="shadow-button-1 hover:shadow-hover bg-white text-black border-glow text-sm relative z-10"
+              onClick={handleConnect}
             >
               Connect Wallet
             </Button>

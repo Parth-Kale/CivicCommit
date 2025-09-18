@@ -83,7 +83,7 @@ const PublicDirectorySection: React.FC = () => {
 
         {/* Button */}
         <div className="flex justify-center mt-12 fade-in" style={{ animationDelay: "0.4s" }}>
-          <Link href="/directory">
+          <Link href="/public-directory">
             <Button 
               size="lg" 
               variant="primary"

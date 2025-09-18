@@ -6,6 +6,8 @@ import {
   Annotation
 } from "golem-base-sdk";
 
+import DOMPurify from 'dompurify';
+
 import { 
   VALID_ROLES, 
   isRoleValid, 
@@ -17,6 +19,10 @@ import { parseDateString } from "./dateValidation";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+
+const sanitizeInput = (text: string): string => {
+  return DOMPurify.sanitize(text.trim())
+}
 
 /**
  * Submits a political statement to the Golem Base network.
@@ -35,6 +41,7 @@ export async function submitStatement(
   statementText: string,
   role: string,
   expiryDays: number,
+  author: string, // New
   ipfsHash?: string
 ): Promise<CreateEntityReceipt[]> {
   
@@ -51,13 +58,14 @@ export async function submitStatement(
   
   const creates: GolemBaseCreate[] = [
     {
-      data: encoder.encode(statementText),
+      data: encoder.encode(sanitizeInput(statementText)),
       btl: btl,
       stringAnnotations: [
         new Annotation("project", "CivicCommit"),
         new Annotation("role", role),
         new Annotation("ipfs_hash", ipfsHash || ""),
-        new Annotation("submitter_addr", await client.getOwnerAddress())
+        new Annotation("submitter_addr", await client.getOwnerAddress()),
+        new Annotation("author", author)
       ],
       numericAnnotations: [
         new Annotation("timestamp", Date.now()),
@@ -137,7 +145,7 @@ export async function getProjectEntities(client: GolemBaseClient, projectName: s
     return validEntities;
   } catch (e : any) {
     console.error("Error querying entities:", e);
-    return [];
+    throw new Error(`Failed to query entities: ${e.message}`);
   }
 }
 
@@ -191,7 +199,7 @@ export async function getAllEntities(client: GolemBaseClient): Promise<any[]> {
     return processedEntities.filter(entity => entity !== null);
   } catch (e : any) {
     console.error("Error querying all entities:", e);
-    return [];
+    throw new Error(`Failed to query entities: ${e.message}`);
   }
 }
 

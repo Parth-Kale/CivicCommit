@@ -61,6 +61,12 @@ body {
     background: linear-gradient(white, white) padding-box,
                 linear-gradient(135deg, #dc2626 0%, #991b1b 100%) border-box;
   }
+
+  .border-glow-2 {
+    border: 3px solid transparent;
+    background: linear-gradient(white, white) padding-box,
+                linear-gradient(135deg, #dc2626 0%, #991b1b 100%) border-box;
+  }
   
   /* Modal border animation */
   .modal-container {

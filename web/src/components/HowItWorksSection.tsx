@@ -23,7 +23,7 @@ const HowItWorksSection: React.FC = () => {
   ];
 
   return (
-    <section className="w-full py-20 bg-[#FFFFFF] relative overflow-hidden">
+    <section className="w-full py-20 bg-[#FFFFFF] relative overflow-hidden" id="HowItWorksSection">
       {/* Background elements for consistency */}
       <div className="absolute inset-0 z-0 overflow-hidden">
         <div className="absolute top-1/4 right-1/4 w-48 h-48 rounded-full bg-red-100 opacity-10 animate-pulse-soft"></div>
@@ -76,13 +76,13 @@ const HowItWorksSection: React.FC = () => {
             <img
               className="w-full max-w-lg rounded-2xl object-cover shadow-elegant hover:shadow-hover transition-all duration-500 slide-up"
               style={{ animationDelay: "0.6s" }}
-              src="https://placehold.co/600x350/eeeeee/000000?text=Submit+Process"
+              src="https://media.istockphoto.com/id/1182326712/photo/leadership-and-career-development-concept.jpg?s=612x612&w=0&k=20&c=Z50XHvlnWmjiNBb2Ci8WCmGqfmqomjF7w7JPxKa6FXQ="
               alt="Submit process illustration"
             />
             <img
               className="w-full max-w-lg rounded-2xl object-cover shadow-elegant hover:shadow-hover transition-all duration-500 slide-up"
               style={{ animationDelay: "0.8s" }}
-              src="https://placehold.co/600x350/eeeeee/000000?text=Verification+Flow"
+              src="https://lab-training.com/wp-content/uploads/2017/12/Data-Scrutiny-is-important-before-reporting.jpg"
               alt="Verification process illustration"
             />
           </div>

@@ -54,7 +54,7 @@ const CTASection: React.FC = () => {
               variant="secondary" 
               className="bg-white text-black shadow-button-1 hover:shadow-hover transform hover:scale-105 transition-all duration-300 border-glow text-lg md:text-xl px-10 py-6"
             >
-              Get Started Now →
+              Submit Statement →
             </Button>
           </Link>
         </div>
