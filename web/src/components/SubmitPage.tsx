@@ -170,13 +170,13 @@ const SubmitPage: React.FC = () => {
       
       if(ipfsHash){
         const ipfsUrl = getIPFSUrl(ipfsHash,selectedFile?.name);
-        setSubmitMessage('Statement submitted successfully to the blockchain! and file uploaded to IPFS successfully! File:'+ipfsUrl);
+        //setSubmitMessage('Statement submitted successfully to the blockchain! and file uploaded to IPFS successfully! File:'+ipfsUrl);
       }else{
-        setSubmitMessage('Statement submitted successfully to the blockchain!');
+        //setSubmitMessage('Statement submitted successfully to the blockchain!');
       }
-      console.log('Transaction receipts:', receipts);
-        author.trim()
-      );
+      // console.log('Transaction receipts:', receipts);
+      //   author.trim()
+      // );
       
       setShowSuccess(true);
 
@@ -466,7 +466,7 @@ const SubmitPage: React.FC = () => {
                     required
                   />
                 </div>
-
+              
 
               <div className="mb-6">
                 <label htmlFor="document" className="block text-sm font-medium text-gray-700 mb-2">
@@ -502,6 +502,7 @@ const SubmitPage: React.FC = () => {
                     required
                   />
                 </div>
+              </div>
 
                 <div>
                   <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-2">Your Role</label>
@@ -565,10 +566,12 @@ const SubmitPage: React.FC = () => {
                     and confirm that your statement is truthful and verifiable.
                   </p>
                 </div>
+                </div>
               </form>
             </div>
           </div>
         </div>
+        
       </main>
 
       <Footer />
