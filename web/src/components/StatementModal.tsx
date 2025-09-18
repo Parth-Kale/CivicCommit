@@ -3,6 +3,7 @@
 import React, { useRef, useState } from 'react';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
+import { getIPFSUrl } from '@/lib/ipfs';
 
 const roleLabels = {
   politician: "Politician",
@@ -177,7 +178,7 @@ const StatementModal: React.FC<StatementModalProps> = ({ statement, isOpen, onCl
                       {statement.metadata.stringAnnotations.ipfs_hash}
                     </p>
                     <button
-                      onClick={() => copyToClipboard(statement.metadata.stringAnnotations.ipfs_hash)}
+                      onClick={() => window.open(getIPFSUrl(statement.metadata.stringAnnotations.ipfs_hash,statement.metadata.stringAnnotations.ipfs_hash), '_blank')}
                       className="p-2 text-gray-500 hover:text-gray-700"
                       aria-label="Copy IPFS hash"
                     >
