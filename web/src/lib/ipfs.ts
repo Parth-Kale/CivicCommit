@@ -1,7 +1,7 @@
 // lib/ipfs.ts - Pinata SDK integration (hardcoded credentials)
 import { PinataSDK } from "pinata";
 
-// Replace these with your actual values from Pinata dashboard
+//this works for now, replace these details in the .env file later
 const PINATA_JWT = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySW5mb3JtYXRpb24iOnsiaWQiOiI4OTIxYWU0Ny0yZjZiLTRjZGMtOWUzMy0zOTc2NDFiYjNkZTAiLCJlbWFpbCI6Im5pbWFpLmFzdGFrYWxhQGdtYWlsLmNvbSIsImVtYWlsX3ZlcmlmaWVkIjp0cnVlLCJwaW5fcG9saWN5Ijp7InJlZ2lvbnMiOlt7ImRlc2lyZWRSZXBsaWNhdGlvbkNvdW50IjoxLCJpZCI6IkZSQTEifSx7ImRlc2lyZWRSZXBsaWNhdGlvbkNvdW50IjoxLCJpZCI6Ik5ZQzEifV0sInZlcnNpb24iOjF9LCJtZmFfZW5hYmxlZCI6ZmFsc2UsInN0YXR1cyI6IkFDVElWRSJ9LCJhdXRoZW50aWNhdGlvblR5cGUiOiJzY29wZWRLZXkiLCJzY29wZWRLZXlLZXkiOiJlNjAyNzE5NTNmNTI5MDA3NjFlNyIsInNjb3BlZEtleVNlY3JldCI6ImNhNTYzNTJjOTRhYzU5OGFlNjI0NmM5NDJiMTQwNzg3MTRmNDQxOTNhOGJlYTRiNGQxNDU2YmZjZjhlYzcwZTciLCJleHAiOjE3ODk3MDkxMzJ9.Nt5cU2Yij80L1E3op85_0jTPR2pn8DQDg31x5rrprT8"; // Your JWT token here
 const PINATA_GATEWAY = "pink-glad-lobster-857.mypinata.cloud"; 
 
@@ -14,7 +14,7 @@ const pinata = new PinataSDK({
 /**
  * Upload a file to IPFS using Pinata SDK
  * @param file - File from <input type="file">
- * @returns CID string
+ * @returns CID string  
  */
 export async function uploadFileToIPFS(file: File | Blob): Promise<string> {
   if (!PINATA_JWT) {
