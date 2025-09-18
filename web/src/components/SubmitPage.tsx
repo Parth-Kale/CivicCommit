@@ -1,5 +1,5 @@
 'use client';
-
+import {uploadFileToIPFS,getIPFSUrl} from '@/lib/ipfs';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAccount, useSwitchChain, useConnect } from 'wagmi';
@@ -33,6 +33,8 @@ const SubmitPage: React.FC = () => {
   const [submitMessage, setSubmitMessage] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [isWrongNetwork, setIsWrongNetwork] = useState(false);
+  //IPFS state
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   // Network handling
   const switchToKaolinNetwork = async () => {
@@ -103,6 +105,19 @@ const SubmitPage: React.FC = () => {
     }
     
     setIsSubmitting(true);
+
+    let ipfsHash: string | undefined = undefined;
+    try{
+      if(selectedFile){
+        console.log('Uploading file to IPFS...');
+        ipfsHash = await uploadFileToIPFS(selectedFile);
+        console.log('File uploaded to IPFS successfully!');
+      }
+    } catch(error){
+      console.error('Error uploading file to IPFS:', error);
+      setSubmitError('Error uploading file to IPFS');
+      return;
+    }
     
     try {
       // Use the correct function signature from golem-operations
@@ -110,11 +125,17 @@ const SubmitPage: React.FC = () => {
         golemClient,
         statement.trim(),
         selectedRole,
-        expiryDays
+        expiryDays,
+        ipfsHash
         // ipfsHash is optional, so we can omit it
       );
       
-      setSubmitMessage('Statement submitted successfully to the blockchain!');
+      if(ipfsHash){
+        const ipfsUrl = getIPFSUrl(ipfsHash,selectedFile?.name);
+        setSubmitMessage('Statement submitted successfully to the blockchain! and file uploaded to IPFS successfully! File:'+ipfsUrl);
+      }else{
+        setSubmitMessage('Statement submitted successfully to the blockchain!');
+      }
       console.log('Transaction receipts:', receipts);
       
       // Clear form
@@ -283,6 +304,24 @@ const SubmitPage: React.FC = () => {
                     <option key={option.value} value={option.value}>{option.label}</option>
                   ))}
                 </select>
+              </div>
+
+              <div className="mb-6">
+                <label htmlFor="document" className="block text-sm font-medium text-gray-700 mb-2">
+                  Supporting Document (Optional)
+                </label>
+                <input
+                  type="file"
+                  id="document"
+                  accept=".pdf,.txt,.doc,.docx,.png,.jpg,.jpeg"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
+                  onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                />
+                {selectedFile && (
+                  <p className="text-sm text-gray-600 mt-2">
+                    Selected: {selectedFile.name} ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
+                  </p>
+                )}
               </div>
 
               <div className="mb-8">
