@@ -85,7 +85,7 @@ async function submitStatement(statementText: string, role: string, expiryDays: 
     
     const golemClient = await getClient();
     
-    const creates: GolemBaseCreate[] = [    
+    const creates: GolemBaseCreate[] = [
         {
             data: encoder.encode(statementText),    // Actual Data (or short summary if we use IPFS/Filecoin)
             btl: btl,
