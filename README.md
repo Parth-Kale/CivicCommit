@@ -19,7 +19,42 @@ A decentralized platform for political statements built on the Golem Base networ
 - npm or yarn
 - A private key file for Golem Base authentication
 
-### Installation
+## Getting Started
+
+NOTE: Make sure to run the following command inside the web folder, and not the base folder itself.
+
+First, run the development server inside web folder:
+
+```bash
+npm run dev
+# or
+yarn dev
+# or
+pnpm dev
+# or
+bun dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+
+## Connecting to wallet
+
+Click Connect Wallet button at the top right to connect your metamask account. It should automatically take the proper chain, and show the proper wallet ID
+If facing issues with metamask installed, make sure you log in to the metamask and then refresh the page.
+
+## Submitting Statement
+
+Go to Submit Page from Navigation (or any other location), enter all the details, make sure wallet is connected and has funds, and then submit it. A metamask window should pop up, complete the payment and voila.
+
+## Viewing Statement
+
+Access the public directory, press refresh (it has a known bug to not show everything due to issues with rate limiting implementation).
+
+You should be able to see some statements. Press on one to get additional details.
+
+## Thank You, the CLI is currently deprecated.
+
+### Installation - Deprecated Below this (Will update later)
 
 1. Clone the repository:
 ```bash

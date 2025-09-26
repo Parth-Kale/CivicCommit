@@ -46,6 +46,7 @@ const DirectoryComponent: React.FC = () => {
     }
   }, [retrieveStatements]);
 
+
   // Auto-refresh every 30 seconds
   useEffect(() => {
     const refreshInterval = setInterval(() => {
