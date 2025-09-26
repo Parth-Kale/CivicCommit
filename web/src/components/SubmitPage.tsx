@@ -476,7 +476,7 @@ const SubmitPage: React.FC = () => {
                   type="file"
                   id="document"
                   accept=".pdf,.txt,.doc,.docx,.png,.jpg,.jpeg"
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
+                  className="w-full text-gray-600 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
                   onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
                 />
                 {selectedFile && (
@@ -487,10 +487,8 @@ const SubmitPage: React.FC = () => {
               </div>
 
               <div className="mb-8">
-                <label htmlFor="expiry" className="block text-sm font-medium text-gray-700 mb-2">Expiry Period (Days)</label>
-                <div className="flex items-center">
 
-                <div>
+                <div className='text-gray-600'>
                   <label htmlFor="author" className="block text-sm font-medium text-gray-700 mb-2">Author Name</label>
                   <input
                     id="author"
@@ -566,7 +564,7 @@ const SubmitPage: React.FC = () => {
                     and confirm that your statement is truthful and verifiable.
                   </p>
                 </div>
-                </div>
+                
               </form>
             </div>
           </div>
