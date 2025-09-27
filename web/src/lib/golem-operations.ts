@@ -89,6 +89,68 @@ export async function submitStatement(
   }
 }
 
+export async function submitVerificationQuery(
+  client: GolemBaseClient,
+  walletAddress: string,
+  role: string,
+  durationDays: number,
+  proofText?: string,
+  proofIpfsHash?: string
+): Promise<CreateEntityReceipt[]> {
+  
+  console.log('DEBUG: submitVerificationQuery called with:', {
+    walletAddress,
+    role,
+    durationDays,
+    proofText: proofText?.substring(0, 50) + '...',
+    proofIpfsHash,
+    clientType: typeof client
+  });
+
+  // Validate input
+  if (durationDays < 30 || durationDays > 365) {
+    throw new Error('Duration must be between 30 and 365 days');
+  }
+
+  const btl = durationDays * 1440 * 30;
+  
+  const creates: GolemBaseCreate[] = [
+    {
+      data: encoder.encode(sanitizeInput(proofText || `Role verification request for ${role}`)),
+      btl: btl,
+      stringAnnotations: [
+        new Annotation("project", "CivicCommit"),
+        new Annotation("type", "verification_query"),
+        new Annotation("role", role),
+        new Annotation("wallet_address", walletAddress),
+        new Annotation("proof_ipfs_hash", proofIpfsHash || ""),
+        new Annotation("status", "pending")
+      ],
+      numericAnnotations: [
+        new Annotation("timestamp", Date.now()),
+        new Annotation("expiry", Date.now() + durationDays * 86400000),
+        new Annotation("duration_days", durationDays)
+      ]
+    }
+  ];
+
+  console.log('DEBUG: Creating verification entity with annotations:', {
+    stringAnnotations: creates[0].stringAnnotations,
+    numericAnnotations: creates[0].numericAnnotations
+  });
+
+  try {
+    const receipts: CreateEntityReceipt[] = await client.createEntities(creates);
+    console.log('DEBUG: Verification entity creation successful. Entity Key:', receipts[0]?.entityKey);
+    return receipts;
+  } catch (e) {
+    console.error('DEBUG: Verification entity creation failed:', e);
+    throw new Error(`Failed to submit verification query: ${(e as Error).message}`);
+  }
+} 
+ 
+
+
 /**
  * Retrieves all project entities from the Golem Base network.
  * Queries entities with the project annotation matching the configured project name.

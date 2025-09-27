@@ -38,8 +38,10 @@ export function useRetrieveStatements() {
   const [lastCallTime, setLastCallTime] = useState(0);
   const RATE_LIMIT_MS = 2000; // 2 second time for rate limits
 
-  const retrieveStatements = async (): Promise<Statement[]> => {
 
+
+  const retrieveStatements = async (): Promise<Statement[]> => {
+    setLastCallTime(0); //Temp Fix
     const now = Date.now();
     if(now - lastCallTime < RATE_LIMIT_MS){
       throw new Error('Please wait some time before a new request');
