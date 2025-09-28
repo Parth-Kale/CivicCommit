@@ -9,7 +9,7 @@ import { Eip1193Provider } from 'ethers';
 const ALLOWED_METHODS = new Set([
   'eth_accounts', 'eth_chainId', 'eth_sendTransaction',
   'eth_getTransactionReceipt', 'eth_blockNumber', 'eth_getTransactionByHash',
-  'eth_getBlockByNumber','eth_blockNumber', 'eth_requestAccounts'
+  'eth_getBlockByNumber','eth_blockNumber', 'eth_requestAccounts', 'eth_call'
 ]);
 
 export function useGolemClient() {
