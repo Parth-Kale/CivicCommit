@@ -76,8 +76,8 @@ export function useGolemClient() {
           const client = await createClient(
             60138453025,
             accountData,
-            'https://kaolin.holesky.golem-base.io/rpc',
-            'wss://kaolin.holesky.golem-base.io/ws'
+            'https://kaolin.hoodi.arkiv.network/rpc',
+            'wss://kaolin.hoodi.arkiv.network/rpc/ws'
           );
 
           await client.getOwnerAddress();
