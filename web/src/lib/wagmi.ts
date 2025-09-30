@@ -16,16 +16,16 @@ export const kaolin = defineChain({
   },
   rpcUrls: {
     default: {
-      http: ['https://kaolin.holesky.golem-base.io/rpc'],
+      http: ['https://kaolin.hoodi.arkiv.network/rpc'],
     },
     public: {
-      http: ['https://kaolin.holesky.golem-base.io/rpc'],
+      http: ['https://kaolin.hoodi.arkiv.network/rpc'],
     },
   },
   blockExplorers: {
     default: {
       name: 'Golem Base Explorer',
-      url: 'https://explorer.golem-base.io',
+      url: 'https://explorer.kaolin.hoodi.arkiv.network/',
     },
   },
   testnet: true,
@@ -35,6 +35,6 @@ export const config = createConfig({
   chains: [kaolin], // Only Kaolin
   connectors: [metaMask()],
   transports: {
-    [kaolin.id]: http('https://kaolin.holesky.golem-base.io/rpc'),
+    [kaolin.id]: http('https://kaolin.hoodi.arkiv.network/rpc'),
   },
 })
