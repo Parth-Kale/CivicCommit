@@ -200,20 +200,8 @@ const VerifierDashboard: React.FC = () => {
     try {
       console.log('DEBUG: Retrieving data for verifier dashboard...');
       
-      const allEntities = await getProjectEntities(golemClient);
-      console.log('DEBUG: Retrieved', allEntities.length, 'entities');
-
-      const verificationEntities = allEntities.filter(entity => 
-        entity.metadata?.stringAnnotations?.type === 'verification_query'
-      );
-
-      const statementEntities = allEntities.filter(entity => 
-        !entity.metadata?.stringAnnotations?.type || 
-        entity.metadata.stringAnnotations.type !== 'verification_query'
-      );
-
+      const verificationEntities = await getProjectEntities(golemClient, "CivicCommit", "verification_query");
       setVerificationQueries(verificationEntities);
-      setStatements(statementEntities);
       setLastRefresh(new Date());
       
       console.log('DEBUG: Found', verificationEntities.length, 'verification queries');

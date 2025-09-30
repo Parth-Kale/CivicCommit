@@ -67,6 +67,7 @@ export async function submitStatement(
       stringAnnotations: [
         new Annotation("project", "CivicCommit"),
         new Annotation("role", role),
+        new Annotation("type", "statement"),
         new Annotation("ipfs_hash", ipfsHash || ""),
         new Annotation("submitter_addr", await client.getOwnerAddress()),
         new Annotation("author", author)
@@ -163,10 +164,10 @@ export async function submitVerificationQuery(
  * @param {string} projectName - The project name to filter by
  * @returns {Promise<any[]>} Array of processed entities with metadata
  */
-export async function getProjectEntities(client: GolemBaseClient, projectName: string = "CivicCommit"): Promise<any[]> {
+export async function getProjectEntities(client: GolemBaseClient, projectName: string = "CivicCommit", entityType: string = "statement"): Promise<any[]> {
   try {
     console.log('DEBUG: Querying entities for project:', projectName);
-    const results = await client.queryEntities(`project="${projectName}"`);
+    const results = await client.queryEntities(`project="${projectName}" && type="${entityType}"`);
     console.log('DEBUG: Found', results.length, 'entities');
     
     const processedEntities = await Promise.all(
