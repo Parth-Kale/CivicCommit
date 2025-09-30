@@ -8,7 +8,7 @@ import { defineChain } from 'viem';
 
 export const kaolin = defineChain({
   id: 60138453025,
-  name: 'Golem Base L3 Testnet Kaolin',
+  name: 'Golem Base L3 Testnet Hoodi ',
   network: 'kaolin',
   nativeCurrency: {
     decimals: 18,
@@ -17,16 +17,16 @@ export const kaolin = defineChain({
   },
   rpcUrls: {
     default: {
-      http: ['https://kaolin.holesky.golem-base.io/rpc'],
+      http: ['https://kaolin.hoodi.arkiv.network/rpc'],
     },
     public: {
-      http: ['https://kaolin.holesky.golem-base.io/rpc'],
+      http: ['https://kaolin.hoodi.arkiv.network/rpc'],
     },
   },
   blockExplorers: {
     default: {
       name: 'Golem Base Explorer',
-      url: 'https://explorer.golem-base.io',
+      url: 'https://explorer.kaolin.hoodi.arkiv.network/',
     },
   },
   testnet: true,
@@ -39,7 +39,7 @@ export const config = createConfig({
   connectors: [metaMask()],
   transports: {
     //[holesky.id]: http('https://ethereum-holesky.publicnode.com'),
-    [kaolin.id]: http('https://kaolin.holesky.golem-base.io/rpc'),
+    [kaolin.id]: http('https://kaolin.hoodi.arkiv.network/rpc'),
   },
 })
 
