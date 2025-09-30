@@ -1,6 +1,6 @@
 'use client';
 
-import {uploadFileToIPFS,getIPFSUrl} from '@/lib/ipfs';
+import { uploadFileToIPFS, getIPFSUrl } from '@/lib/ipfs';
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useAccount, useSwitchChain, useConnect } from 'wagmi';
@@ -10,15 +10,16 @@ import Footer from '@/components/Footer';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 import { useGolemClient } from '@/hooks/useGolemClient';
-import { submitStatement, getProjectEntities } from '@/lib/golem-operations';
+import { submitStatement } from '@/lib/golem-operations';
 import { VALID_ROLES, getRoleConfig } from '@/lib/roles';
+import { useVerificationStatus } from '@/hooks/useVerificationStatus'; // Import the hook
 
 const roleLabels = {
-  politician: "politician",
-  organization: "organization",
-  dev: "developer",
-  citizen: "citizen",
-  activist: "activist"
+  politician: "Politician",
+  organization: "Organization",
+  dev: "Developer",
+  citizen: "Citizen",
+  activist: "Activist"
 };
 
 const roleColors = {
@@ -29,15 +30,6 @@ const roleColors = {
   activist: "gray"
 };
 
-// Types for verified user data
-interface VerifiedUser {
-  walletAddress: string;
-  role: string;
-  verifiedAt: number;
-  expiry: number;
-  entityKey: string;
-}
-
 const SubmitPage: React.FC = () => {
   // Wallet and blockchain state
   const { address, isConnected } = useAccount();
@@ -45,23 +37,23 @@ const SubmitPage: React.FC = () => {
   const { connect, connectors } = useConnect();
   const { golemClient, loading: clientLoading, error: clientError } = useGolemClient();
   
+  // Use the verification hook
+  const { isVerified, userRole, isLoading: isCheckingVerification, error: verificationError } = useVerificationStatus();
+  
   // Form state
   const [statement, setStatement] = useState('');
-  const [userRole, setUserRole] = useState('');
   const [author, setAuthor] = useState('');
   const [expiryDays, setExpiryDays] = useState(30);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [isWrongNetwork, setIsWrongNetwork] = useState(false);
-  const [isVerified, setIsVerified] = useState(false);
-  const [isCheckingVerification, setIsCheckingVerification] = useState(true);
-
+  const [selectedRole, setSelectedRole] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [showError, setShowError] = useState(false);
 
-  // Generate role options from roles.ts
+  // Generate role options from roles.ts (for display purposes)
   const roleOptions = useMemo(() => 
     Object.values(VALID_ROLES).map(role => ({
       value: role.id,
@@ -69,74 +61,6 @@ const SubmitPage: React.FC = () => {
       minDays: role.minExpiryDays
     })), []
   );
-
-  // Check user verification status and role
-  useEffect(() => {
-    const checkUserVerification = async () => {
-      if (!golemClient || !address) {
-        setIsCheckingVerification(false);
-        return;
-      }
-
-      try {
-        setIsCheckingVerification(true);
-        console.log('Checking verification for address:', address);
-        
-        // Query for verification entities for this wallet address
-        const verificationEntities = await getProjectEntities(
-          golemClient, 
-          "CivicCommit", 
-          "verification_query"
-        );
-
-        console.log('Found verification entities:', verificationEntities.length);
-        
-        // Filter for this user's active verifications
-        const userVerifications = verificationEntities.filter((entity: any) => {
-          const walletAddr = entity.metadata?.stringAnnotations?.wallet_address;
-          const status = entity.metadata?.stringAnnotations?.status;
-          const expiry = entity.metadata?.numericAnnotations?.expiry;
-          
-          const isUserEntity = walletAddr?.toLowerCase() === address.toLowerCase();
-          const isActive = status === "verified" || status === "approved";
-          //const isNotExpired = !expiry || expiry > Date.now();
-          
-          return isUserEntity && isActive;
-        });
-
-        console.log('User verifications:', userVerifications);
-
-        if (userVerifications.length > 0) {
-          // Get the most recent verification
-          const latestVerification = userVerifications.reduce((latest: any, current: any) => {
-            const currentTime = current.metadata?.numericAnnotations?.timestamp || 0;
-            const latestTime = latest.metadata?.numericAnnotations?.timestamp || 0;
-            return currentTime > latestTime ? current : latest;
-          });
-
-          const verifiedRole = latestVerification.metadata?.stringAnnotations?.role;
-          if (verifiedRole && VALID_ROLES[verifiedRole.toUpperCase() as keyof typeof VALID_ROLES]) {
-            setUserRole(verifiedRole);
-            setIsVerified(true);
-            console.log('User verified with role:', verifiedRole);
-          } else {
-            setIsVerified(false);
-            console.log('Invalid role found:', verifiedRole);
-          }
-        } else {
-          setIsVerified(false);
-          console.log('No active verifications found for user');
-        }
-      } catch (error) {
-        console.error('Error checking user verification:', error);
-        setIsVerified(false);
-      } finally {
-        setIsCheckingVerification(false);
-      }
-    };
-
-    checkUserVerification();
-  }, [golemClient, address]);
 
   // Get minimum expiry days for user's role
   const minExpiryDays = useMemo(() => {
@@ -161,13 +85,6 @@ const SubmitPage: React.FC = () => {
       await switchChain({ chainId: kaolin.id });
     } catch (error) {
       console.error('Failed to switch network:', error);
-    }
-  };
-
-  const handleReconnect = () => {
-    const metaMaskConnector = connectors.find((c) => c.id === 'metaMask');
-    if (metaMaskConnector) {
-      connect({ connector: metaMaskConnector });
     }
   };
 
@@ -240,7 +157,7 @@ const SubmitPage: React.FC = () => {
       await submitStatement(
         golemClient!,
         statement.trim(),
-        userRole, // Use the fixed user role
+        userRole, // Use the fixed user role from verification
         expiryDays,
         author,
         ipfsHash
@@ -526,7 +443,7 @@ const SubmitPage: React.FC = () => {
                     type="warning" 
                     title="Verification Required" 
                     message="You need to be verified before submitting statements. Please complete the verification process first."
-                    action={{ label: "Get Verified", onClick: () => window.location.href = '/login' }}
+                    action={{ label: "Get Verified", onClick: () => window.location.href = '/verify' }}
                   />
                 )}
                 {isVerified && userRole && (
@@ -607,6 +524,26 @@ const SubmitPage: React.FC = () => {
                       Your role is fixed based on your verification status and cannot be changed.
                     </p>
                   </div>
+                )}
+
+                {userRole == "DEV" && (
+                   <div>
+                   <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-2">Your Role</label>
+                   <select
+                     id="role"
+                     className="text-gray-600 w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200 bg-white"
+                     value={selectedRole}
+                     onChange={(e) => setSelectedRole(e.target.value)}
+                     required
+                   >
+                     <option value="">Select your role</option>
+                     {roleOptions.map((option) => (
+                       <option key={option.value} value={option.value}>
+                         {option.label} {option.minDays > 0 && `(min ${option.minDays} days)`}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
                 )}
 
                 <div>
