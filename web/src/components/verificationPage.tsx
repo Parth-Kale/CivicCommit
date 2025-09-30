@@ -21,7 +21,8 @@ const roleColors = {
   citizen: "yellow",
   activist: "gray",
   journalist: "blue",
-  ngo: "orange"
+  ngo: "orange",
+  anonymous: "orange"
 };
 
 // Verification Modal Component
@@ -153,7 +154,7 @@ const VerificationModal: React.FC<{
             </Button>
             <Button
               onClick={handleSubmit}
-              variant={action === 'verify' ? 'primary' : 'danger'}
+              variant={action === 'verify' ? 'primary' : 'secondary'}
               className="flex-1"
               disabled={loading || !reason.trim()}
             >
