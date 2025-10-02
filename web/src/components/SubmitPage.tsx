@@ -526,7 +526,7 @@ const SubmitPage: React.FC = () => {
                   </div>
                 )}
 
-                {userRole == "DEV" && (
+                {userRole == "dev" && (
                    <div>
                    <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-2">Your Role</label>
                    <select

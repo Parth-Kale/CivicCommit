@@ -154,7 +154,7 @@ const Navigation: React.FC = () => {
             <>
               {isMounted && (
                 <span className="text-gray-300 font-semibold hover:text-white hover:gradient-text transition-all duration-300 hover:scale-105 whitespace-nowrap text-sm sm:text-base">
-                  <Link href="/verification">
+                  <Link href="/profile">
                   {address?.substring(0, 6)}...{address?.substring(address.length - 4)}
                   </Link>
                 </span>
