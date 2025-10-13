@@ -30,12 +30,13 @@ const sanitizeInput = (text: string): string => {
 
 /**
  * Submits a political statement to the Golem Base network.
- * Creates an entity with the statement text, role, and metadata annotations.
+ * Creates an entity with the statement text, role, metadata annotations, and initial verification status.
  * 
  * @param {GolemBaseClient} client - The Golem Base client instance
  * @param {string} statementText - The text content of the political statement
  * @param {string} role - The role of the submitter (must be a valid role from VALID_ROLE_IDS)
  * @param {number} expiryDays - Number of days until the statement expires
+ * @param {string} author - The author name or identifier
  * @param {string} [ipfsHash] - Optional IPFS hash for additional data storage
  * @returns {Promise<CreateEntityReceipt[]>} Array of entity creation receipts
  * @throws {Error} If statement submission fails or role is invalid
@@ -45,7 +46,7 @@ export async function submitStatement(
   statementText: string,
   role: string,
   expiryDays: number,
-  author: string, // New
+  author: string,
   ipfsHash?: string
 ): Promise<CreateEntityReceipt[]> {
   
@@ -66,14 +67,19 @@ export async function submitStatement(
       btl: btl,
       stringAnnotations: [
         new Annotation("project", "CivicCommit"),
+        new Annotation("type", "statement"),
         new Annotation("role", role),
         new Annotation("ipfs_hash", ipfsHash || ""),
         new Annotation("submitter_addr", await client.getOwnerAddress()),
-        new Annotation("author", author)
+        new Annotation("author", author), 
+        new Annotation("verification_status", "pending"),
+        new Annotation("verified_by", "X"),
+        new Annotation("verification_reason", " X")
       ],
       numericAnnotations: [
         new Annotation("timestamp", Date.now()),
-        new Annotation("expiry", Date.now() + expiryDays * 86400000)
+        new Annotation("expiry", Date.now() + expiryDays * 86400000),
+        new Annotation("verified_on", Date.now())
       ]
     }
   ];
@@ -152,8 +158,6 @@ export async function submitVerificationQuery(
     throw new Error(`Failed to submit verification query: ${(e as Error).message}`);
   }
 } 
- 
-
 
 /**
  * Retrieves all project entities from the Golem Base network.
@@ -214,11 +218,6 @@ export async function getProjectEntities(client: GolemBaseClient, projectName: s
     throw new Error(`Failed to query entities: ${e.message}`);
   }
 }
-
-/**
- * Retrieves a specific entity by its entity key
- */
-
 
 /**
  * Retrieves all entities without filtering (for debugging)
@@ -342,27 +341,83 @@ export function filterEntitiesByDateRange(entities: any[], beginDateStr: string,
   }
 }
 
+/**
+ * NEW: Filters statements by verification status
+ * 
+ * @param {any[]} entities - Array of entities to filter
+ * @param {string} status - Verification status to filter by ('pending', 'verified', 'rejected')
+ * @returns {any[]} Array of statements matching the verification status
+ */
+export function filterStatementsByVerificationStatus(entities: any[], status: 'pending' | 'verified' | 'rejected') {
+  return entities.filter(entity => {
+    return entity.metadata?.stringAnnotations?.verification_status === status;
+  });
+}
 
 /**
- * Updates existing verification entities with new status and verification metadata
+ * NEW: Filters statements that are pending verification
+ * 
+ * @param {any[]} entities - Array of entities to filter
+ * @returns {any[]} Array of pending statements
+ */
+export function filterPendingStatements(entities: any[]): any[] {
+  return filterStatementsByVerificationStatus(entities, 'pending');
+}
+
+/**
+ * NEW: Filters statements that have been verified
+ * 
+ * @param {any[]} entities - Array of entities to filter
+ * @returns {any[]} Array of verified statements
+ */
+export function filterVerifiedStatements(entities: any[]): any[] {
+  return filterStatementsByVerificationStatus(entities, 'verified');
+}
+
+/**
+ * NEW: Filters statements that have been rejected
+ * 
+ * @param {any[]} entities - Array of entities to filter
+ * @returns {any[]} Array of rejected statements
+ */
+export function filterRejectedStatements(entities: any[]): any[] {
+  return filterStatementsByVerificationStatus(entities, 'rejected');
+}
+
+/**
+ * NEW: Filters statements verified by a specific verifier address
+ * 
+ * @param {any[]} entities - Array of entities to filter
+ * @param {string} verifierAddress - Verifier's wallet address (case-insensitive)
+ * @returns {any[]} Array of statements verified by the specified address
+ */
+export function filterStatementsByVerifier(entities: any[], verifierAddress: string): any[] {
+  return entities.filter(entity => {
+    const verifier = entity.metadata?.stringAnnotations?.verified_by || "";
+    return verifier.toLowerCase() === verifierAddress.toLowerCase();
+  });
+}
+
+/**
+ * Updates an existing statement's verification status
  * 
  * @param {GolemBaseClient} client - The Golem Base client instance
  * @param {string} entityKey - The entity key to update
- * @param {string} newStatus - New status ('verified', 'rejected', 'pending_review')
+ * @param {string} newStatus - New verification status ('verified' or 'rejected')
  * @param {string} verifierAddress - Address of the verifier performing the update
- * @param {string} [reason] - Optional reason for status change
+ * @param {string} [reason] - Optional reason for the verification decision
  * @returns {Promise<UpdateEntityReceipt[]>} Array of update receipts
  * @throws {Error} If entity update fails
- * */
-export async function updateVerificationEntity(
+ */
+export async function updateStatementVerification(
   client: GolemBaseClient,
   entityKey: `0x${string}`,
-  newStatus: 'verified' | 'rejected' | 'pending_review',
+  newStatus: 'verified' | 'rejected',
   verifierAddress: string,
   reason?: string
 ): Promise<UpdateEntityReceipt[]> {
   
-  console.log('DEBUG: updateVerificationEntity called with:', {
+  console.log('DEBUG: updateStatementVerification called with:', {
     entityKey,
     newStatus,
     verifierAddress,
@@ -392,16 +447,15 @@ export async function updateVerificationEntity(
 
     // Create updated annotations by merging existing ones with new verification info
     const updatedStringAnnotations = {
-      ...existingStringAnnotations, // Preserve all existing
-      status: newStatus, // Update status
-      verified_by: verifierAddress, // Add verification info
-      verification_timestamp: Date.now().toString(),
-      ...(reason && { verification_reason: reason }) // Conditionally add reason
+      ...existingStringAnnotations,
+      verification_status: newStatus,
+      verified_by: verifierAddress,
+      ...(reason && { verification_reason: reason })
     };
 
     const updatedNumericAnnotations = {
-      ...existingNumericAnnotations, // Preserve all existing
-      verification_timestamp: Date.now() // Add verification timestamp
+      ...existingNumericAnnotations,
+      verified_on: Date.now()
     };
 
     // Convert back to Annotation arrays
@@ -416,8 +470,148 @@ export async function updateVerificationEntity(
     const updates: GolemBaseUpdate[] = [
       {
         entityKey,
-        data: currentStorageValue, // Preserve original data
-        btl: Number(currentMetadata.expiresAtBlock), // Preserve original BTL
+        data: currentStorageValue,
+        btl: Number(currentMetadata.expiresAtBlock),
+        stringAnnotations,
+        numericAnnotations
+      }
+    ];
+
+    console.log('DEBUG: Full update payload:', {
+      entityKey,
+      dataLength: currentStorageValue.length,
+      btl: currentMetadata.expiresAtBlock,
+      stringAnnotations: stringAnnotations.map(a => ({ key: a.key, value: a.value })),
+      numericAnnotations: numericAnnotations.map(a => ({ key: a.key, value: a.value }))
+    });
+
+    const receipts: UpdateEntityReceipt[] = await client.updateEntities(updates);
+    console.log('DEBUG: Statement verification update successful. Receipt:', receipts[0]);
+    return receipts;
+
+  } catch (e) {
+    console.error('DEBUG: Statement verification update failed:', e);
+    const errorMessage = e instanceof Error ? e.message : 'Unknown error';
+    console.error('DEBUG: Full error details:', e);
+    throw new Error(`Failed to update statement verification: ${errorMessage}`);
+  }
+}
+
+/**
+ * Batch update multiple statements' verification status at once
+ * 
+ * @param {GolemBaseClient} client - The Golem Base client instance
+ * @param {Array<{entityKey: string, status: string, reason?: string}>} updates - Array of update specifications
+ * @param {string} verifierAddress - Address of the verifier performing the updates
+ * @returns {Promise<UpdateEntityReceipt[]>} Array of update receipts
+ */
+export async function batchUpdateStatementVerification(
+  client: GolemBaseClient,
+  updates: Array<{
+    entityKey: `0x${string}`;
+    status: 'verified' | 'rejected';
+    reason?: string;
+  }>,
+  verifierAddress: string
+): Promise<UpdateEntityReceipt[]> {
+  
+  console.log('DEBUG: batchUpdateStatementVerification called for', updates.length, 'statements');
+
+  try {
+    const updatePromises = updates.map(update => 
+      updateStatementVerification(
+        client, 
+        update.entityKey, 
+        update.status, 
+        verifierAddress, 
+        update.reason
+      )
+    );
+
+    const results = await Promise.all(updatePromises);
+    const allReceipts = results.flat();
+    
+    console.log('DEBUG: Batch statement verification update completed successfully');
+    return allReceipts;
+
+  } catch (e) {
+    console.error('DEBUG: Batch statement verification update failed:', e);
+    throw new Error(`Failed to batch update statement verification: ${(e as Error).message}`);
+  }
+}
+
+/**
+ * Updates existing verification entities with new status and verification metadata
+ * This is for ROLE verification queries (kept for backward compatibility)
+ * 
+ * @param {GolemBaseClient} client - The Golem Base client instance
+ * @param {string} entityKey - The entity key to update
+ * @param {string} newStatus - New status ('verified', 'rejected', 'pending_review')
+ * @param {string} verifierAddress - Address of the verifier performing the update
+ * @param {string} [reason] - Optional reason for status change
+ * @returns {Promise<UpdateEntityReceipt[]>} Array of update receipts
+ * @throws {Error} If entity update fails
+ */
+export async function updateVerificationEntity(
+  client: GolemBaseClient,
+  entityKey: `0x${string}`,
+  newStatus: 'verified' | 'rejected' | 'pending_review',
+  verifierAddress: string,
+  reason?: string
+): Promise<UpdateEntityReceipt[]> {
+  
+  console.log('DEBUG: updateVerificationEntity called with:', {
+    entityKey,
+    newStatus,
+    verifierAddress,
+    reason
+  });
+
+  try {
+    const currentStorageValue = await client.getStorageValue(entityKey);
+    const currentMetadata = await client.getEntityMetaData(entityKey);
+    
+    const existingStringAnnotations = currentMetadata.stringAnnotations?.reduce((acc: any, ann: any) => {
+      acc[ann.key] = ann.value;
+      return acc;
+    }, {}) || {};
+
+    const existingNumericAnnotations = currentMetadata.numericAnnotations?.reduce((acc: any, ann: any) => {
+      acc[ann.key] = ann.value;
+      return acc;
+    }, {}) || {};
+
+    console.log('DEBUG: Existing annotations to preserve:', {
+      string: existingStringAnnotations,
+      numeric: existingNumericAnnotations
+    });
+
+    const updatedStringAnnotations = {
+      ...existingStringAnnotations,
+      status: newStatus,
+      verified_by: verifierAddress,
+      verification_timestamp: Date.now().toString(),
+      ...(reason && { verification_reason: reason })
+    };
+
+    const updatedNumericAnnotations = {
+      ...existingNumericAnnotations,
+      verification_timestamp: Date.now()
+    };
+
+    const stringAnnotations = Object.entries(updatedStringAnnotations).map(([key, value]) => 
+      new Annotation(key, value as string)
+    );
+
+    const numericAnnotations = Object.entries(updatedNumericAnnotations).map(([key, value]) => 
+      new Annotation(key, value as number)
+    );
+
+    const updates: GolemBaseUpdate[] = [
+      {
+        entityKey,
+        data: currentStorageValue,
+        btl: Number(currentMetadata.expiresAtBlock),
         stringAnnotations,
         numericAnnotations
       }
@@ -445,6 +639,7 @@ export async function updateVerificationEntity(
 
 /**
  * Batch update multiple verification entities at once
+ * This is for ROLE verification queries (kept for backward compatibility)
  * 
  * @param {GolemBaseClient} client - The Golem Base client instance
  * @param {Array<{entityKey: string, status: string, reason?: string}>} updates - Array of update specifications
@@ -487,42 +682,6 @@ export async function batchUpdateVerificationEntities(
 }
 
 /**
- * Extends the expiry time of a verification entity
- * Useful for keeping verification records active longer
- * 
- * @param {GolemBaseClient} client - The Golem Base client instance
- * @param {string} entityKey - The entity key to extend
- * @param {number} additionalBlocks - Number of additional blocks to extend the BTL
- * @returns {Promise<ExtendEntityReceipt[]>} Array of extension receipts
- 
-export async function extendVerificationEntity(
-  client: GolemBaseClient,
-  entityKey: `0x${string}`,
-  additionalBlocks: number
-): Promise<ExtendEntityReceipt[]> {
-  
-  console.log('DEBUG: extendVerificationEntity called:', { entityKey, additionalBlocks });
-
-  try {
-    const extensions: GolemBaseExtend[] = [
-      {
-        entityKey,
-        additionalBtl: additionalBlocks
-      }
-    ];
-
-    const receipts: ExtendEntityReceipt[] = await client.extendEntities(extensions);
-    console.log('DEBUG: Entity extension successful. Receipt:', receipts[0]);
-    return receipts;
-
-  } catch (e) {
-    console.error('DEBUG: Entity extension failed:', e);
-    throw new Error(`Failed to extend verification entity: ${(e as Error).message}`);
-  }
-}
-*/
-
-/**
  * Query verification entities by status and other criteria
  * 
  * @param {GolemBaseClient} client - The Golem Base client instance
@@ -541,7 +700,6 @@ export async function queryVerificationEntities(
   console.log('DEBUG: queryVerificationEntities called with:', { status, role, verifier });
 
   try {
-    // Build query string based on provided filters
     let query = 'type="verification_query"';
     
     if (status) {
@@ -559,7 +717,6 @@ export async function queryVerificationEntities(
     console.log('DEBUG: Querying entities with:', query);
     const results = await client.queryEntities(query);
     
-    // Process the results to include metadata
     const processedEntities = await Promise.all(
       results.map(async (entity: any) => {
         try {
