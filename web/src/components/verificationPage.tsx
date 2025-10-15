@@ -21,7 +21,8 @@ const roleColors = {
   citizen: "yellow",
   activist: "gray",
   journalist: "blue",
-  ngo: "orange"
+  ngo: "orange",
+  anonymous: "orange"
 };
 
 // Verification Modal Component
@@ -153,7 +154,7 @@ const VerificationModal: React.FC<{
             </Button>
             <Button
               onClick={handleSubmit}
-              variant={action === 'verify' ? 'primary' : 'danger'}
+              variant={action === 'verify' ? 'primary' : 'secondary'}
               className="flex-1"
               disabled={loading || !reason.trim()}
             >
@@ -200,20 +201,8 @@ const VerifierDashboard: React.FC = () => {
     try {
       console.log('DEBUG: Retrieving data for verifier dashboard...');
       
-      const allEntities = await getProjectEntities(golemClient);
-      console.log('DEBUG: Retrieved', allEntities.length, 'entities');
-
-      const verificationEntities = allEntities.filter(entity => 
-        entity.metadata?.stringAnnotations?.type === 'verification_query'
-      );
-
-      const statementEntities = allEntities.filter(entity => 
-        !entity.metadata?.stringAnnotations?.type || 
-        entity.metadata.stringAnnotations.type !== 'verification_query'
-      );
-
+      const verificationEntities = await getProjectEntities(golemClient, "CivicCommit", "verification_query");
       setVerificationQueries(verificationEntities);
-      setStatements(statementEntities);
       setLastRefresh(new Date());
       
       console.log('DEBUG: Found', verificationEntities.length, 'verification queries');

@@ -1,6 +1,6 @@
 'use client';
 
-import {uploadFileToIPFS,getIPFSUrl} from '@/lib/ipfs';
+import { uploadFileToIPFS, getIPFSUrl } from '@/lib/ipfs';
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useAccount, useSwitchChain, useConnect } from 'wagmi';
@@ -12,6 +12,7 @@ import Badge from '@/components/ui/Badge';
 import { useGolemClient } from '@/hooks/useGolemClient';
 import { submitStatement } from '@/lib/golem-operations';
 import { VALID_ROLES, getRoleConfig } from '@/lib/roles';
+import { useVerificationStatus } from '@/hooks/useVerificationStatus'; // Import the hook
 
 const roleLabels = {
   politician: "Politician",
@@ -36,21 +37,23 @@ const SubmitPage: React.FC = () => {
   const { connect, connectors } = useConnect();
   const { golemClient, loading: clientLoading, error: clientError } = useGolemClient();
   
+  // Use the verification hook
+  const { isVerified, userRole, isLoading: isCheckingVerification, error: verificationError } = useVerificationStatus();
+  
   // Form state
   const [statement, setStatement] = useState('');
-  const [selectedRole, setSelectedRole] = useState('');
   const [author, setAuthor] = useState('');
   const [expiryDays, setExpiryDays] = useState(30);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [isWrongNetwork, setIsWrongNetwork] = useState(false);
-
+  const [selectedRole, setSelectedRole] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [showError, setShowError] = useState(false);
 
-  // Generate role options from roles.ts
+  // Generate role options from roles.ts (for display purposes)
   const roleOptions = useMemo(() => 
     Object.values(VALID_ROLES).map(role => ({
       value: role.id,
@@ -59,22 +62,22 @@ const SubmitPage: React.FC = () => {
     })), []
   );
 
-  // Get minimum expiry days for selected role
+  // Get minimum expiry days for user's role
   const minExpiryDays = useMemo(() => {
-    if (!selectedRole) return 1;
+    if (!userRole) return 1;
     try {
-      return getRoleConfig(selectedRole).minExpiryDays;
+      return getRoleConfig(userRole).minExpiryDays;
     } catch {
       return 1;
     }
-  }, [selectedRole]);
+  }, [userRole]);
 
-  // Adjust expiry days when role changes
+  // Adjust expiry days when role is determined
   useEffect(() => {
-    if (selectedRole && expiryDays < minExpiryDays) {
+    if (userRole && expiryDays < minExpiryDays) {
       setExpiryDays(minExpiryDays);
     }
-  }, [selectedRole, minExpiryDays, expiryDays]);
+  }, [userRole, minExpiryDays, expiryDays]);
 
   // Network handling
   const switchToKaolinNetwork = async () => {
@@ -82,13 +85,6 @@ const SubmitPage: React.FC = () => {
       await switchChain({ chainId: kaolin.id });
     } catch (error) {
       console.error('Failed to switch network:', error);
-    }
-  };
-
-  const handleReconnect = () => {
-    const metaMaskConnector = connectors.find((c) => c.id === 'metaMask');
-    if (metaMaskConnector) {
-      connect({ connector: metaMaskConnector });
     }
   };
 
@@ -116,12 +112,14 @@ const SubmitPage: React.FC = () => {
     if (!isConnected || !address) return 'Please connect your wallet first';
     if (isWrongNetwork) return 'Please switch to Golem Base network first';
     if (!golemClient) return 'Please wait for blockchain connection';
+    if (isCheckingVerification) return 'Checking verification status...';
+    if (!isVerified) return 'You need to be verified to submit statements. Please complete verification first.';
     if (!author.trim()) return 'Please enter author name';
     if (!statement.trim()) return 'Please enter a statement';
-    if (!selectedRole) return 'Please select your role';
-    if (expiryDays < minExpiryDays) return `Minimum ${minExpiryDays} days required for ${selectedRole} role`;
+    if (!userRole) return 'Unable to determine your verified role';
+    if (expiryDays < minExpiryDays) return `Minimum ${minExpiryDays} days required for ${userRole} role`;
     return null;
-  }, [isConnected, address, isWrongNetwork, golemClient, author, statement, selectedRole, expiryDays, minExpiryDays]);
+  }, [isConnected, address, isWrongNetwork, golemClient, isVerified, isCheckingVerification, author, statement, userRole, expiryDays, minExpiryDays]);
 
   // Show confirmation
   const handlePreview = (e: React.FormEvent) => {
@@ -140,15 +138,14 @@ const SubmitPage: React.FC = () => {
     setSubmitError('');
     setIsSubmitting(true);
 
-
     let ipfsHash: string | undefined = undefined;
-    try{
-      if(selectedFile){
+    try {
+      if (selectedFile) {
         console.log('Uploading file to IPFS...');
         ipfsHash = await uploadFileToIPFS(selectedFile);
         console.log('File uploaded to IPFS successfully!');
       }
-    } catch(error){
+    } catch (error) {
       console.error('Error uploading file to IPFS:', error);
       setSubmitError('Error uploading file to IPFS');
       return;
@@ -156,37 +153,29 @@ const SubmitPage: React.FC = () => {
 
     setShowConfirmation(false);
 
-    
     try {
       await submitStatement(
         golemClient!,
         statement.trim(),
-        selectedRole,
+        userRole, // Use the fixed user role from verification
         expiryDays,
         author,
         ipfsHash
-        // ipfsHash is optional, so we can omit it
       );
       
-      if(ipfsHash){
-        const ipfsUrl = getIPFSUrl(ipfsHash,selectedFile?.name);
-        //setSubmitMessage('Statement submitted successfully to the blockchain! and file uploaded to IPFS successfully! File:'+ipfsUrl);
-      }else{
-        //setSubmitMessage('Statement submitted successfully to the blockchain!');
+      if (ipfsHash) {
+        const ipfsUrl = getIPFSUrl(ipfsHash, selectedFile?.name);
+        console.log('File available at:', ipfsUrl);
       }
-      // console.log('Transaction receipts:', receipts);
-      //   author.trim()
-      // );
       
       setShowSuccess(true);
 
-      
       // Clear form after successful submission
       setTimeout(() => {
         setStatement('');
-        setSelectedRole('');
-        setExpiryDays(30);
         setAuthor('');
+        setExpiryDays(minExpiryDays);
+        setSelectedFile(null);
         setShowSuccess(false);
       }, 3000);
       
@@ -203,14 +192,16 @@ const SubmitPage: React.FC = () => {
   };
 
   // Loading state
-  if (clientLoading) {
+  if (clientLoading || isCheckingVerification) {
     return (
       <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#F6F6F6] to-white">
         <Navigation />
         <main className="flex-1 flex items-center justify-center">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-600 mx-auto mb-4"></div>
-            <p className="text-gray-600">Connecting to blockchain...</p>
+            <p className="text-gray-600">
+              {isCheckingVerification ? 'Checking verification status...' : 'Connecting to blockchain...'}
+            </p>
           </div>
         </main>
       </div>
@@ -285,7 +276,7 @@ const SubmitPage: React.FC = () => {
 
     const expiryDate = new Date();
     expiryDate.setDate(expiryDate.getDate() + expiryDays);
-    const selectedRoleConfig = roleOptions.find(opt => opt.value === selectedRole);
+    const userRoleConfig = roleOptions.find(opt => opt.value === userRole);
 
     return (
       <div className="fixed inset-0 backdrop-blur-3xl flex items-center justify-center z-50 p-4">
@@ -313,13 +304,16 @@ const SubmitPage: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <h3 className="text-sm font-medium text-gray-500 mb-2">Role</h3>
-                <Badge 
-                  color={roleColors[selectedRole as keyof typeof roleColors] as any || 'gray'} 
-                  className="text-xs"
-                >
-                  {selectedRoleConfig?.label || selectedRole}
-                </Badge>
+                <h3 className="text-sm font-medium text-gray-500 mb-2">Your Verified Role</h3>
+                <div className="flex items-center gap-2">
+                  <Badge 
+                    color={roleColors[userRole as keyof typeof roleColors] as any || 'gray'} 
+                    className="text-xs"
+                  >
+                    {userRoleConfig?.label || userRole}
+                  </Badge>
+                  <span className="text-green-600 text-sm">✓ Verified</span>
+                </div>
               </div>
 
               <div>
@@ -424,29 +418,42 @@ const SubmitPage: React.FC = () => {
           ))}
         </div>
 
-        
         {/* Main Form */}
         <div className="flex items-center justify-center p-8 relative z-10 w-full max-w-2xl">
           <div className="w-full">
             <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-8 shadow-elegant border-glow-2">
               <div className="backdrop-blur-sm rounded-2xl p-3 shadow-elegant">
                 {isWrongNetwork && (
-                      <Alert 
-                        type="warning" 
-                        title="Wrong Network" 
-                        message="Please switch to Golem Base network." 
-                        action={{ label: "Switch Network", onClick: switchToKaolinNetwork }} 
-                      />
-                    )}
-                    {!isConnected && (
-                      <Alert 
-                        type="info" 
-                        title="Wallet Disconnected" 
-                        message="Connect your wallet to submit statements." 
-                        //action={{ label: "Reconnect Wallet", onClick: handleReconnect }} 
-                      />
-                    )}
-                </div>
+                  <Alert 
+                    type="warning" 
+                    title="Wrong Network" 
+                    message="Please switch to Golem Base network." 
+                    action={{ label: "Switch Network", onClick: switchToKaolinNetwork }} 
+                  />
+                )}
+                {!isConnected && (
+                  <Alert 
+                    type="info" 
+                    title="Wallet Disconnected" 
+                    message="Connect your wallet to submit statements." 
+                  />
+                )}
+                {isConnected && !isVerified && !isCheckingVerification && (
+                  <Alert 
+                    type="warning" 
+                    title="Verification Required" 
+                    message="You need to be verified before submitting statements. Please complete the verification process first."
+                    action={{ label: "Get Verified", onClick: () => window.location.href = '/verify' }}
+                  />
+                )}
+                {isVerified && userRole && (
+                  <Alert 
+                    type="success" 
+                    title="Verified User" 
+                    message={`You are verified as: ${roleLabels[userRole as keyof typeof roleLabels] || userRole}`} 
+                  />
+                )}
+              </div>
 
               <div className="text-center mb-8">
                 <h1 className="text-3xl md:text-4xl font-bold text-black mb-2">Submit a Statement</h1>
@@ -466,59 +473,78 @@ const SubmitPage: React.FC = () => {
                     required
                   />
                 </div>
-              
 
-              <div className="mb-6">
-                <label htmlFor="document" className="block text-sm font-medium text-gray-700 mb-2">
-                  Supporting Document (Optional)
-                </label>
-                <input
-                  type="file"
-                  id="document"
-                  accept=".pdf,.txt,.doc,.docx,.png,.jpg,.jpeg"
-                  className="w-full text-gray-600 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
-                  onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-                />
-                {selectedFile && (
-                  <p className="text-sm text-gray-600 mt-2">
-                    Selected: {selectedFile.name} ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
-                  </p>
-                )}
-              </div>
-
-              <div className="mb-8">
-
-                <div className='text-gray-600'>
-                  <label htmlFor="author" className="block text-sm font-medium text-gray-700 mb-2">Author Name</label>
+                <div className="mb-6">
+                  <label htmlFor="document" className="block text-sm font-medium text-gray-700 mb-2">
+                    Supporting Document (Optional)
+                  </label>
                   <input
-                    id="author"
-                    type="text"
-                    className="text-gray-600 w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
-                    placeholder="Enter the author's name"
-                    value={author}
-                    onChange={(e) => setAuthor(e.target.value)}
-                    required
+                    type="file"
+                    id="document"
+                    accept=".pdf,.txt,.doc,.docx,.png,.jpg,.jpeg"
+                    className="w-full text-gray-600 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
+                    onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
                   />
+                  {selectedFile && (
+                    <p className="text-sm text-gray-600 mt-2">
+                      Selected: {selectedFile.name} ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
+                    </p>
+                  )}
                 </div>
-              </div>
 
-                <div>
-                  <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-2">Your Role</label>
-                  <select
-                    id="role"
-                    className="text-gray-600 w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200 bg-white"
-                    value={selectedRole}
-                    onChange={(e) => setSelectedRole(e.target.value)}
-                    required
-                  >
-                    <option value="">Select your role</option>
-                    {roleOptions.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label} {option.minDays > 0 && `(min ${option.minDays} days)`}
-                      </option>
-                    ))}
-                  </select>
+                <div className="mb-8">
+                  <div className='text-gray-600'>
+                    <label htmlFor="author" className="block text-sm font-medium text-gray-700 mb-2">Author Name</label>
+                    <input
+                      id="author"
+                      type="text"
+                      className="text-gray-600 w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
+                      placeholder="Enter the author's name"
+                      value={author}
+                      onChange={(e) => setAuthor(e.target.value)}
+                      required
+                    />
+                  </div>
                 </div>
+
+                {/* Display user's verified role instead of selection */}
+                {userRole && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Your Verified Role</label>
+                    <div className="flex items-center gap-3 p-3 bg-green-50 border border-green-200 rounded-lg">
+                      <Badge 
+                        color={roleColors[userRole as keyof typeof roleColors] as any || 'gray'} 
+                        className="text-sm"
+                      >
+                        {roleLabels[userRole as keyof typeof roleLabels] || userRole}
+                      </Badge>
+                      <span className="text-green-600 text-sm font-medium">✓ Verified</span>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Your role is fixed based on your verification status and cannot be changed.
+                    </p>
+                  </div>
+                )}
+
+                {userRole == "DEV" && (
+                   <div>
+                   <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-2">Your Role</label>
+                   <select
+                     id="role"
+                     className="text-gray-600 w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200 bg-white"
+                     value={selectedRole}
+                     onChange={(e) => setSelectedRole(e.target.value)}
+                     required
+                   >
+                     <option value="">Select your role</option>
+                     {roleOptions.map((option) => (
+                       <option key={option.value} value={option.value}>
+                         {option.label} {option.minDays > 0 && `(min ${option.minDays} days)`}
+                       </option>
+                     ))}
+                   </select>
+                 </div>
+                )}
 
                 <div>
                   <label htmlFor="expiry" className="block text-sm font-medium text-gray-700 mb-2">
@@ -550,6 +576,8 @@ const SubmitPage: React.FC = () => {
                   disabled={isSubmitting || !!validationError}
                 >
                   {!isConnected ? 'Connect Wallet First' :
+                  isCheckingVerification ? 'Checking Verification...' :
+                  !isVerified ? 'Verification Required' :
                   clientLoading ? 'Initializing...' :
                   isSubmitting ? 'Processing...' : 'Preview & Submit'}
                 </Button>
