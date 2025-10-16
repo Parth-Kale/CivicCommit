@@ -526,25 +526,6 @@ const SubmitPage: React.FC = () => {
                   </div>
                 )}
 
-                {userRole == "dev" && (
-                   <div>
-                   <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-2">Your Role</label>
-                   <select
-                     id="role"
-                     className="text-gray-600 w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200 bg-white"
-                     value={selectedRole}
-                     onChange={(e) => setSelectedRole(e.target.value)}
-                     required
-                   >
-                     <option value="">Select your role</option>
-                     {roleOptions.map((option) => (
-                       <option key={option.value} value={option.value}>
-                         {option.label} {option.minDays > 0 && `(min ${option.minDays} days)`}
-                       </option>
-                     ))}
-                   </select>
-                 </div>
-                )}
 
                 <div>
                   <label htmlFor="expiry" className="block text-sm font-medium text-gray-700 mb-2">

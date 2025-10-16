@@ -149,7 +149,7 @@ const StatementModal: React.FC<StatementModalProps> = ({ statement, isOpen, onCl
                 <div>
                   <h3 className="text-sm font-medium text-gray-500 mb-2">Status</h3>
                   <Badge color="green" className="text-xs">
-                    Verified on Blockchain
+                  {statement.metadata?.stringAnnotations?.verification_status}
                   </Badge>
                 </div>
               </div>

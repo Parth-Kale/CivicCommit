@@ -8,6 +8,7 @@ import Button from '@/components/ui/Button';
 import { useGolemClient } from '@/hooks/useGolemClient';
 import { getProjectEntities, updateVerificationEntity } from '@/lib/golem-operations';
 import { VALID_ROLES, isRoleValid } from '@/lib/roles';
+import Link from 'next/link';
 
 // Role labels and colors
 const roleLabels = Object.fromEntries(
@@ -22,7 +23,7 @@ const roleColors = {
   activist: "gray",
   journalist: "blue",
   ngo: "orange",
-  anonymous: "orange"
+  anonymous: "red"
 };
 
 // Verification Modal Component
@@ -445,6 +446,7 @@ const VerifierDashboard: React.FC = () => {
                 </svg>
                 Refresh
               </Button>
+              
               <p className="py-2 text-xs text-gray-500">
                 Last updated: {lastRefresh.toLocaleTimeString()}
               </p>
@@ -521,13 +523,13 @@ const VerifierDashboard: React.FC = () => {
                       </h3>
                       <p className="text-gray-600">Verified Users</p>
                     </div>
-                    <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-6 shadow-elegant border-glow-2 text-center">
-                      <h3 className="text-2xl font-bold text-gray-600 mb-2">
-                        {statements.length}
-                      </h3>
-                      <p className="text-gray-600">Total Statements</p>
-                    </div>
+                    <Link href="/statement-verification" className="bg-white/90 backdrop-blur-sm rounded-2xl p-6 shadow-elegant border-glow-2 text-center" scroll={true}>
+                        <Button size="lg" variant="primary" className="shadow-button-1">
+                          Statement Verification
+                        </Button>
+                    </Link>                    
                   </div>
+
 
                   {/* Verification Queries Section */}
                   <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-elegant border-glow-2 overflow-hidden mb-8">
