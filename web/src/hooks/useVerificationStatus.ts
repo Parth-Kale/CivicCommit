@@ -70,8 +70,8 @@ export const useVerificationStatus = (): VerificationStatus => {
             return currentTime > latestTime ? current : latest;
           });
 
-          const verifiedRole = (latestVerification.metadata?.stringAnnotations?.role).toUpperCase();
-          if (verifiedRole && VALID_ROLES[verifiedRole as keyof typeof VALID_ROLES]) {
+          const verifiedRole = (latestVerification.metadata?.stringAnnotations?.role).toLowerCase();
+          if (verifiedRole && VALID_ROLES[verifiedRole.toUpperCase() as keyof typeof VALID_ROLES]) {
             setUserRole(verifiedRole);
             setIsVerified(true);
             setVerifiedAt(latestVerification.metadata?.numericAnnotations?.timestamp || Date.now());
