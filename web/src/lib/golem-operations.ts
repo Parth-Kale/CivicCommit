@@ -67,7 +67,7 @@ export async function submitStatement(
       btl: btl,
       stringAnnotations: [
         new Annotation("project", "CivicCommit"),
-        new Annotation("type", "statement"),W
+        new Annotation("type", "statement"),
         new Annotation("role", role),
         new Annotation("ipfs_hash", ipfsHash || ""),
         new Annotation("submitter_addr", await client.getOwnerAddress()),
