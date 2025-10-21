@@ -5,8 +5,6 @@ import {
   type CreateEntityReceipt,
   type UpdateEntityReceipt,
   type GolemBaseUpdate,
-  type ExtendEntityReceipt,
-  type GolemBaseExtend,
   Annotation
 } from "golem-base-sdk";
 

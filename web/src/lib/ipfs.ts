@@ -1,9 +1,16 @@
 // lib/ipfs.ts - Pinata SDK integration (hardcoded credentials)
 import { PinataSDK } from "pinata";
 
+const IPFS_JWT = process.env.NEXT_PUBLIC_IPFS_JWC;
+const IPFS_GATEWAY = process.env.NEXT_PUBLIC_IPFS_GATEWAY;
+
+if (!IPFS_GATEWAY || !IPFS_JWT) {
+  throw new Error("IPFS Environment Variables Missing");
+}
+
 //this works for now, replace these details in the .env file later
-const PINATA_JWT = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySW5mb3JtYXRpb24iOnsiaWQiOiI4OTIxYWU0Ny0yZjZiLTRjZGMtOWUzMy0zOTc2NDFiYjNkZTAiLCJlbWFpbCI6Im5pbWFpLmFzdGFrYWxhQGdtYWlsLmNvbSIsImVtYWlsX3ZlcmlmaWVkIjp0cnVlLCJwaW5fcG9saWN5Ijp7InJlZ2lvbnMiOlt7ImRlc2lyZWRSZXBsaWNhdGlvbkNvdW50IjoxLCJpZCI6IkZSQTEifSx7ImRlc2lyZWRSZXBsaWNhdGlvbkNvdW50IjoxLCJpZCI6Ik5ZQzEifV0sInZlcnNpb24iOjF9LCJtZmFfZW5hYmxlZCI6ZmFsc2UsInN0YXR1cyI6IkFDVElWRSJ9LCJhdXRoZW50aWNhdGlvblR5cGUiOiJzY29wZWRLZXkiLCJzY29wZWRLZXlLZXkiOiJlNjAyNzE5NTNmNTI5MDA3NjFlNyIsInNjb3BlZEtleVNlY3JldCI6ImNhNTYzNTJjOTRhYzU5OGFlNjI0NmM5NDJiMTQwNzg3MTRmNDQxOTNhOGJlYTRiNGQxNDU2YmZjZjhlYzcwZTciLCJleHAiOjE3ODk3MDkxMzJ9.Nt5cU2Yij80L1E3op85_0jTPR2pn8DQDg31x5rrprT8"; // Your JWT token here
-const PINATA_GATEWAY = "pink-glad-lobster-857.mypinata.cloud"; 
+const PINATA_JWT = IPFS_JWT; // Your JWT token here
+const PINATA_GATEWAY = IPFS_GATEWAY; 
 
 // Initialize Pinata SDK
 const pinata = new PinataSDK({
