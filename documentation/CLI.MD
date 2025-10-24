@@ -54,9 +54,9 @@ CivicCommit is a decentralized platform for creating a permanent, publicly verif
     - Displays the public wallet address
     - Prevents overwriting if `private.key` already exists
 
-    ⚠️ **Security Warning:** The `private.key` file is your identity. **NEVER** commit it to version control or share it. Back it up securely.
+     **Security Warning:** The `private.key` file is your identity. **NEVER** commit it to version control or share it. Back it up securely.
     
-    ⚠️ **Important Note:** This wallet generation is for Phase 1 development purposes. The wallet will need to be topped up with tokens by Kaolin for network operations.
+    **Important Note:** This wallet generation is for Phase 1 development purposes. The wallet will need to be topped up with tokens by Kaolin for network operations.
 
 ---
 
