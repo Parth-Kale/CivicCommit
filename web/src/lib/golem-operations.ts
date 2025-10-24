@@ -11,10 +11,6 @@ import {
 import DOMPurify from 'dompurify';
 
 import { 
-  VALID_ROLES, 
-  isRoleValid, 
-  getRoleConfig, 
-  VALID_ROLE_IDS, 
   validateStatementInput 
 } from "./roles";
 import { parseDateString } from "./dateValidation";
