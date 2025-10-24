@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
+    "build": "npm rebuild && next build",
+    "start": "npm rebuild && next start",
     "lint": "eslint"
   },
   "dependencies": {
