@@ -5,6 +5,14 @@ const nextConfig: NextConfig = {
   /* config options here */
   experimental: {
     turbo: undefined
+  },
+
+  webpack: (config) => {
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      'lightningcss': false
+    }
+    return config
   }
 };
 
