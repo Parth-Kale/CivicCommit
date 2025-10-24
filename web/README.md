@@ -14,6 +14,15 @@ pnpm dev
 bun dev
 ```
 
+
+
+Flow for role & statement verification:
+- Go to the sign in page in CTA (call to action section)
+-Login and put a verification request. Set it to dev for additional verification features
+-Since the user initially is unverified, to gain access to the verifcation page go to http://localhost:3000/verification
+-Complete the verification and have access to the verification page from the hero page 
+-
+
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.

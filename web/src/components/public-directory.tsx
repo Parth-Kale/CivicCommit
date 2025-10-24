@@ -292,13 +292,17 @@ const DirectoryComponent: React.FC = () => {
                         <th className="px-6 py-4 text-left text-base font-semibold text-black/80 uppercase tracking-wider">
                           Expiry
                         </th>
+                        <th className="px-6 py-4 text-left text-base font-semibold text-black/80 uppercase tracking-wider">
+                          Status
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
                       {paginatedStatements.map((statement, index) => {
                         const role = statement.metadata.stringAnnotations.role;
-                        const roleLabel = isRoleValid(role) ? roleLabels[role] : role;      //Shows error but works? Needs to be checked later
+                        const roleLabel = isRoleValid(role) ? roleLabels[role] : role;
                         const roleColor = isRoleValid(role) ? roleColors[role] : 'gray';
+                        const verificationStatus = statement.metadata.stringAnnotations?.verification_status || 'pending';
                         
                         return (
                           <tr 
@@ -329,6 +333,17 @@ const DirectoryComponent: React.FC = () => {
                                 ? new Date(statement.metadata.numericAnnotations.expiry).toLocaleDateString()
                                 : 'No expiry'
                               }
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <Badge 
+                                color={
+                                  verificationStatus === 'verified' ? 'green' :
+                                  verificationStatus === 'rejected' ? 'red' : 'yellow'
+                                }
+                                className="transition-all duration-300 group-hover:scale-105"
+                              >
+                                {verificationStatus}
+                              </Badge>
                             </td>
                           </tr>
                         );

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useAccount, useConnect, useDisconnect } from 'wagmi';
 import Button from "@/components/ui/Button";
 import { useRetrieveStatements } from '@/hooks/useRetrieveStatements';
+import { useVerificationStatus } from "@/hooks/useVerificationStatus";
 
 const Navigation: React.FC = () => {
   const { address, isConnected } = useAccount();
@@ -15,6 +16,10 @@ const Navigation: React.FC = () => {
   const metaMaskConnector = connectors[0];
   const [currentStatementIndex, setCurrentStatementIndex] = useState(0);
   const [hasAttemptedRetrieve, setHasAttemptedRetrieve] = useState(false);
+
+  const { isVerified, userRole } = useVerificationStatus();
+
+  const isAdmin = isVerified && ['politician', 'organization', 'dev'].includes((userRole || '').toLowerCase());
 
   // Use useMemo to prevent unnecessary recalculations and re-renders
   const recentStatements = useMemo(() => {
@@ -135,12 +140,23 @@ const Navigation: React.FC = () => {
           >
             Public Directory
           </Link>
+
+          {isAdmin && (
+            <Link
+              href="/verification"
+              className="text-gray-300 font-semibold hover:text-white hover:gradient-text transition-all duration-300 hover:scale-105 whitespace-nowrap text-sm sm:text-base"
+            >
+              Verification
+            </Link>
+          )}
           
           {isConnected ? (
             <>
               {isMounted && (
-                <span className="text-gray-300 whitespace-nowrap hidden sm:block text-sm">
+                <span className="text-gray-300 font-semibold hover:text-white hover:gradient-text transition-all duration-300 hover:scale-105 whitespace-nowrap text-sm sm:text-base">
+                  <Link href="/profile">
                   {address?.substring(0, 6)}...{address?.substring(address.length - 4)}
+                  </Link>
                 </span>
               )}
               <Button 
