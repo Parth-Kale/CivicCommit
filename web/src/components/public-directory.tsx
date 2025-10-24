@@ -21,8 +21,10 @@ const roleColors = {
   dev: "green",
   citizen: "yellow",
   activist: "gray",
-  anonymous: "blue"
-};
+  journalist: "blue",
+  ngo: "orange",
+  anonymous: "red"
+} as const;
 
 const DirectoryComponent: React.FC = () => {
   const [selectedStatement, setSelectedStatement] = useState<any>(null);
@@ -299,10 +301,10 @@ const DirectoryComponent: React.FC = () => {
                     </thead>
                     <tbody>
                       {paginatedStatements.map((statement, index) => {
-                        const role = statement.metadata.stringAnnotations.role;
-                        const roleLabel = isRoleValid(role) ? roleLabels[role] : role;
-                        const roleColor = isRoleValid(role) ? roleColors[role] : 'gray';
-                        const verificationStatus = statement.metadata.stringAnnotations?.verification_status || 'pending';
+                        const role = statement.metadata.stringAnnotations?.role;
+                        const roleLabel = role && isRoleValid(role) ? roleLabels[role] : role;
+                        const roleColor = role && isRoleValid(role) ? roleColors[role] : 'gray';
+                        const verificationStatus = (statement.metadata.stringAnnotations as any)?.verification_status || 'pending';
                         
                         return (
                           <tr 

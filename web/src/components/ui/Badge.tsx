@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 interface BadgeProps {
   children: React.ReactNode;
-  color?: "purple" | "green" | "yellow" | "teal" | "gray";
+  color?: "purple" | "green" | "yellow" | "teal" | "gray" | "red" | "blue" | "orange";
   className?: string;
 }
 
@@ -13,7 +13,10 @@ const Badge: React.FC<BadgeProps> = ({ children, color = "gray", className }) =>
     green: "bg-green-200 text-black",
     yellow: "bg-yellow-200 text-black",
     teal: "bg-teal-200 text-black",
-    gray: "bg-gray-200 text-black"
+    gray: "bg-gray-200 text-black",
+    red: "bg-red-200 text-black",
+    blue: "bg-blue-200 text-black",
+    orange: "bg-orange-200 text-black"
   };
 
   return (

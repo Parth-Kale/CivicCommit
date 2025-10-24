@@ -70,7 +70,10 @@ export const useVerificationStatus = (): VerificationStatus => {
             return currentTime > latestTime ? current : latest;
           });
 
-          const verifiedRole = (latestVerification.metadata?.stringAnnotations?.role).toLowerCase();
+          if(latestVerification.metadata?.stringAnnotations?.role != null){
+            const verifiedRole = (latestVerification.metadata?.stringAnnotations?.role).toLowerCase();
+          
+          
           if (verifiedRole && VALID_ROLES[verifiedRole.toUpperCase() as keyof typeof VALID_ROLES]) {
             setUserRole(verifiedRole);
             setIsVerified(true);
@@ -88,6 +91,7 @@ export const useVerificationStatus = (): VerificationStatus => {
           setUserRole('');
           console.log('No active verifications found for user');
         }
+      }
       } catch (error) {
         console.error('Error checking user verification:', error);
         setError(error instanceof Error ? error.message : 'Failed to check verification status');

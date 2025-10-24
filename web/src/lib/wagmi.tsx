@@ -1,6 +1,5 @@
 import React from 'react';
 import { createConfig, http, WagmiProvider } from 'wagmi';
-import { holesky } from 'wagmi/chains';
 import { metaMask } from 'wagmi/connectors';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { defineChain } from 'viem';

@@ -11,8 +11,11 @@ const roleColors = {
   organization: "teal", 
   dev: "green",
   citizen: "yellow",
-  activist: "gray"
-};
+  activist: "gray",
+  journalist: "blue",
+  ngo: "orange",
+  anonymous: "red"
+} as const;
 
 export default function UserManagementPage() {
   const { users, loading, error } = useAllUsers();
@@ -28,7 +31,7 @@ export default function UserManagementPage() {
         <main className="flex-1 flex items-center justify-center">
           <div className="text-center">
             <h2 className="text-2xl font-bold text-gray-900 mb-4">Access Denied</h2>
-            <p className="text-gray-600">You don't have permission to access this page.</p>
+            <p className="text-gray-600">You don&apos;t have permission to access this page.</p>
           </div>
         </main>
       </div>

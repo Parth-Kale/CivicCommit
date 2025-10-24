@@ -19,8 +19,9 @@ const roleColors = {
   citizen: "yellow",
   activist: "gray",
   journalist: "blue",
-  ngo: "orange"
-};
+  ngo: "orange",
+  anonymous: "red"
+} as const;
 
 // Proof prompts for each role
 const proofPrompts = {
@@ -230,7 +231,7 @@ const LoginPage: React.FC = () => {
               <h3 className="text-sm font-medium text-gray-500 mb-2">Selected Role</h3>
               <div className="flex items-center gap-3 bg-gray-50 p-3 rounded-lg">
                 <Badge 
-                  color={roleColors[selectedRole as keyof typeof roleColors] as any || 'gray'} 
+                  color={roleColors[selectedRole as keyof typeof roleColors] || 'gray'} 
                   className="text-xs"
                 >
                   {selectedRoleConfig?.label || selectedRole}

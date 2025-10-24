@@ -27,8 +27,9 @@ const roleColors = {
   citizen: "yellow",
   activist: "gray",
   journalist: "blue",
-  ngo: "orange"
-};
+  ngo: "orange",
+  anonymous: "red"
+} as const;
 
 // Statement Verification Modal Component
 const StatementVerificationModal: React.FC<{
@@ -150,7 +151,7 @@ const StatementVerificationModal: React.FC<{
             </Button>
             <Button
               onClick={handleSubmit}
-              variant={action === 'verify' ? 'primary' : 'danger'}
+              variant={action === 'verify' ? 'primary' : 'secondary'}
               className="flex-1"
               disabled={loading || !reason.trim()}
             >

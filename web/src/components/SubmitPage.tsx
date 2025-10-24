@@ -27,8 +27,11 @@ const roleColors = {
   organization: "teal",
   dev: "green",
   citizen: "yellow",
-  activist: "gray"
-};
+  activist: "gray",
+  journalist: "blue",
+  ngo: "orange",
+  anonymous: "red"
+} as const;
 
 const SubmitPage: React.FC = () => {
   // Wallet and blockchain state

@@ -26,6 +26,17 @@ const sanitizeInput = (text: string): string => {
   return DOMPurify.sanitize(text.trim())
 }
 
+interface GolemEntity {
+  entityKey: string;
+  content: string;
+  metadata: {
+    expiresAtBlock: string;
+    owner: string;
+    stringAnnotations?: Record<string, string>;
+    numericAnnotations?: Record<string, number>;
+  };
+}
+
 /**
  * Submits a political statement to the Golem Base network.
  * Creates an entity with the statement text, role, metadata annotations, and initial verification status.
@@ -163,9 +174,9 @@ export async function submitVerificationQuery(
  * 
  * @param {GolemBaseClient} client - The Golem Base client instance
  * @param {string} projectName - The project name to filter by
- * @returns {Promise<any[]>} Array of processed entities with metadata
+ * @returns {Promise<GolemEntity[]>} Array of processed entities with metadata
  */
-export async function getProjectEntities(client: GolemBaseClient, projectName: string = "CivicCommit", entityType: string = "statement"): Promise<any[]> {
+export async function getProjectEntities(client: GolemBaseClient, projectName: string = "CivicCommit", entityType: string = "statement"): Promise<GolemEntity[]> {
   try {
     console.log('DEBUG: Querying entities for project:', projectName);
     const results = await client.queryEntities(`project="${projectName}" && type="${entityType}"`);
@@ -191,7 +202,7 @@ export async function getProjectEntities(client: GolemBaseClient, projectName: s
             entityKey: entity.entityKey,
             content: decoder.decode(entity.storageValue),
             metadata: {
-              expiresAtBlock: metadata.expiresAtBlock,
+              expiresAtBlock: metadata.expiresAtBlock.toString(),
               owner: metadata.owner,
               stringAnnotations,
               numericAnnotations
@@ -199,16 +210,12 @@ export async function getProjectEntities(client: GolemBaseClient, projectName: s
           };
         } catch (e: any) {
           console.error(`Error processing entity ${entity.entityKey}:`, e);
-          return {
-            entityKey: entity.entityKey,
-            content: decoder.decode(entity.storageValue),
-            error: (e as Error).message
-          };
+          return null;
         }
       })
     );
 
-    const validEntities = processedEntities.filter((e) => !e.error);
+    const validEntities = processedEntities.filter((e) => e !== null);
     console.log('DEBUG: Successfully processed', validEntities.length, 'entities');
     return validEntities;
   } catch (e : any) {
@@ -220,7 +227,7 @@ export async function getProjectEntities(client: GolemBaseClient, projectName: s
 /**
  * Retrieves all entities without filtering (for debugging)
  */
-export async function getAllEntities(client: GolemBaseClient): Promise<any[]> {
+export async function getAllEntities(client: GolemBaseClient): Promise<GolemEntity[]> {
   try {
     console.log('DEBUG: Querying ALL entities');
     const results = await client.queryEntities("");
@@ -246,7 +253,7 @@ export async function getAllEntities(client: GolemBaseClient): Promise<any[]> {
             entityKey: entity.entityKey,
             content: decoder.decode(entity.storageValue),
             metadata: {
-              expiresAtBlock: metadata.expiresAtBlock,
+              expiresAtBlock: metadata.expiresAtBlock.toString(),
               owner: metadata.owner,
               stringAnnotations,
               numericAnnotations
@@ -269,7 +276,7 @@ export async function getAllEntities(client: GolemBaseClient): Promise<any[]> {
 /**
  * Sorts entities by various criteria including timestamp and expiry date.
  */
-export function sortEntities(entities: any[], sortOrder: 'newest' | 'oldest'|'expiry-asc'|'expiry-desc' = 'newest') {
+export function sortEntities(entities: GolemEntity[], sortOrder: 'newest' | 'oldest'|'expiry-asc'|'expiry-desc' = 'newest') {
   return entities.sort((a, b) => {
     const getTimestamp = (entity: any) => {
       return entity.metadata?.numericAnnotations?.timestamp || 0;
@@ -302,7 +309,7 @@ export function sortEntities(entities: any[], sortOrder: 'newest' | 'oldest'|'ex
 /**
  * Filters entities by a specific role.
  */
-export function filterEntitiesByRole(entities: any[], role: string) {
+export function filterEntitiesByRole(entities: GolemEntity[], role: string) {
   return entities.filter(entity => {
     return entity.metadata?.stringAnnotations?.role === role;
   });
@@ -311,7 +318,7 @@ export function filterEntitiesByRole(entities: any[], role: string) {
 /**
  * Filters entities by submitter address (case-insensitive).
  */
-export function filterEntitiesBySubmitter(entities: any[], submitterAddress: string) {
+export function filterEntitiesBySubmitter(entities: GolemEntity[], submitterAddress: string) {
   return entities.filter(entity => {
     const submitterAddr = entity.metadata?.stringAnnotations?.submitter_addr;
     return submitterAddr?.toLowerCase() === submitterAddress.toLowerCase();
@@ -321,7 +328,7 @@ export function filterEntitiesBySubmitter(entities: any[], submitterAddress: str
 /**
  * Filters entities by date range using dd-mm-yyyy format.
  */
-export function filterEntitiesByDateRange(entities: any[], beginDateStr: string, endDateStr: string) {
+export function filterEntitiesByDateRange(entities: GolemEntity[], beginDateStr: string, endDateStr: string) {
   try {
     const beginTimestamp = parseDateString(beginDateStr);
     const endTimestamp = parseDateString(endDateStr) + 86399999;
@@ -342,11 +349,11 @@ export function filterEntitiesByDateRange(entities: any[], beginDateStr: string,
 /**
  * NEW: Filters statements by verification status
  * 
- * @param {any[]} entities - Array of entities to filter
+ * @param {GolemEntity[]} entities - Array of entities to filter
  * @param {string} status - Verification status to filter by ('pending', 'verified', 'rejected')
- * @returns {any[]} Array of statements matching the verification status
+ * @returns {GolemEntity[]} Array of statements matching the verification status
  */
-export function filterStatementsByVerificationStatus(entities: any[], status: 'pending' | 'verified' | 'rejected') {
+export function filterStatementsByVerificationStatus(entities: GolemEntity[], status: 'pending' | 'verified' | 'rejected') {
   return entities.filter(entity => {
     return entity.metadata?.stringAnnotations?.verification_status === status;
   });
@@ -355,41 +362,41 @@ export function filterStatementsByVerificationStatus(entities: any[], status: 'p
 /**
  * NEW: Filters statements that are pending verification
  * 
- * @param {any[]} entities - Array of entities to filter
- * @returns {any[]} Array of pending statements
+ * @param {GolemEntity[]} entities - Array of entities to filter
+ * @returns {GolemEntity[]} Array of pending statements
  */
-export function filterPendingStatements(entities: any[]): any[] {
+export function filterPendingStatements(entities: GolemEntity[]): GolemEntity[] {
   return filterStatementsByVerificationStatus(entities, 'pending');
 }
 
 /**
  * NEW: Filters statements that have been verified
  * 
- * @param {any[]} entities - Array of entities to filter
- * @returns {any[]} Array of verified statements
+ * @param {GolemEntity[]} entities - Array of entities to filter
+ * @returns {GolemEntity[]} Array of verified statements
  */
-export function filterVerifiedStatements(entities: any[]): any[] {
+export function filterVerifiedStatements(entities: GolemEntity[]): GolemEntity[] {
   return filterStatementsByVerificationStatus(entities, 'verified');
 }
 
 /**
  * NEW: Filters statements that have been rejected
  * 
- * @param {any[]} entities - Array of entities to filter
- * @returns {any[]} Array of rejected statements
+ * @param {GolemEntity[]} entities - Array of entities to filter
+ * @returns {GolemEntity[]} Array of rejected statements
  */
-export function filterRejectedStatements(entities: any[]): any[] {
+export function filterRejectedStatements(entities: GolemEntity[]): GolemEntity[] {
   return filterStatementsByVerificationStatus(entities, 'rejected');
 }
 
 /**
  * NEW: Filters statements verified by a specific verifier address
  * 
- * @param {any[]} entities - Array of entities to filter
+ * @param {GolemEntity[]} entities - Array of entities to filter
  * @param {string} verifierAddress - Verifier's wallet address (case-insensitive)
- * @returns {any[]} Array of statements verified by the specified address
+ * @returns {GolemEntity[]} Array of statements verified by the specified address
  */
-export function filterStatementsByVerifier(entities: any[], verifierAddress: string): any[] {
+export function filterStatementsByVerifier(entities: GolemEntity[], verifierAddress: string): GolemEntity[] {
   return entities.filter(entity => {
     const verifier = entity.metadata?.stringAnnotations?.verified_by || "";
     return verifier.toLowerCase() === verifierAddress.toLowerCase();
@@ -686,14 +693,14 @@ export async function batchUpdateVerificationEntities(
  * @param {string} status - Status to filter by ('pending', 'verified', 'rejected')
  * @param {string} [role] - Optional role filter
  * @param {string} [verifier] - Optional verifier address filter
- * @returns {Promise<any[]>} Array of matching verification entities
+ * @returns {Promise<GolemEntity[]>} Array of matching verification entities
  */
 export async function queryVerificationEntities(
   client: GolemBaseClient,
   status?: string,
   role?: string,
   verifier?: string
-): Promise<any[]> {
+): Promise<GolemEntity[]> {
   
   console.log('DEBUG: queryVerificationEntities called with:', { status, role, verifier });
 
@@ -734,7 +741,7 @@ export async function queryVerificationEntities(
             entityKey: entity.entityKey,
             content: decoder.decode(entity.storageValue),
             metadata: {
-              expiresAtBlock: metadata.expiresAtBlock,
+              expiresAtBlock: metadata.expiresAtBlock.toString(),
               owner: metadata.owner,
               stringAnnotations,
               numericAnnotations

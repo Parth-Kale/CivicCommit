@@ -24,14 +24,23 @@ const roleColors = {
   journalist: "blue",
   ngo: "orange",
   anonymous: "red"
-};
+} as const;
+
+interface VerificationQuery {
+  entityKey: string;
+  content: string;
+  metadata?: {
+    stringAnnotations?: Record<string, string>;
+    numericAnnotations?: Record<string, number>;
+  };
+}
 
 // Verification Modal Component
 const VerificationModal: React.FC<{
   isOpen: boolean;
   onClose: () => void;
   onConfirm: (reason: string, customStatus?: string) => void;
-  query: any;
+  query: VerificationQuery;
   action: 'verify' | 'reject';
   loading?: boolean;
 }> = ({ isOpen, onClose, onConfirm, query, action, loading = false }) => {
@@ -48,7 +57,7 @@ const VerificationModal: React.FC<{
   if (!isOpen) return null;
 
   const role = query.metadata?.stringAnnotations?.role;
-  const roleLabel = isRoleValid(role) ? roleLabels[role] : role;
+  const roleLabel = role && isRoleValid(role) ? roleLabels[role] : role;
   const walletAddress = query.metadata?.stringAnnotations?.wallet_address;
   const proofContent = query.content;
 

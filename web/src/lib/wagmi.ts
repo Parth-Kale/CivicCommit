@@ -1,7 +1,6 @@
 'use client';
 
 import { createConfig, http } from 'wagmi';
-import { holesky } from 'wagmi/chains';
 import { metaMask } from 'wagmi/connectors';
 import { defineChain } from 'viem'
 
