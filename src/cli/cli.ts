@@ -1,5 +1,5 @@
 
-  import { program } from 'commander';
+import { program } from 'commander';
 import  { submitStatement, getProjectEntities, sortEntities, filterEntitiesByRole, filterEntitiesBySubmitter, filterEntitiesByDateRange, hasPrivateKey } from '../core/app.js';
 import { VALID_ROLES , isRoleValid, getRoleConfig, VALID_ROLE_IDS} from "../systems/roles.js";
 import { validateDateRange } from "../utils/dateValidation.js";
@@ -110,6 +110,10 @@ program
 
       
     let filteredEntities = entities;
+    // Apply filters in sequence to progressively narrow results
+    // Order matters: date range first (most restrictive), then role, then submitter
+    
+    // Step 1: Filter by date range if both dates provided
 
     if (options.beginDate && options.endDate) {
       // Validate date range before filtering
@@ -125,7 +129,7 @@ program
      if (options.json) {
       console.log(JSON.stringify(filteredEntities, null, 2));
     } else {
-
+// Step 2: Filter by role (narrows down to specific user types)
     if (options.role) {
       filteredEntities = filterEntitiesByRole(filteredEntities, options.role);
     }
@@ -144,18 +148,22 @@ program
 
 
         console.log(`\nFound ${filteredEntities.length} statement(s):\n`);
-        
+        // Display each entity with formatted output
         filteredEntities.forEach((entity, index) => {
+          // Extract metadata annotations for display
+          // Annotations are key-value pairs stored with each entity
           const roleAnnotation = entity.metadata?.stringAnnotations?.find(ann => ann.key === 'role');
           const expiryAnnotation = entity.metadata?.numericAnnotations?.find(ann => ann.key === 'expiry');
           const timestampAnnotation = entity.metadata?.numericAnnotations?.find(ann => ann.key === 'timestamp');
           const submitterAnnotation = entity.metadata?.stringAnnotations?.find(ann => ann.key === 'submitter_addr');
 
+          // Display basic entity information
           console.log(`${index + 1}. Statement: "${entity.content}"`);
           console.log(`   Entity ID: ${entity.entityKey}`);
           console.log(`   Role: ${roleAnnotation?.value || 'Unknown'}`);
           console.log(`   Submitter: ${submitterAnnotation?.value || 'Unknown'}`);
 
+          // Format and display submission date (dd-mm-yyyy format)
           if (timestampAnnotation) {
             const submissionDate = new Date(Number(timestampAnnotation.value));
             const day = String(submissionDate.getDate()).padStart(2, '0');
@@ -166,8 +174,10 @@ program
             console.log(`   Submitted on: Unknown`);
           }
 
-
+          // Display blockchain expiry information
           console.log(`   Expires at block: ${entity.metadata?.expiresAtBlock ?? 'Unknown'}`);
+
+          // Format and display expiry date (dd-mm-yyyy format)
           if (expiryAnnotation) {
             const expiryDate = new Date(Number(expiryAnnotation.value));
             const day = String(expiryDate.getDate()).padStart(2, '0');
@@ -177,11 +187,16 @@ program
           } else{
             console.log("   Expiry date : Unknown");
           }
+
+          // Add blank line between entries for readability
           console.log('');
         });
       }
     } catch (error) {
       const errorMessage = (error as Error).message;
+
+      // Check for missing private key file - the most common setup issue
+      // This error occurs when users haven't configured authentication
       if (errorMessage.includes('private.key') || errorMessage.includes('not found')) {
           console.error('Error: Private key file not found.');
           console.error('Please ensure that "private.key" exists in the current directory.');
@@ -189,6 +204,7 @@ program
       } else {
           console.error('Error fetching statements:', errorMessage);
       }
+      // Exit with error code to indicate failure to shell/CI systems
       process.exit(1);
     }
 
