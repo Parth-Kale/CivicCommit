@@ -3,20 +3,30 @@ import React from "react";
 const WhyCivicCommitSection: React.FC = () => {
   const features = [
     {
-      title: "Trust through Decentralization",
-      description: "Built on blockchain to ensure transparency and remove single points of failure.",
-      icon: "🔒"
+      title: "Community-Powered Verification",
+      description: "Thousands of citizens work together to verify political statements, ensuring accuracy and reducing bias through collective intelligence.",
+      icon: "👥",
+      benefit: "More reliable than single-source fact-checking"
     },
     {
-      title: "Immutable Commitments",
-      description: "Once recorded, statements cannot be altered or deleted, creating a permanent record.",
-      icon: "📜"
+      title: "Transparent Progress Tracking",
+      description: "Watch promises evolve from commitment to reality with clear status updates and evidence-based progress tracking.",
+      icon: "📊",
+      benefit: "See the full journey of political promises"
     },
     {
-      title: "Public Accountability",
-      description: "All commitments are accessible, allowing citizens to track and hold figures accountable.",
-      icon: "👥"
+      title: "Permanent, Tamper-Proof Records",
+      description: "Once verified, promises are permanently recorded on decentralized infrastructure, preventing alteration or removal.",
+      icon: "🔒",
+      benefit: "No more disappearing promises"
     },
+  ];
+
+  const valueProps = [
+    "Hold leaders accountable with clear evidence",
+    "Make informed voting decisions",
+    "Join a community dedicated to transparency",
+    "Access verified information free from manipulation"
   ];
 
   return (
@@ -26,27 +36,55 @@ const WhyCivicCommitSection: React.FC = () => {
         {/* Title */}
         <div className="text-center mb-16 fade-in">
           <h2 className="text-4xl md:text-5xl font-bold">
-            <span className="text-black">Why </span>
+            <span className="text-black">Why Choose </span>
             <span className="gradient-text">CivicCommit</span>
             <span className="text-black">?</span>
           </h2>
+          <p className="mt-4 text-lg md:text-xl text-black/70 max-w-3xl mx-auto">
+            We're building the most reliable system for political accountability, powered by people, secured by technology.
+          </p>
         </div>
 
         <div className="flex flex-col lg:flex-row gap-16 items-center">
-          {/* Images */}
+          {/* Images & Value Props */}
           <div className="flex-1 space-y-8">
-            <img
-              className="w-full max-w-lg rounded-2xl shadow-elegant hover:shadow-hover transition-all duration-500 slide-up"
-              style={{ animationDelay: "0.2s" }}
-              src="https://blog.qasource.com/hs-fs/hubfs/image/qe-organizations.jpg?width=640&name=qe-organizations.jpg"
-              alt="Decentralization"
-            />
-            <img
-              className="w-full max-w-lg rounded-2xl shadow-elegant hover:shadow-hover transition-all duration-500 slide-up"
-              style={{ animationDelay: "0.4s" }}
-              src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTrrMtScSIdavU7n7GMRbQIOpy-6f0XUz03eA&s"
-              alt="Transparency"
-            />
+            <div className="bg-white rounded-2xl p-6 shadow-elegant border-glow slide-up" style={{ animationDelay: "0.2s" }}>
+              <h4 className="text-xl font-bold text-black mb-4">What You Gain:</h4>
+              <ul className="space-y-3">
+                {valueProps.map((prop, index) => (
+                  <li key={index} className="flex items-center gap-3">
+                    <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                    <span className="text-gray-700">{prop}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            
+            {/* Web3 Value Explanation */}
+            <div className="bg-gradient-to-r from-red-50 to-orange-50 rounded-xl p-6 border border-red-200 slide-up" style={{ animationDelay: "0.6s" }}>
+              <h4 className="text-xl font-bold text-black mb-3">The Technology Advantage</h4>
+              <p className="text-gray-700 mb-4">
+                While the value is in civic engagement, blockchain technology ensures:
+              </p>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div className="flex items-center gap-2">
+                  <span className="text-green-600">✓</span>
+                  <span className="text-black/60">Immutable records</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-green-600">✓</span>
+                  <span className="text-black/60">Transparent verification</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-green-600">✓</span>
+                  <span className="text-black/60">No central control</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-green-600">✓</span>
+                  <span className="text-black/60">Global accessibility</span>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Features */}
@@ -57,7 +95,7 @@ const WhyCivicCommitSection: React.FC = () => {
                 className="p-6 rounded-xl bg-white/80 backdrop-blur-sm border-glow shadow-elegant hover:shadow-hover transition-all duration-300 slide-up"
                 style={{ animationDelay: `${0.3 + i * 0.1}s` }}
               >
-                <div className="flex items-center gap-4 mb-3">
+                <div className="flex items-center gap-4 mb-4">
                   <div className="w-12 h-12 flex items-center justify-center rounded-full bg-white shadow-elegant text-xl pulse-soft">
                     {f.icon}
                   </div>
@@ -65,7 +103,11 @@ const WhyCivicCommitSection: React.FC = () => {
                     {f.title}
                   </h3>
                 </div>
-                <p className="text-lg text-gray-700 leading-relaxed">{f.description}</p>
+                <p className="text-lg text-gray-700 leading-relaxed mb-3">{f.description}</p>
+                <div className="flex items-center gap-2 text-sm text-green-700 font-medium">
+                  <span>✓</span>
+                  <span>{f.benefit}</span>
+                </div>
               </div>
             ))}
           </div>

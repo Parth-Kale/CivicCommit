@@ -42,28 +42,53 @@ const HeroSection: React.FC = () => {
         {/* Heading */}
         <div className="text-center">
           <h1 className="text-5xl md:text-6xl font-bold text-black leading-tight shadow-1 slide-up">
-            Welcome to{" "}
-            <span className="gradient-text font-extrabold">CivicCommit</span>
+            Track Political Promises with{" "}
+            <span className="gradient-text font-extrabold font-size:100px">CivicCommit</span>
           </h1>
           <p className="mt-6 text-lg md:text-xl text-black/70 max-w-2xl mx-auto leading-relaxed slide-up" style={{ animationDelay: "0.2s" }}>
-            A Decentralized Registry for Political Commitments built on Golem DB.
-            <br />
-            Transparent | Verifiable | Open Source
+            A transparent, community-verified registry where political commitments are recorded, 
+            tracked, and held accountable. See what politicians promise versus what they deliver.
           </p>
+          <div className="mt-8 p-4 bg-white/50 rounded-lg backdrop-blur-sm slide-up" style={{ animationDelay: "0.3s" }}>
+            <p className="text-sm md:text-base text-black/80 italic">
+              "By 2024, I will create 10 million new jobs" - See how promises like this are tracked and verified
+            </p>
+          </div>
         </div>
 
         {/* CTA Buttons */}
         <div className="flex gap-6 flex-wrap justify-center slide-up" style={{ animationDelay: "0.4s" }}>
           <Link href="#HowItWorksSection" className="shadow-hover" scroll={true}>
             <Button size="lg" variant="primary" className="shadow-button-1">
-              How it Works
+              How It Works
             </Button>
           </Link>
-          <Link href="/public-directory" className="shadow-hover">
+          <Link href="#PublicDirectorySection" className="shadow-hover">
             <Button size="lg" variant="secondary" className="border-glow">
-              View Statements
+              Explore Promises
             </Button>
           </Link>
+          <Link href="/submit-statement" className="shadow-hover">
+            <Button size="lg" variant="outline" className="border-glow">
+              Connect Wallet
+            </Button>
+          </Link>
+        </div>
+
+        {/* Stats Preview */}
+        <div className="flex gap-8 mt-8 slide-up" style={{ animationDelay: "0.6s" }}>
+          <div className="text-center">
+            <div className="text-2xl font-bold text-black">500+</div>
+            <div className="text-sm text-black/70">Promises Tracked</div>
+          </div>
+          <div className="text-center">
+            <div className="text-2xl font-bold text-black">89%</div>
+            <div className="text-sm text-black/70">Verified Accuracy</div>
+          </div>
+          <div className="text-center">
+            <div className="text-2xl font-bold text-black">2,000+</div>
+            <div className="text-sm text-black/70">Community Members</div>
+          </div>
         </div>
       </div>
 
