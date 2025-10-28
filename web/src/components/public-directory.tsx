@@ -813,7 +813,6 @@ const DirectoryComponent: React.FC = () => {
         onClose={closeModal} 
       />
 
-      <Footer />
 
       <style jsx global>{`
         @keyframes float {
