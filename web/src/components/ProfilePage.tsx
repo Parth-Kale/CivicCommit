@@ -15,8 +15,11 @@ const roleColors = {
   organization: "teal", 
   dev: "green",
   citizen: "yellow",
-  activist: "gray"
-};
+  activist: "gray",
+  journalist: "blue",
+  ngo: "orange",
+  anonymous: "red"
+} as const;
 
 const roleLabels = {
   politician: "Politician",
@@ -90,7 +93,7 @@ export default function ProfilePage() {
                 ) : isVerified ? (
                   <div className="flex items-center gap-3 p-3 bg-green-50 border border-green-200 rounded-lg">
                     <Badge 
-                      color={roleColors[userRole as keyof typeof roleColors] as any || 'gray'} 
+                      color={roleColors[userRole as keyof typeof roleColors] || 'gray'} 
                       className="text-sm"
                     >
                       {roleLabels[userRole as keyof typeof roleLabels] || userRole}
@@ -133,7 +136,7 @@ export default function ProfilePage() {
               <div className="p-8 text-center">
                 <div className="text-gray-400 text-6xl mb-4">📝</div>
                 <h3 className="text-lg font-medium text-gray-900 mb-2">No statements yet</h3>
-                <p className="text-gray-500 mb-4">You haven't submitted any statements yet.</p>
+                <p className="text-gray-500 mb-4">You haven&apos;t submitted any statements yet.</p>
                 <Link href="/submit">
                   <Button variant="primary">Submit Your First Statement</Button>
                 </Link>

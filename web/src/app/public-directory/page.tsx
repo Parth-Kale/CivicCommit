@@ -6,7 +6,6 @@ export default function Directory() {
   return (
   <div className="min-h-screen bg-zinc-100 overflow-hidden">
   <DirectoryPage/>
-  <CTASection />
   <Footer />
   </div>
 );

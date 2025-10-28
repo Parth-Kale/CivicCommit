@@ -17,22 +17,22 @@ export const VALID_ROLES = {
     ACTIVIST: {
       id: 'activist',
       label: 'Community Activist',
-      minExpiryDays: 7
+      minExpiryDays: 7 // weekly activism commitment is 7 days
     },
     ORGANIZATION: {
       id: 'organization',
       label: 'Non-Profit Organization',
-      minExpiryDays: 90
+      minExpiryDays: 90 // Quarterly commitment for institutional accountability
     },
     ANONYMOUS: {
         id: 'anonymous',
         label: 'Anonymous Person',
-        minExpiryDays: 14
+        minExpiryDays: 14 // Two-week minimum to prevent spam while maintaining anonymity
     },
     DEV: {
       id: 'dev',
       label: 'Developer',
-      minExpiryDays: 0
+      minExpiryDays: 0    // No minimum for testing and development purposes
     },
     CITIZEN: {
       id: 'citizen',
@@ -119,7 +119,32 @@ export function getRoleConfig(role: string) {
   return found;
 }
 
-//creating a function to validate the statement input instead of having in the app.ts file to have better usability in api endpoints.
+
+
+/**
+ * Validates statement input parameters before submission.
+ * Checks both role validity and expiry days against role-specific requirements.
+ * 
+ * @param {string} role - The role ID to validate
+ * @param {number} expiryDays - The number of days until statement expiry
+ * @returns {void} Does not return a value; throws on validation failure
+ * @throws {Error} If role is invalid or expiry days don't meet minimum requirements
+ * 
+ * @example
+ * ```typescript
+ * // Valid input
+ * validateStatementInput('politician', 30); // ✓ Passes
+ * 
+ * // Invalid role
+ * validateStatementInput('invalid', 30); 
+ * // ✗ Throws: Invalid role: invalid. Valid roles are: politician, activist...
+ * 
+ * // Insufficient expiry days
+ * validateStatementInput('politician', 15);
+ * // ✗ Throws: Expiry days (15) must be at least 30 for role 'politician'
+ * ```
+ */
+
 export function validateStatementInput(role: string, expiryDays: number): void {
   // Role validation using the isRoleValid function
   if (!isRoleValid(role)) {

@@ -47,25 +47,17 @@ const CTASection: React.FC = () => {
           Join thousands of citizens building a more accountable political system through transparent commitments.
         </p>
 
-        <div className="slide-up" style={{ animationDelay: "0.4s" }}>
+        <div className="slide-up flex gap-10 flex-wrap justify-center" style={{ animationDelay: "0.4s" }}>
           <Link href="/submit">
-            <Button 
-              size="lg" 
-              variant="secondary" 
-              className="bg-white text-black shadow-button-1 hover:shadow-hover transform hover:scale-105 transition-all duration-300 border-glow text-lg md:text-xl px-10 py-6"
-            >
+            <Button size="lg" variant="secondary" className="border-glow shadow-button-1 hover:shadow-hover transform hover:scale-105 transition-all duration-300">
               Submit Statement →
             </Button>
           </Link>
-        </div>
-        
-        <div className="mt-16 slide-up" style={{ animationDelay: "0.6s" }}>
-          <p className="text-gray-400 text-sm md:text-base">
-            Already have an account?{" "}
-            <Link href="/login" className="text-white hover:text-red-400 transition-colors underline">
-              Sign in here
-            </Link>
-          </p>
+          <Link href="/login" className="shadow-hover">
+            <Button size="lg" variant="secondary" className="border-glow shadow-button-1 hover:shadow-hover transform hover:scale-105 transition-all duration-300">
+              Login to Verify→
+            </Button>
+          </Link>
         </div>
       </div>
     </section>

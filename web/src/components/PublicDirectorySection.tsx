@@ -70,7 +70,7 @@ const PublicDirectorySection: React.FC = () => {
                 {entry.statement}
               </p>
               <div className="flex items-center gap-4">
-                <Badge color={entry.color} className="group-hover:scale-105 transition-transform duration-300">
+                <Badge color={entry.color as "purple" | "green" | "yellow" | "teal" | "gray"} className="group-hover:scale-105 transition-transform duration-300">
                   {entry.label}
                 </Badge>
                 <span className="text-sm text-gray-600 bg-gray-50 px-3 py-1 rounded-full">

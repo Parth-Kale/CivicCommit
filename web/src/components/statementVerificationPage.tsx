@@ -11,7 +11,8 @@ import {
   filterPendingStatements, 
   filterVerifiedStatements, 
   filterRejectedStatements,
-  updateStatementVerification 
+  createStatementVerification,
+  getStatementVerificationStatus
 } from '@/lib/golem-operations';
 import { VALID_ROLES, isRoleValid } from '@/lib/roles';
 
@@ -27,8 +28,9 @@ const roleColors = {
   citizen: "yellow",
   activist: "gray",
   journalist: "blue",
-  ngo: "orange"
-};
+  ngo: "orange",
+  anonymous: "red"
+} as const;
 
 // Statement Verification Modal Component
 const StatementVerificationModal: React.FC<{
@@ -150,7 +152,7 @@ const StatementVerificationModal: React.FC<{
             </Button>
             <Button
               onClick={handleSubmit}
-              variant={action === 'verify' ? 'primary' : 'danger'}
+              variant={action === 'verify' ? 'primary' : 'secondary'}
               className="flex-1"
               disabled={loading || !reason.trim()}
             >
@@ -187,7 +189,7 @@ const StatementVerifierDashboard: React.FC = () => {
   
   const { golemClient, loading: clientLoading, error: clientError } = useGolemClient();
 
-  // Retrieve all statements
+  // Retrieve all statements with their verification status
   const retrieveData = useCallback(async () => {
     if (!golemClient) return;
 
@@ -200,7 +202,24 @@ const StatementVerifierDashboard: React.FC = () => {
       const allStatements = await getProjectEntities(golemClient);
       console.log('DEBUG: Retrieved', allStatements.length, 'statements');
 
-      setStatements(allStatements);
+      // Update statements with current verification status
+      const statementsWithStatus = await Promise.all(
+        allStatements.map(async (statement) => {
+          const verificationStatus = await getStatementVerificationStatus(golemClient, statement.entityKey);
+          return {
+            ...statement,
+            metadata: {
+              ...statement.metadata,
+              stringAnnotations: {
+                ...statement.metadata.stringAnnotations,
+                verification_status: verificationStatus
+              }
+            }
+          };
+        })
+      );
+
+      setStatements(statementsWithStatus);
       setLastRefresh(new Date());
       
     } catch (err) {
@@ -263,21 +282,18 @@ const StatementVerifierDashboard: React.FC = () => {
     setModalAction(null);
   };
 
-  // Handle verification confirmation
+  // Handle verification confirmation - CREATE verification entity
   const handleVerificationConfirm = async (reason: string) => {
     if (!golemClient || !selectedStatement || !modalAction) return;
 
     try {
       setLoading(true);
       
-      const verifierAddress = await golemClient.getOwnerAddress();
-      const finalStatus = modalAction === 'verify' ? 'verified' : 'rejected';
-      
-      await updateStatementVerification(
+      // Create a new verification entity
+      await createStatementVerification(
         golemClient,
-        selectedStatement.entityKey as `0x${string}`,
-        finalStatus,
-        verifierAddress,
+        selectedStatement.entityKey,
+        modalAction === 'verify' ? 'verified' : 'rejected',
         reason
       );
       
@@ -286,7 +302,7 @@ const StatementVerifierDashboard: React.FC = () => {
       // Show success message
       setSuccessMessage(
         modalAction === 'verify' 
-          ? 'Statement successfully validated!' 
+          ? 'Statement successfully verified!' 
           : 'Statement rejected!'
       );
       setShowSuccess(true);
@@ -298,7 +314,7 @@ const StatementVerifierDashboard: React.FC = () => {
       
     } catch (err) {
       console.error(`Error during ${modalAction}:`, err);
-      setError(`${modalAction === 'verify' ? 'Validation' : 'Rejection'} failed: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      setError(`${modalAction === 'verify' ? 'Verification' : 'Rejection'} failed: ${err instanceof Error ? err.message : 'Unknown error'}`);
     } finally {
       setLoading(false);
     }
@@ -310,24 +326,22 @@ const StatementVerifierDashboard: React.FC = () => {
 
     try {
       setLoading(true);
-      const verifierAddress = await golemClient.getOwnerAddress();
       
-      await updateStatementVerification(
+      await createStatementVerification(
         golemClient,
-        entityKey as `0x${string}`,
+        entityKey,
         'verified',
-        verifierAddress,
-        'Statement approved'
+        'Statement approved via quick verification'
       );
       
       await retrieveData();
-      setSuccessMessage('Statement quickly validated!');
+      setSuccessMessage('Statement quickly verified!');
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);
       
     } catch (err) {
       console.error('Quick verify error:', err);
-      setError(`Quick validation failed: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      setError(`Quick verification failed: ${err instanceof Error ? err.message : 'Unknown error'}`);
     } finally {
       setLoading(false);
     }
@@ -338,14 +352,12 @@ const StatementVerifierDashboard: React.FC = () => {
 
     try {
       setLoading(true);
-      const verifierAddress = await golemClient.getOwnerAddress();
       
-      await updateStatementVerification(
+      await createStatementVerification(
         golemClient,
-        entityKey as `0x${string}`,
+        entityKey,
         'rejected',
-        verifierAddress,
-        'Statement rejected'
+        'Statement rejected via quick rejection'
       );
       
       await retrieveData();
