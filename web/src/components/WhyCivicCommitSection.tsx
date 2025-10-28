@@ -41,7 +41,7 @@ const WhyCivicCommitSection: React.FC = () => {
             <span className="text-black">?</span>
           </h2>
           <p className="mt-4 text-lg md:text-xl text-black/70 max-w-3xl mx-auto">
-            We're building the most reliable system for political accountability, powered by people, secured by technology.
+            We&apos;re building the most reliable system for political accountability, powered by people, secured by technology.
           </p>
         </div>
 
