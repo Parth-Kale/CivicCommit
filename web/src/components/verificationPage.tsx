@@ -6,7 +6,11 @@ import Footer from '@/components/Footer';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 import { useGolemClient } from '@/hooks/useGolemClient';
-import { getProjectEntities, updateVerificationEntity } from '@/lib/golem-operations';
+import { 
+  getVerificationQueries, 
+  createUserVerification,
+  getUserVerificationStatus
+} from '@/lib/golem-operations';
 import { VALID_ROLES, isRoleValid } from '@/lib/roles';
 import Link from 'next/link';
 
@@ -189,7 +193,7 @@ const VerificationModal: React.FC<{
 
 const VerifierDashboard: React.FC = () => {
   const [verificationQueries, setVerificationQueries] = useState<any[]>([]);
-  const [statements, setStatements] = useState<any[]>([]);
+  const [userVerifications, setUserVerifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>('');
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
@@ -211,11 +215,17 @@ const VerifierDashboard: React.FC = () => {
     try {
       console.log('DEBUG: Retrieving data for verifier dashboard...');
       
-      const verificationEntities = await getProjectEntities(golemClient, "CivicCommit", "verification_query");
-      setVerificationQueries(verificationEntities);
+      // Get pending verification queries
+      const queryEntities = await getVerificationQueries(golemClient, 'pending');
+      setVerificationQueries(queryEntities);
+      
+      // Get all user verifications for stats
+      const allUserVerifications = await getVerificationQueries(golemClient);
+      setUserVerifications(allUserVerifications);
+      
       setLastRefresh(new Date());
       
-      console.log('DEBUG: Found', verificationEntities.length, 'verification queries');
+      console.log('DEBUG: Found', queryEntities.length, 'pending verification queries');
 
     } catch (err) {
       console.error('Error retrieving data:', err);
@@ -257,22 +267,28 @@ const VerifierDashboard: React.FC = () => {
     setModalAction(null);
   };
 
-  // Handle verification confirmation
+  // Handle verification confirmation - CREATE user verification entity
   const handleVerificationConfirm = async (reason: string, customStatus?: string) => {
     if (!golemClient || !selectedQuery || !modalAction) return;
 
     try {
       setLoading(true);
       
-      const verifierAddress = await golemClient.getOwnerAddress();
-      const finalStatus = customStatus || (modalAction === 'verify' ? 'verified' : 'rejected');
+      const userWalletAddress = selectedQuery.metadata?.stringAnnotations?.wallet_address;
+      const role = selectedQuery.metadata?.stringAnnotations?.role;
       
-      await updateVerificationEntity(
+      if (!userWalletAddress || !role) {
+        throw new Error('Missing user wallet address or role');
+      }
+
+      // Create user verification entity (verifier creates this)
+      await createUserVerification(
         golemClient,
-        selectedQuery.entityKey as `0x${string}`,
-        finalStatus as any,
-        verifierAddress,
-        reason
+        userWalletAddress,
+        role,
+        modalAction === 'verify' ? 'verified' : 'rejected',
+        reason,
+        365 // 1 year duration
       );
       
       await retrieveData();
@@ -299,19 +315,19 @@ const VerifierDashboard: React.FC = () => {
   };
 
   // Quick verify/reject functions for simple cases
-  const handleQuickVerify = async (entityKey: string, role: string) => {
+  const handleQuickVerify = async (userWalletAddress: string, role: string) => {
     if (!golemClient) return;
 
     try {
       setLoading(true);
-      const verifierAddress = await golemClient.getOwnerAddress();
       
-      await updateVerificationEntity(
+      await createUserVerification(
         golemClient,
-        entityKey as `0x${string}`,
+        userWalletAddress,
+        role,
         'verified',
-        verifierAddress,
-        `Quick verification approved for ${role}`
+        `Quick verification approved for ${role}`,
+        365
       );
       
       await retrieveData();
@@ -327,19 +343,19 @@ const VerifierDashboard: React.FC = () => {
     }
   };
 
-  const handleQuickReject = async (entityKey: string, role: string) => {
+  const handleQuickReject = async (userWalletAddress: string, role: string) => {
     if (!golemClient) return;
 
     try {
       setLoading(true);
-      const verifierAddress = await golemClient.getOwnerAddress();
       
-      await updateVerificationEntity(
+      await createUserVerification(
         golemClient,
-        entityKey as `0x${string}`,
+        userWalletAddress,
+        role,
         'rejected',
-        verifierAddress,
-        `Quick rejection for ${role} - insufficient proof`
+        `Quick rejection for ${role} - insufficient proof`,
+        365
       );
       
       await retrieveData();
@@ -383,6 +399,15 @@ const VerifierDashboard: React.FC = () => {
     if (!address) return 'N/A';
     return `${address.substring(0, 6)}...${address.substring(address.length - 4)}`;
   };
+
+  // Get stats
+  const stats = useMemo(() => {
+    const pending = verificationQueries.filter(q => q.metadata?.stringAnnotations?.status === 'pending').length;
+    const verified = userVerifications.filter(q => q.metadata?.stringAnnotations?.status === 'verified').length;
+    const rejected = userVerifications.filter(q => q.metadata?.stringAnnotations?.status === 'rejected').length;
+    
+    return { pending, verified, rejected, all: userVerifications.length };
+  }, [verificationQueries, userVerifications]);
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#F6F6F6] to-white">
@@ -522,13 +547,13 @@ const VerifierDashboard: React.FC = () => {
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
                     <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-6 shadow-elegant border-glow-2 text-center">
                       <h3 className="text-2xl font-bold text-blue-600 mb-2">
-                        {verificationQueries.filter(q => q.metadata?.stringAnnotations?.status === 'pending').length}
+                        {stats.pending}
                       </h3>
                       <p className="text-gray-600">Pending Verifications</p>
                     </div>
                     <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-6 shadow-elegant border-glow-2 text-center">
                       <h3 className="text-2xl font-bold text-green-600 mb-2">
-                        {verificationQueries.filter(q => q.metadata?.stringAnnotations?.status === 'verified').length}
+                        {stats.verified}
                       </h3>
                       <p className="text-gray-600">Verified Users</p>
                     </div>
@@ -538,7 +563,6 @@ const VerifierDashboard: React.FC = () => {
                         </Button>
                     </Link>                    
                   </div>
-
 
                   {/* Verification Queries Section */}
                   <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-elegant border-glow-2 overflow-hidden mb-8">
@@ -552,7 +576,7 @@ const VerifierDashboard: React.FC = () => {
                               : 'text-gray-600 hover:text-gray-900'
                           }`}
                         >
-                          Pending ({verificationQueries.filter(q => q.metadata?.stringAnnotations?.status === 'pending').length})
+                          Pending ({stats.pending})
                         </button>
                         <button
                           onClick={() => setActiveTab('verified')}
@@ -562,7 +586,7 @@ const VerifierDashboard: React.FC = () => {
                               : 'text-gray-600 hover:text-gray-900'
                           }`}
                         >
-                          Verified ({verificationQueries.filter(q => q.metadata?.stringAnnotations?.status === 'verified').length})
+                          Verified ({stats.verified})
                         </button>
                         <button
                           onClick={() => setActiveTab('rejected')}
@@ -572,7 +596,7 @@ const VerifierDashboard: React.FC = () => {
                               : 'text-gray-600 hover:text-gray-900'
                           }`}
                         >
-                          Rejected ({verificationQueries.filter(q => q.metadata?.stringAnnotations?.status === 'rejected').length})
+                          Rejected ({stats.rejected})
                         </button>
                         <button
                           onClick={() => setActiveTab('all')}
@@ -582,7 +606,7 @@ const VerifierDashboard: React.FC = () => {
                               : 'text-gray-600 hover:text-gray-900'
                           }`}
                         >
-                          All ({verificationQueries.length})
+                          All ({stats.all})
                         </button>
                       </div>
                     </div>
@@ -670,7 +694,7 @@ const VerifierDashboard: React.FC = () => {
                                       </Button>
                                       <div className="flex flex-col space-y-1">
                                         <button
-                                          onClick={() => handleQuickVerify(query.entityKey, role)}
+                                          onClick={() => handleQuickVerify(walletAddress, role)}
                                           disabled={loading}
                                           className="text-xs text-green-600 hover:text-green-800 px-2 py-1 border border-green-200 rounded hover:bg-green-50"
                                           title="Quick verify without notes"
@@ -678,7 +702,7 @@ const VerifierDashboard: React.FC = () => {
                                           Quick ✓
                                         </button>
                                         <button
-                                          onClick={() => handleQuickReject(query.entityKey, role)}
+                                          onClick={() => handleQuickReject(walletAddress, role)}
                                           disabled={loading}
                                           className="text-xs text-red-600 hover:text-red-800 px-2 py-1 border border-red-200 rounded hover:bg-red-50"
                                           title="Quick reject without notes"

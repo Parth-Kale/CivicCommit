@@ -9,6 +9,8 @@ import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 import Link from 'next/link';
 import { VALID_ROLES, isRoleValid, getRoleConfig } from '@/lib/roles';
+import { useGolemClient } from '@/hooks/useGolemClient';
+import { getStatementVerificationStatus } from '@/lib/golem-operations';
 
 // Generating role labels and colors from roles.ts
 const roleLabels = Object.fromEntries(
@@ -35,19 +37,43 @@ const DirectoryComponent: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
+  const [statementsWithStatus, setStatementsWithStatus] = useState<any[]>([]);
   
   const { statements, loading, error, retrieveStatements } = useRetrieveStatements();
+  const { golemClient } = useGolemClient();
 
-  // Refresh data function
+  // Refresh data function with verification status
   const refreshData = useCallback(async () => {
     try {
       await retrieveStatements();
+      
+      // Update statements with current verification status
+      if (golemClient && statements.length > 0) {
+        const updatedStatements = await Promise.all(
+          statements.map(async (statement) => {
+            const verificationStatus = await getStatementVerificationStatus(golemClient, statement.entityKey);
+            return {
+              ...statement,
+              metadata: {
+                ...statement.metadata,
+                stringAnnotations: {
+                  ...statement.metadata.stringAnnotations,
+                  verification_status: verificationStatus
+                }
+              }
+            };
+          })
+        );
+        setStatementsWithStatus(updatedStatements);
+      } else {
+        setStatementsWithStatus(statements);
+      }
+      
       setLastRefresh(new Date());
     } catch (err) {
       console.error('Failed to refresh directory data:', err);
     }
-  }, [retrieveStatements]);
-
+  }, [retrieveStatements, golemClient, statements]);
 
   // Auto-refresh every 30 seconds
   useEffect(() => {
@@ -59,6 +85,34 @@ const DirectoryComponent: React.FC = () => {
 
     return () => clearInterval(refreshInterval);
   }, [loading, refreshData]);
+
+  // Update statements with verification status when they change
+  useEffect(() => {
+    const updateStatementsWithStatus = async () => {
+      if (golemClient && statements.length > 0) {
+        const updatedStatements = await Promise.all(
+          statements.map(async (statement) => {
+            const verificationStatus = await getStatementVerificationStatus(golemClient, statement.entityKey);
+            return {
+              ...statement,
+              metadata: {
+                ...statement.metadata,
+                stringAnnotations: {
+                  ...statement.metadata.stringAnnotations,
+                  verification_status: verificationStatus
+                }
+              }
+            };
+          })
+        );
+        setStatementsWithStatus(updatedStatements);
+      } else {
+        setStatementsWithStatus(statements);
+      }
+    };
+
+    updateStatementsWithStatus();
+  }, [statements, golemClient]);
 
   // Modal handlers
   const openModal = (statement: any) => {
@@ -73,7 +127,7 @@ const DirectoryComponent: React.FC = () => {
 
   // Filter and sort statements using useMemo for performance
   const filteredStatements = useMemo(() => {
-    return statements
+    return statementsWithStatus
       .filter(statement => {
         // Search filter
         const matchesSearch = 
@@ -102,7 +156,7 @@ const DirectoryComponent: React.FC = () => {
             return 0;
         }
       });
-  }, [statements, searchQuery, roleFilter, sortOrder]);
+  }, [statementsWithStatus, searchQuery, roleFilter, sortOrder]);
 
   // Pagination
   const totalPages = Math.ceil(filteredStatements.length / itemsPerPage);
@@ -124,6 +178,22 @@ const DirectoryComponent: React.FC = () => {
     setItemsPerPage(Number(e.target.value));
     setCurrentPage(1);
   };
+
+  // Get verification status counts
+  const statusCounts = useMemo(() => {
+    const verified = statementsWithStatus.filter(s => 
+      s.metadata?.stringAnnotations?.verification_status === 'verified'
+    ).length;
+    const rejected = statementsWithStatus.filter(s => 
+      s.metadata?.stringAnnotations?.verification_status === 'rejected'
+    ).length;
+    const pending = statementsWithStatus.filter(s => 
+      !s.metadata?.stringAnnotations?.verification_status || 
+      s.metadata?.stringAnnotations?.verification_status === 'pending'
+    ).length;
+
+    return { verified, rejected, pending, all: statementsWithStatus.length };
+  }, [statementsWithStatus]);
 
   // Initial data load
   useEffect(() => {
@@ -190,6 +260,28 @@ const DirectoryComponent: React.FC = () => {
               </p>
             </div>
           </div>
+
+          {/* Verification Status Overview */}
+          {!loading && !error && statementsWithStatus.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+              <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-elegant border-glow-2 text-center">
+                <h3 className="text-lg font-bold text-green-600 mb-1">{statusCounts.verified}</h3>
+                <p className="text-sm text-gray-600">Verified</p>
+              </div>
+              <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-elegant border-glow-2 text-center">
+                <h3 className="text-lg font-bold text-yellow-600 mb-1">{statusCounts.pending}</h3>
+                <p className="text-sm text-gray-600">Pending</p>
+              </div>
+              <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-elegant border-glow-2 text-center">
+                <h3 className="text-lg font-bold text-red-600 mb-1">{statusCounts.rejected}</h3>
+                <p className="text-sm text-gray-600">Rejected</p>
+              </div>
+              <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-elegant border-glow-2 text-center">
+                <h3 className="text-lg font-bold text-gray-600 mb-1">{statusCounts.all}</h3>
+                <p className="text-sm text-gray-600">Total</p>
+              </div>
+            </div>
+          )}
 
           {/* Loading State */}
           {loading && (
@@ -304,7 +396,7 @@ const DirectoryComponent: React.FC = () => {
                         const role = statement.metadata.stringAnnotations?.role;
                         const roleLabel = role && isRoleValid(role) ? roleLabels[role] : role;
                         const roleColor = role && isRoleValid(role) ? roleColors[role] : 'gray';
-                        const verificationStatus = (statement.metadata.stringAnnotations as any)?.verification_status || 'pending';
+                        const verificationStatus = statement.metadata?.stringAnnotations?.verification_status || 'pending';
                         
                         return (
                           <tr 

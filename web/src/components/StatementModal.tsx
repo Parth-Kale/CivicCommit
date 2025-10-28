@@ -1,16 +1,21 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 import { getIPFSUrl } from '@/lib/ipfs';
+import { useGolemClient } from '@/hooks/useGolemClient';
+import { getStatementVerifications } from '@/lib/golem-operations';
 
 const roleLabels = {
   politician: "Politician",
   organization: "Organization",
   dev: "Developer",
   citizen: "Citizen",
-  activist: "Activist"
+  activist: "Activist",
+  journalist: "Journalist",
+  ngo: "NGO",
+  anonymous: "Anonymous"
 };
 
 const roleColors = {
@@ -24,6 +29,12 @@ const roleColors = {
   anonymous: "red"
 } as const;
 
+const statusColors = {
+  verified: "green",
+  rejected: "red",
+  pending: "yellow"
+} as const;
+
 interface StatementModalProps {
   statement: any;
   isOpen: boolean;
@@ -32,8 +43,30 @@ interface StatementModalProps {
 
 const StatementModal: React.FC<StatementModalProps> = ({ statement, isOpen, onClose }) => {
   const [copied, setCopied] = useState(false);
+  const [verifications, setVerifications] = useState<any[]>([]);
+  const [loadingVerifications, setLoadingVerifications] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
+  const { golemClient } = useGolemClient();
   
+  // Load verifications when modal opens
+  useEffect(() => {
+    const loadVerifications = async () => {
+      if (isOpen && statement?.entityKey && golemClient) {
+        setLoadingVerifications(true);
+        try {
+          const statementVerifications = await getStatementVerifications(golemClient, statement.entityKey);
+          setVerifications(statementVerifications);
+        } catch (error) {
+          console.error('Error loading verifications:', error);
+        } finally {
+          setLoadingVerifications(false);
+        }
+      }
+    };
+
+    loadVerifications();
+  }, [isOpen, statement?.entityKey, golemClient]);
+
   if (!isOpen) return null;
 
   // Function to export statement as JSON
@@ -67,12 +100,28 @@ const StatementModal: React.FC<StatementModalProps> = ({ statement, isOpen, onCl
     }
   };
 
+  // Get current verification status from verifications
+  const getCurrentVerificationStatus = () => {
+    if (verifications.length === 0) return 'pending';
+    
+    // Get the most recent verification
+    const latestVerification = verifications.reduce((latest, current) => {
+      const currentTime = current.metadata?.numericAnnotations?.timestamp || 0;
+      const latestTime = latest.metadata?.numericAnnotations?.timestamp || 0;
+      return currentTime > latestTime ? current : latest;
+    });
+    
+    return latestVerification.metadata?.stringAnnotations?.status || 'pending';
+  };
+
+  const currentStatus = getCurrentVerificationStatus();
+
   return (
     <div 
       className="fixed inset-0 backdrop-blur-3xl flex items-center justify-center z-50 p-4"
       onClick={handleBackdropClick}
     >
-      <div className="max-w-2xl w-full max-h-[90vh] border-glow-2 rounded-2xl" ref={modalRef}>
+      <div className="max-w-4xl w-full max-h-[90vh] border-glow-2 rounded-2xl" ref={modalRef}>
         <div className="modal-content overflow-y-auto bg-white rounded-2xl shadow-elegant">
           <div className="p-6">
             <div className="flex justify-between items-start mb-6">
@@ -150,12 +199,56 @@ const StatementModal: React.FC<StatementModalProps> = ({ statement, isOpen, onCl
                 </div>
 
                 <div>
-                  <h3 className="text-sm font-medium text-gray-500 mb-2">Status</h3>
-                  <Badge color="green" className="text-xs">
-                  {statement.metadata?.stringAnnotations?.verification_status}
+                  <h3 className="text-sm font-medium text-gray-500 mb-2">Verification Status</h3>
+                  <Badge 
+                    color={statusColors[currentStatus as keyof typeof statusColors] as any} 
+                    className="text-xs"
+                  >
+                    {currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1)}
                   </Badge>
                 </div>
               </div>
+
+              {/* Verification History */}
+              {verifications.length > 0 && (
+                <div>
+                  <h3 className="text-sm font-medium text-gray-500 mb-2">Verification History</h3>
+                  <div className="bg-gray-50 rounded-lg p-4 max-h-32 overflow-y-auto">
+                    {loadingVerifications ? (
+                      <p className="text-gray-600 text-sm">Loading verification history...</p>
+                    ) : (
+                      verifications.map((verification, index) => (
+                        <div key={verification.entityKey} className="mb-2 last:mb-0 pb-2 last:pb-0 border-b last:border-b-0 border-gray-200">
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <Badge 
+                                color={statusColors[verification.metadata?.stringAnnotations?.status as keyof typeof statusColors] as any} 
+                                className="text-xs mr-2"
+                              >
+                                {verification.metadata?.stringAnnotations?.status}
+                              </Badge>
+                              <span className="text-xs text-gray-600">
+                                by {verification.metadata?.stringAnnotations?.verifier_addr?.substring(0, 8)}...
+                              </span>
+                            </div>
+                            <span className="text-xs text-gray-500">
+                              {verification.metadata?.numericAnnotations?.timestamp 
+                                ? new Date(verification.metadata.numericAnnotations.timestamp).toLocaleDateString()
+                                : 'N/A'
+                              }
+                            </span>
+                          </div>
+                          {verification.metadata?.stringAnnotations?.verification_reason && (
+                            <p className="text-xs text-gray-700 mt-1">
+                              {verification.metadata.stringAnnotations.verification_reason}
+                            </p>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
 
               <div>
                 <h3 className="text-sm font-medium text-gray-500 mb-2">Submitter Address</h3>
