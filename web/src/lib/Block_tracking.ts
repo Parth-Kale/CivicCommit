@@ -60,4 +60,6 @@ export function CurrentBlock(
     return Math.max(0, expiryBlock - currentBlock);
   }
   
+
+  // need to add calibration logic to automatically update the reference block and timestamp
   
