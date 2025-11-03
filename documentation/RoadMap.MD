@@ -5,7 +5,7 @@ CivicCommit is a Web3-based political accountability platform powered by Arkhiv 
 
 ---
 
-## Phase 1: Critical Architecture Improvements (Q1-Q2 2025)
+## Phase 1: Critical Architecture Improvements
 
 ### 1.1 Pagination & Query Optimization
 **Priority: Critical**
@@ -92,7 +92,7 @@ CivicCommit is a Web3-based political accountability platform powered by Arkhiv 
 
 ---
 
-## Phase 2: User Experience & Core Features (Q2-Q3 2025)
+## Phase 2: User Experience & Core Features
 
 ### 2.1 Notification System
 **Priority: High**
@@ -199,7 +199,7 @@ CivicCommit is a Web3-based political accountability platform powered by Arkhiv 
 
 ---
 
-## Phase 3: Verification & Trust Systems (Q3-Q4 2025)
+## Phase 3: Verification & Trust Systems 
 
 ### 3.1 Decentralized Verifier Network
 **Priority: High**
@@ -242,7 +242,7 @@ CivicCommit is a Web3-based political accountability platform powered by Arkhiv 
 
 ---
 
-## Phase 4: Trust Token & Reputation System (Q4 2025 - Q2 2026)
+## Phase 4: Trust Token & Reputation System 
 
 ### 4.1 Trust Token Ecosystem
 **Priority: High**
@@ -343,7 +343,7 @@ CivicCommit is a Web3-based political accountability platform powered by Arkhiv 
 
 ---
 
-## Phase 5: Advanced Features (Q1-Q2 2026)
+## Phase 5: Advanced Features
 
 ### 5.1 Statement Categories & Tagging
 **Priority: Medium**
@@ -512,7 +512,7 @@ CivicCommit is a Web3-based political accountability platform powered by Arkhiv 
 
 ---
 
-## Phase 6: Ecosystem & Integration (Q2-Q3 2026)
+## Phase 6: Ecosystem & Integration 
 
 ### 6.1 API & Developer Tools
 **Priority: Medium**
@@ -562,7 +562,7 @@ CivicCommit is a Web3-based political accountability platform powered by Arkhiv 
 
 ---
 
-## Phase 7: Data Quality & Security (Q3-Q4 2026)
+## Phase 7: Data Quality & Security 
 
 ### 7.1 Advanced Security Features
 **Priority: High**
@@ -651,7 +651,7 @@ CivicCommit is a Web3-based political accountability platform powered by Arkhiv 
 
 ---
 
-## Phase 8: Scalability & Performance (Q4 2026 - Q1 2027)
+## Phase 8: Scalability & Performance 
 
 ### 8.1 Layer 2 Migration
 **Priority: High**
@@ -732,7 +732,7 @@ CivicCommit is a Web3-based political accountability platform powered by Arkhiv 
 
 ---
 
-## Phase 9: Community & Governance (Q1-Q2 2027)
+## Phase 9: Community & Governance
 
 ---
 
@@ -892,23 +892,6 @@ CivicCommit is a Web3-based political accountability platform powered by Arkhiv 
 - **Reputation Impact**: +0.65 to score
 
 ---
-
-## Timeline Summary
-
-| Phase | Timeline | Focus Area |
-|-------|----------|------------|
-| Phase 1 | Q1-Q2 2025 | Security & Privacy |
-| Phase 2 | Q2-Q3 2025 | UX & Accessibility |
-| Phase 3 | Q3-Q4 2025 | Verification & Trust |
-| Phase 4 | Q4 2025 - Q2 2026 | Trust Token System |
-| Phase 5 | Q1-Q2 2026 | Advanced Features |
-| Phase 6 | Q2-Q3 2026 | Ecosystem & Integration |
-| Phase 7 | Q3-Q4 2026 | Data Quality & Security |
-| Phase 8 | Q4 2026 - Q1 2027 | Scalability & Performance |
-| Phase 9 | Q1-Q2 2027 | Community & Governance |
-
----
-
 ## Get Involved
 
 We welcome community feedback and contributions! 
