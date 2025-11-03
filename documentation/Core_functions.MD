@@ -2,7 +2,7 @@
 
 ## Overview
 
-CivicCommit uses the **Golem Base Network** as its decentralized database layer. Data is stored as immutable "Entities" with queryable metadata annotations. Unlike traditional databases, Golem Base provides:
+CivicCommit uses the **Arkhiv Network** as its decentralized database layer. Data is stored as immutable "Entities" with queryable metadata annotations. Unlike traditional databases, Arkhiv provides:
 
 - **Immutability**: Entities can be updated but maintain a verifiable history
 - **Decentralization**: Data stored across a distributed network
@@ -13,13 +13,19 @@ CivicCommit uses the **Golem Base Network** as its decentralized database layer.
 
 ## Entity Types
 
-The system uses two primary entity types, distinguished by the `type` annotation:
+The system uses four primary entity types, distinguished by the `type` annotation:
 
 ### 1. Statement Entities (`type: "statement"`)
 Political statements submitted by users
 
-### 2. Verification Query Entities (`type: "verification_query"`)
-Role verification requests for users seeking verified status
+### 2. Statement Verification Entities (`type: "statement_verification"`)
+Verification records for individual statements (created by verifiers)
+
+### 3. Verification Query Entities (`type: "verification_query"`)
+Role verification requests submitted by users seeking verified status
+
+### 4. User Verification Entities (`type: "user_verification"`)
+User role verification records (created by verifiers after reviewing queries)
 
 ---
 
@@ -45,9 +51,7 @@ Role verification requests for users seeking verified status
 | `submitter_addr` | string | ✓ | Wallet address of submitter | `"0x742d35Cc..."` |
 | `author` | string | ✓ | Display name/identifier | `"John Smith"` |
 | `verification_status` | string | ✓ | Verification state | `"pending"`, `"verified"`, `"rejected"` |
-| `verified_by` | string | ✓ | Verifier's wallet address | `"0xABC123..."` or `"X"` (unverified) |
-| `verification_reason` | string | ✓ | Reason for verification decision | `"Valid credentials"` or `"X"` (none) |
-| `ipfs_hash` | string | ✗ | IPFS hash for additional data | `"QmXyz123..."` or `""` |
+| `ipfs_hash` | string | ✓ | IPFS hash for additional data | `"QmXyz123..."` or `""` (empty string) |
 
 ### Numeric Annotations
 
@@ -55,7 +59,6 @@ Role verification requests for users seeking verified status
 |-----|------|----------|-------------|---------|
 | `timestamp` | number | ✓ | Submission time (Unix ms) | `1729000000000` |
 | `expiry` | number | ✓ | Absolute expiry time (Unix ms) | `1731592000000` |
-| `verified_on` | number | ✓ | Verification timestamp (Unix ms) | `1729086400000` |
 
 ### BTL Calculation
 
@@ -85,9 +88,43 @@ expiryTimestamp = Date.now() + (expiryDays × 86400000)
 
 ---
 
+## Statement Verification Entity Schema
+
+Used to record verification decisions for individual statements (separate entities created by verifiers).
+
+### Core Data Structure
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `entityKey` | `0x${string}` | Unique identifier |
+| `data` | `Uint8Array` | UTF-8 encoded verification reason |
+| `btl` | `number` | Block Time to Live (default: 90 days) |
+| `owner` | `string` | Wallet address of verifier |
+| `expiresAtBlock` | `number` | Block number when verification expires |
+
+### String Annotations
+
+| Key | Type | Required | Description | Example |
+|-----|------|----------|-------------|---------|
+| `project` | string | ✓ | Project identifier | `"CivicCommit"` |
+| `type` | string | ✓ | Entity type | `"statement_verification"` |
+| `statement_entity_key` | string | ✓ | Entity key of statement being verified | `"0x1234..."` |
+| `status` | string | ✓ | Verification decision | `"verified"`, `"rejected"` |
+| `verifier_addr` | string | ✓ | Verifier's wallet address | `"0xABC123..."` |
+| `verification_reason` | string | ✓ | Reason for verification decision | `"Valid credentials"` |
+
+### Numeric Annotations
+
+| Key | Type | Required | Description | Example |
+|-----|------|----------|-------------|---------|
+| `timestamp` | number | ✓ | Verification time (Unix ms) | `1729086400000` |
+| `verified_on` | number | ✓ | Verification timestamp (Unix ms) | `1729086400000` |
+
+---
+
 ## Verification Query Entity Schema
 
-Used for role verification requests (separate from statement verification).
+Used for role verification requests submitted by users.
 
 ### Core Data Structure
 
@@ -107,10 +144,8 @@ Used for role verification requests (separate from statement verification).
 | `type` | string | ✓ | Entity type | `"verification_query"` |
 | `role` | string | ✓ | Role being requested | `"politician"`, `"activist"` |
 | `wallet_address` | string | ✓ | Requester's wallet address | `"0x742d35Cc..."` |
-| `ipfs_hash` | string | ✗ | IPFS hash for proof documents | `"QmAbc456..."` or `""` |
-| `status` | string | ✓ | Query status | `"pending"`, `"verified"`, `"rejected"`, `"pending_review"` |
-| `verified_by` | string | ✗ | Verifier's address (after review) | `"0xDEF789..."` |
-| `verification_reason` | string | ✗ | Reason for decision | `"Documents verified"` |
+| `ipfs_hash` | string | ✓ | IPFS hash for proof documents | `"QmAbc456..."` or `""` |
+| `status` | string | ✓ | Query status | `"pending"` (initial state) |
 
 ### Numeric Annotations
 
@@ -119,7 +154,43 @@ Used for role verification requests (separate from statement verification).
 | `timestamp` | number | ✓ | Request time (Unix ms) | `1729000000000` |
 | `expiry` | number | ✓ | Expiry time (Unix ms) | `1731592000000` |
 | `duration_days` | number | ✓ | Verification duration | `30`, `90`, `365` |
-| `verification_timestamp` | number | ✗ | When verified (Unix ms) | `1729086400000` |
+
+---
+
+## User Verification Entity Schema
+
+Used to record user role verification decisions (created by verifiers).
+
+### Core Data Structure
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `entityKey` | `0x${string}` | Unique identifier |
+| `data` | `Uint8Array` | UTF-8 encoded verification reason |
+| `btl` | `number` | Block Time to Live (default: 365 days) |
+| `owner` | `string` | Wallet address of verifier |
+| `expiresAtBlock` | `number` | Block number when verification expires |
+
+### String Annotations
+
+| Key | Type | Required | Description | Example |
+|-----|------|----------|-------------|---------|
+| `project` | string | ✓ | Project identifier | `"CivicCommit"` |
+| `type` | string | ✓ | Entity type | `"user_verification"` |
+| `user_wallet_address` | string | ✓ | User's wallet address | `"0x742d35Cc..."` |
+| `role` | string | ✓ | Role being verified | `"politician"`, `"activist"` |
+| `status` | string | ✓ | Verification decision | `"verified"`, `"rejected"` |
+| `verifier_addr` | string | ✓ | Verifier's wallet address | `"0xABC123..."` |
+| `verification_reason` | string | ✓ | Reason for decision | `"Documents verified"` |
+
+### Numeric Annotations
+
+| Key | Type | Required | Description | Example |
+|-----|------|----------|-------------|---------|
+| `timestamp` | number | ✓ | Verification time (Unix ms) | `1729086400000` |
+| `verified_on` | number | ✓ | Verification timestamp (Unix ms) | `1729086400000` |
+| `expiry` | number | ✓ | Expiry time (Unix ms) | `1761122400000` |
+| `duration_days` | number | ✓ | Verification duration | `365` (default) |
 
 ---
 
@@ -140,31 +211,51 @@ Used for role verification requests (separate from statement verification).
    ↓
 6. Blockchain transaction submitted
    ↓
-7. Entity stored on Golem Base network
+7. Entity stored on Arkhiv network
    ↓
 8. Entity Key returned to user
 ```
 
-### Verification Update Flow
+### Statement Verification Flow
 
 ```
 1. Verifier reviews statement
    ↓
 2. Decision made (verify/reject)
    ↓
-3. Current entity data fetched
+3. Create separate statement_verification entity
    ↓
-4. Existing annotations preserved
+4. Link to original statement via statement_entity_key
    ↓
-5. New verification annotations added:
-   - verification_status: "verified"/"rejected"
-   - verified_by: verifier address
+5. Store verification details:
+   - status: "verified"/"rejected"
+   - verifier_addr: verifier's address
    - verified_on: timestamp
-   - verification_reason: optional reason
+   - verification_reason: reason text
    ↓
-6. Entity updated via updateEntities()
+6. Verification entity stored on network
    ↓
-7. Updated entity stored on network
+7. Query verification entities to determine statement status
+```
+
+### User Verification Request Flow
+
+```
+1. User submits verification query
+   ↓
+2. Validation (duration 30-365 days)
+   ↓
+3. Create verification_query entity
+   ↓
+4. Initial status: "pending"
+   ↓
+5. Verifier reviews query
+   ↓
+6. Create user_verification entity
+   ↓
+7. Store verification decision
+   ↓
+8. User can now submit as verified role
 ```
 
 ### Expiry Mechanism
@@ -190,16 +281,22 @@ query = 'project="CivicCommit" && type="statement"'
 query = 'project="CivicCommit" && type="statement" && role="politician"'
 ```
 
-### Query by Verification Status
+### Query Statement Verifications for a Specific Statement
 
 ```typescript
-query = 'project="CivicCommit" && type="statement" && verification_status="verified"'
+query = 'project="CivicCommit" && type="statement_verification" && statement_entity_key="0x1234..."'
 ```
 
-### Query Verification Requests
+### Query User Verification Requests
 
 ```typescript
 query = 'project="CivicCommit" && type="verification_query" && status="pending"'
+```
+
+### Query User's Verification Status
+
+```typescript
+query = 'project="CivicCommit" && type="user_verification" && user_wallet_address="0x742d35Cc..."'
 ```
 
 ### Complex Queries (Client-side filtering)
@@ -225,9 +322,14 @@ const sorted = sortEntities(filtered, 'newest');
 ### Primary Indexes (via annotations)
 
 1. **Project Index**: `project="CivicCommit"` - Groups all app entities
-2. **Type Index**: `type="statement"` or `type="verification_query"` - Separates entity types
+2. **Type Index**: `type="statement"` / `"statement_verification"` / `"verification_query"` / `"user_verification"` - Separates entity types
 3. **Role Index**: `role="politician"` - Filters by role
-4. **Status Index**: `verification_status="verified"` - Filters by verification state
+4. **Status Index**: `status="verified"` - Filters by verification state
+5. **Address Indexes**: 
+   - `submitter_addr` - Statement submitters
+   - `verifier_addr` - Verifiers
+   - `wallet_address` - Verification query requesters
+   - `user_wallet_address` - User verification subjects
 
 ### Secondary Filters (client-side)
 
@@ -248,7 +350,7 @@ const sorted = sortEntities(filtered, 'newest');
 | Expiry Days | Must meet role minimum (0-90 days depending on role) |
 | Author | Required, non-empty string |
 | Statement Text | Required, sanitized with DOMPurify |
-| IPFS Hash | Optional, string or empty |
+| IPFS Hash | Optional string or empty string |
 
 ### Verification Query Constraints
 
@@ -296,31 +398,43 @@ const sanitizeInput = (text: string): string => {
 ### Immutability Guarantee
 
 - Original content preserved in blockchain
-- Updates create new versions, old versions remain
+- Verification records are separate entities
 - Verifiable audit trail via blockchain
+- Multiple verifications can exist per statement
 
 ### Access Control
 
-- Only entity owner can update via their wallet
-- Verification updates require verifier wallet signature
+- Only entity owner can create entities via their wallet
+- Verification entities require verifier wallet signature
 - Public read access for transparency
 
 ---
 
-## Entity State Diagram
+## Entity State Diagrams
+
+### Statement Entity Lifecycle
 
 ```
-Statement Entity Lifecycle:
-
 [Created] ──────────────> [Pending]
     ↓                         ↓
-    │                    [Under Review]
+    │                   [Verifications Created]
+    │                     (separate entities)
     │                         ↓
-    │                    ┌────┴────┐
-    │                    ↓         ↓
-    │                [Verified] [Rejected]
-    │                    ↓         ↓
     └──────────────> [Expired] <──┘
+```
+
+### User Verification Lifecycle
+
+```
+[User Submits Query] ──> [verification_query: pending]
+         ↓
+    [Verifier Reviews]
+         ↓
+    ┌────┴────┐
+    ↓         ↓
+[user_verification: verified] [user_verification: rejected]
+    ↓         ↓
+[Expired] [Expired]
 ```
 
 ---
@@ -334,7 +448,7 @@ Statement Entity Lifecycle:
   "entityKey": "0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
   "content": "I commit to reducing carbon emissions by 50% by 2030",
   "metadata": {
-    "expiresAtBlock": 98765432,
+    "expiresAtBlock": "98765432",
     "owner": "0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb",
     "stringAnnotations": {
       "project": "CivicCommit",
@@ -342,14 +456,36 @@ Statement Entity Lifecycle:
       "role": "politician",
       "submitter_addr": "0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb",
       "author": "Jane Doe",
-      "verification_status": "verified",
-      "verified_by": "0xABC123def456789ABC123def456789ABC123def4",
-      "verification_reason": "Valid government credentials verified",
+      "verification_status": "pending",
       "ipfs_hash": ""
     },
     "numericAnnotations": {
       "timestamp": 1729000000000,
-      "expiry": 1731592000000,
+      "expiry": 1731592000000
+    }
+  }
+}
+```
+
+### Statement Verification Entity (Full)
+
+```json
+{
+  "entityKey": "0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890",
+  "content": "Valid government credentials verified",
+  "metadata": {
+    "expiresAtBlock": "98901234",
+    "owner": "0xABC123def456789ABC123def456789ABC123def4",
+    "stringAnnotations": {
+      "project": "CivicCommit",
+      "type": "statement_verification",
+      "statement_entity_key": "0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+      "status": "verified",
+      "verifier_addr": "0xABC123def456789ABC123def456789ABC123def4",
+      "verification_reason": "Valid government credentials verified"
+    },
+    "numericAnnotations": {
+      "timestamp": 1729086400000,
       "verified_on": 1729086400000
     }
   }
@@ -360,10 +496,10 @@ Statement Entity Lifecycle:
 
 ```json
 {
-  "entityKey": "0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890",
+  "entityKey": "0xfedcba0987654321fedcba0987654321fedcba0987654321fedcba0987654321",
   "content": "Role verification request for politician. Government ID and election certificate attached via IPFS.",
   "metadata": {
-    "expiresAtBlock": 98901234,
+    "expiresAtBlock": "99012345",
     "owner": "0x893a24Bb1234567890123456789012345678901234",
     "stringAnnotations": {
       "project": "CivicCommit",
@@ -371,15 +507,40 @@ Statement Entity Lifecycle:
       "role": "politician",
       "wallet_address": "0x893a24Bb1234567890123456789012345678901234",
       "ipfs_hash": "QmYwAPJzv5CZsnA625s3Xf2nemtYgPpHdWEz79ojWnPbdG",
-      "status": "pending",
-      "verified_by": "",
-      "verification_reason": ""
+      "status": "pending"
     },
     "numericAnnotations": {
       "timestamp": 1729000000000,
       "expiry": 1736692800000,
-      "duration_days": 90,
-      "verification_timestamp": 0
+      "duration_days": 90
+    }
+  }
+}
+```
+
+### User Verification Entity (Full)
+
+```json
+{
+  "entityKey": "0x567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234",
+  "content": "Documents verified. Government ID matches provided information.",
+  "metadata": {
+    "expiresAtBlock": "99123456",
+    "owner": "0xABC123def456789ABC123def456789ABC123def4",
+    "stringAnnotations": {
+      "project": "CivicCommit",
+      "type": "user_verification",
+      "user_wallet_address": "0x893a24Bb1234567890123456789012345678901234",
+      "role": "politician",
+      "status": "verified",
+      "verifier_addr": "0xABC123def456789ABC123def456789ABC123def4",
+      "verification_reason": "Documents verified. Government ID matches provided information."
+    },
+    "numericAnnotations": {
+      "timestamp": 1729172800000,
+      "verified_on": 1729172800000,
+      "expiry": 1761122400000,
+      "duration_days": 365
     }
   }
 }
@@ -387,24 +548,80 @@ Statement Entity Lifecycle:
 
 ---
 
-## Migration & Versioning
+## Key API Functions
 
-### Schema Evolution
-
-Currently using **v1.0** schema. Future changes should:
-
-1. Add new annotations without removing old ones
-2. Use version annotation to track schema updates
-3. Maintain backward compatibility with queries
-4. Document all changes in changelog
-
-### Suggested Version Annotation
+### Statement Operations
 
 ```typescript
-new Annotation("schema_version", "1.0")
+// Submit a statement
+await submitStatement(client, statementText, role, expiryDays, author, ipfsHash?)
+
+// Create statement verification (by verifier)
+await createStatementVerification(client, statementEntityKey, status, reason)
+
+// Get verifications for a statement
+await getStatementVerifications(client, statementEntityKey)
+
+// Get latest verification status
+await getStatementVerificationStatus(client, statementEntityKey)
+```
+
+### User Verification Operations
+
+```typescript
+// Submit verification request (by user)
+await submitVerificationQuery(client, walletAddress, role, durationDays, proofText?, proofIpfsHash?)
+
+// Create user verification (by verifier)
+await createUserVerification(client, userWalletAddress, role, status, reason, durationDays?)
+
+// Get user's verification records
+await getUserVerificationStatus(client, userWalletAddress)
+
+// Get latest verification status
+await getUserLatestVerificationStatus(client, userWalletAddress)
+
+// Get user's verified role (if any)
+await getUserVerifiedRole(client, userWalletAddress)
+
+// Query all verification requests
+await getVerificationQueries(client, status?)
+```
+
+### Query and Filter Operations
+
+```typescript
+// Get project entities (with type filter)
+await getProjectEntities(client, projectName?, entityType?)
+
+// Get all entities (debugging)
+await getAllEntities(client)
+
+// Sort entities
+sortEntities(entities, 'newest' | 'oldest' | 'expiry-asc' | 'expiry-desc')
+
+// Filter by role
+filterEntitiesByRole(entities, role)
+
+// Filter by submitter
+filterEntitiesBySubmitter(entities, submitterAddress)
+
+// Filter by date range
+filterEntitiesByDateRange(entities, beginDateStr, endDateStr)
+
+// Filter by verification status
+filterStatementsByVerificationStatus(entities, status)
+filterPendingStatements(entities)
+filterVerifiedStatements(entities)
+filterRejectedStatements(entities)
+
+// Filter by verifier
+filterStatementsByVerifier(entities, verifierAddress)
 ```
 
 ---
+
+
 
 ## Performance Considerations
 
@@ -428,7 +645,7 @@ new Annotation("schema_version", "1.0")
 
 ### Data Persistence
 
-- **Primary**: Golem Base blockchain network
+- **Primary**: Arkhiv blockchain network
 - **Secondary**: IPFS for large files
 - **User responsibility**: Save entity keys for later retrieval
 

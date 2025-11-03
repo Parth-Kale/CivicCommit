@@ -99,5 +99,17 @@ export function useGolemClient() {
     initializeClient();
   }, [isConnected, address]);
 
-  return { golemClient, loading, error };
+  const getUserRole = (address: string | undefined): string => {
+    if (!address) return 'anonymous';
+    
+    const ADMIN_ADDRESSES = ['0xYourAdminAddress1', '0xYourAdminAddress2'];
+    const MODERATOR_ADDRESSES = ['0xModeratorAddress1', '0xModeratorAddress2'];
+    
+    if (ADMIN_ADDRESSES.includes(address)) return 'admin';
+    if (MODERATOR_ADDRESSES.includes(address)) return 'moderator';
+    
+    return 'user';
+  };
+
+  return { golemClient, loading, error, userRole: getUserRole(address) };
 }
