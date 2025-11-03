@@ -7,20 +7,21 @@
 3. [Query Functions](#query-functions)
 4. [Filtering Functions](#filtering-functions)
 5. [Sorting Functions](#sorting-functions)
-6. [Update Functions](#update-functions)
-7. [Helper Functions](#helper-functions)
+6. [Helper Functions](#helper-functions)
 
 ---
 
 ## Overview
 
-This document provides comprehensive documentation for all functions in the CivicCommit system. The functions are built on top of the Golem Base SDK and provide a high-level API for managing political statements and verification queries on the blockchain.
+This document provides comprehensive documentation for all functions in the CivicCommit system. The functions are built on top of the Golem Base SDK and provide a high-level API for managing political statements, statement verifications, user verification queries, and user verifications on the blockchain.
 
 ### Key Concepts
 
 - **Entity**: Immutable blockchain data unit with metadata annotations
 - **Statement Entity**: Political commitment submitted by users
-- **Verification Query Entity**: Role verification request
+- **Statement Verification Entity**: Verification record for a specific statement (created by verifiers)
+- **Verification Query Entity**: Role verification request (submitted by users)
+- **User Verification Entity**: User role verification record (created by verifiers)
 - **Annotations**: Key-value metadata attached to entities (string or numeric)
 - **BTL**: Block Time to Live - determines entity lifespan on blockchain
 
@@ -71,14 +72,13 @@ Array of receipts containing:
    - 30 blocks per minute (1 block = 2 seconds)
 3. **Sanitization**: Cleans input text with DOMPurify to prevent XSS
 4. **Annotation Creation**: Creates string and numeric annotations:
-   - **String**: project, type, role, submitter_addr, author, verification_status, verified_by, verification_reason, ipfs_hash
-   - **Numeric**: timestamp, expiry, verified_on
+   - **String**: project, type, role, submitter_addr, author, verification_status, ipfs_hash
+   - **Numeric**: timestamp, expiry
 5. **Blockchain Submission**: Calls `client.createEntities()` with encoded data
 
 **Initial State**:
 - `verification_status`: `"pending"`
-- `verified_by`: `"X"` (placeholder)
-- `verification_reason`: `"X"` (placeholder)
+- No verification information yet (separate entity will be created by verifier)
 
 **Example Usage**:
 ```typescript
@@ -113,6 +113,91 @@ console.log("Transaction Hash:", receipts[0].transactionHash);
 - Entity owner is automatically set to connected wallet address
 - All entities start in "pending" verification status
 - BTL ensures automatic expiry after specified days
+- Verification is handled separately via `createStatementVerification()`
+
+---
+
+### `createStatementVerification()`
+
+**Purpose**: Creates a verification entity for a specific statement (called by verifier).
+
+**Signature**:
+```typescript
+async function createStatementVerification(
+  client: GolemBaseClient,
+  statementEntityKey: string,
+  status: 'verified' | 'rejected',
+  reason: string
+): Promise<CreateEntityReceipt[]>
+```
+
+**Parameters**:
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `client` | `GolemBaseClient` | ✓ | Initialized Golem Base SDK client |
+| `statementEntityKey` | `string` | ✓ | Entity key of the statement being verified |
+| `status` | `'verified' \| 'rejected'` | ✓ | Verification decision |
+| `reason` | `string` | ✓ | Explanation for the verification decision |
+
+**Returns**: 
+```typescript
+Promise<CreateEntityReceipt[]>
+```
+
+**Process Flow**:
+1. Sanitizes the reason text
+2. Calculates BTL (default 90 days for verification records)
+3. Creates a new entity with type `"statement_verification"`
+4. Links to original statement via `statement_entity_key` annotation
+5. Records verifier address, status, and reason
+6. Submits to blockchain as separate entity
+
+**Created Annotations**:
+```typescript
+{
+  stringAnnotations: {
+    project: "CivicCommit",
+    type: "statement_verification",
+    statement_entity_key: "0x1234...",  // Links to statement
+    status: "verified" | "rejected",
+    verifier_addr: "0xVerifier...",
+    verification_reason: "Reason text"
+  },
+  numericAnnotations: {
+    timestamp: Date.now(),
+    verified_on: Date.now()
+  }
+}
+```
+
+**Example Usage**:
+```typescript
+// Verify a statement
+await createStatementVerification(
+  client,
+  "0x1234567890abcdef...",  // Statement entity key
+  "verified",
+  "Government credentials confirmed and validated"
+);
+
+// Reject a statement
+await createStatementVerification(
+  client,
+  "0xabcdef1234567890...",
+  "rejected",
+  "Insufficient proof of identity"
+);
+```
+
+**Throws**:
+- `Error`: If blockchain transaction fails
+
+**Notes**:
+- Creates a **separate entity**, does not update the original statement
+- Multiple verifications can exist for one statement
+- 90-day BTL for verification records (configurable)
+- Verifier address automatically set from connected wallet
 
 ---
 
@@ -181,8 +266,103 @@ console.log("Verification query submitted:", receipt[0].entityKey);
 
 **Notes**:
 - Used for requesting role verification, not statement verification
-- Admin/verifier must later update status to "verified" or "rejected"
+- Verifier must later create a `user_verification` entity
 - Proof documents should be uploaded to IPFS first
+
+---
+
+### `createUserVerification()`
+
+**Purpose**: Creates a user verification entity (called by verifier after reviewing query).
+
+**Signature**:
+```typescript
+async function createUserVerification(
+  client: GolemBaseClient,
+  userWalletAddress: string,
+  role: string,
+  status: 'verified' | 'rejected',
+  reason: string,
+  durationDays: number = 365
+): Promise<CreateEntityReceipt[]>
+```
+
+**Parameters**:
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `client` | `GolemBaseClient` | ✓ | - | Initialized Golem Base SDK client |
+| `userWalletAddress` | `string` | ✓ | - | User's wallet address being verified |
+| `role` | `string` | ✓ | - | Role being verified |
+| `status` | `'verified' \| 'rejected'` | ✓ | - | Verification decision |
+| `reason` | `string` | ✓ | - | Explanation for decision |
+| `durationDays` | `number` | ✗ | `365` | Verification validity duration |
+
+**Returns**: 
+```typescript
+Promise<CreateEntityReceipt[]>
+```
+
+**Process Flow**:
+1. Sanitizes the reason text
+2. Calculates BTL based on duration
+3. Creates entity with type `"user_verification"`
+4. Links to user via `user_wallet_address`
+5. Records verifier, status, reason, and expiry
+6. Submits to blockchain
+
+**Created Annotations**:
+```typescript
+{
+  stringAnnotations: {
+    project: "CivicCommit",
+    type: "user_verification",
+    user_wallet_address: "0xUser...",
+    role: "politician",
+    status: "verified" | "rejected",
+    verifier_addr: "0xVerifier...",
+    verification_reason: "Reason text"
+  },
+  numericAnnotations: {
+    timestamp: Date.now(),
+    verified_on: Date.now(),
+    expiry: Date.now() + durationDays * 86400000,
+    duration_days: durationDays
+  }
+}
+```
+
+**Example Usage**:
+```typescript
+// Verify user role
+await createUserVerification(
+  client,
+  "0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb",
+  "politician",
+  "verified",
+  "Documents verified. Government ID matches provided information.",
+  365  // Valid for 1 year
+);
+
+// Reject user verification
+await createUserVerification(
+  client,
+  "0x893a24Bb1234567890123456789012345678901234",
+  "journalist",
+  "rejected",
+  "Insufficient proof of press credentials",
+  90
+);
+```
+
+**Throws**:
+- `Error`: If blockchain transaction fails
+
+**Notes**:
+- Creates a **separate entity**, not an update
+- Multiple verifications can exist per user (history)
+- Default 365-day duration for verified users
+- Verifier address automatically set from connected wallet
 
 ---
 
@@ -207,7 +387,13 @@ async function getProjectEntities(
 |-----------|------|----------|---------|-------------|
 | `client` | `GolemBaseClient` | ✓ | - | Golem Base client instance |
 | `projectName` | `string` | ✗ | `"CivicCommit"` | Project identifier to filter by |
-| `entityType` | `string` | ✗ | `"statement"` | Entity type ("statement" or "verification_query") |
+| `entityType` | `string` | ✗ | `"statement"` | Entity type to filter |
+
+**Valid Entity Types**:
+- `"statement"` - Political statements
+- `"statement_verification"` - Statement verification records
+- `"verification_query"` - User verification requests
+- `"user_verification"` - User verification records
 
 **Returns**:
 ```typescript
@@ -244,37 +430,14 @@ interface GolemEntity {
 const statements = await getProjectEntities(client);
 console.log(`Found ${statements.length} statements`);
 
+// Get statement verifications
+const verifications = await getProjectEntities(client, "CivicCommit", "statement_verification");
+
 // Get verification queries
 const queries = await getProjectEntities(client, "CivicCommit", "verification_query");
 
-// Get statements from another project
-const otherStatements = await getProjectEntities(client, "OtherProject", "statement");
-```
-
-**Example Entity Structure**:
-```typescript
-{
-  entityKey: "0x1234567890abcdef...",
-  content: "I commit to reducing carbon emissions by 50% by 2030",
-  metadata: {
-    expiresAtBlock: "98765432",
-    owner: "0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb",
-    stringAnnotations: {
-      project: "CivicCommit",
-      type: "statement",
-      role: "politician",
-      author: "Jane Doe",
-      verification_status: "verified",
-      verified_by: "0xABC123...",
-      verification_reason: "Valid credentials"
-    },
-    numericAnnotations: {
-      timestamp: 1729000000000,
-      expiry: 1731592000000,
-      verified_on: 1729086400000
-    }
-  }
-}
+// Get user verifications
+const userVerifications = await getProjectEntities(client, "CivicCommit", "user_verification");
 ```
 
 **Throws**:
@@ -325,6 +488,14 @@ const projects = [...new Set(
   allEntities.map(e => e.metadata.stringAnnotations?.project)
 )];
 console.log("Projects found:", projects);
+
+// Count by type
+const types = allEntities.reduce((acc, e) => {
+  const type = e.metadata.stringAnnotations?.type || 'unknown';
+  acc[type] = (acc[type] || 0) + 1;
+  return acc;
+}, {});
+console.log("Entity types:", types);
 ```
 
 **Use Cases**:
@@ -333,7 +504,7 @@ console.log("Projects found:", projects);
 - Data migration verification
 - Testing and development
 
-** Warnings**:
+**Warnings**:
 - May return very large result sets
 - Use with caution in production
 - Consider pagination for large networks
@@ -341,17 +512,15 @@ console.log("Projects found:", projects);
 
 ---
 
-### `queryVerificationEntities()`
+### `getStatementVerifications()`
 
-**Purpose**: Advanced query function for verification queries with multiple optional filters.
+**Purpose**: Query all verification entities for a specific statement.
 
 **Signature**:
 ```typescript
-async function queryVerificationEntities(
+async function getStatementVerifications(
   client: GolemBaseClient,
-  status?: string,
-  role?: string,
-  verifier?: string
+  statementEntityKey: string
 ): Promise<GolemEntity[]>
 ```
 
@@ -360,83 +529,350 @@ async function queryVerificationEntities(
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `client` | `GolemBaseClient` | ✓ | Golem Base client instance |
-| `status` | `string` | ✗ | Filter by status ("pending", "verified", "rejected") |
-| `role` | `string` | ✗ | Filter by requested role |
-| `verifier` | `string` | ✗ | Filter by verifier address |
+| `statementEntityKey` | `string` | ✓ | Entity key of the statement |
 
 **Returns**:
 ```typescript
 Promise<GolemEntity[]>
 ```
+Array of verification entities linked to the statement
 
-**Query Construction Logic**:
+**Query Logic**:
 ```typescript
-// Base query
-let query = 'type="verification_query"';
-
-// Add optional filters
-if (status) query += ` AND status="${status}"`;
-if (role) query += ` AND role="${role}"`;
-if (verifier) query += ` AND verified_by="${verifier}"`;
+const query = `project="CivicCommit" && type="statement_verification" && statement_entity_key="${statementEntityKey}"`;
 ```
 
 **Example Usage**:
 ```typescript
-// Get all pending verification queries
-const pending = await queryVerificationEntities(client, "pending");
+const statementKey = "0x1234567890abcdef...";
+const verifications = await getStatementVerifications(client, statementKey);
 
-// Get all verified politician requests
-const verifiedPols = await queryVerificationEntities(
-  client, 
-  "verified", 
-  "politician"
-);
+console.log(`Found ${verifications.length} verifications`);
 
-// Get all verifications by specific admin
-const adminWork = await queryVerificationEntities(
-  client,
-  undefined,
-  undefined,
-  "0xAdminAddress123..."
-);
-
-// Get pending politician verifications
-const pendingPols = await queryVerificationEntities(
-  client,
-  "pending",
-  "politician"
-);
+verifications.forEach(v => {
+  const { status, verifier_addr, verification_reason } = v.metadata.stringAnnotations;
+  const { verified_on } = v.metadata.numericAnnotations;
+  
+  console.log(`Status: ${status}`);
+  console.log(`Verifier: ${verifier_addr}`);
+  console.log(`Reason: ${verification_reason}`);
+  console.log(`Date: ${new Date(verified_on).toLocaleString()}`);
+});
 ```
 
-**Common Patterns**:
+**Use Cases**:
+- Display verification history for a statement
+- Audit trail viewing
+- Multi-verifier consensus checking
+- Verification timestamp tracking
+
+**Throws**:
+- `Error`: If blockchain query fails
+
+**Notes**:
+- Returns all verifications (can be multiple per statement)
+- Includes both verified and rejected verifications
+- Results are not sorted - use `sortEntities()` if needed
+
+---
+
+### `getStatementVerificationStatus()`
+
+**Purpose**: Get the latest verification status for a statement.
+
+**Signature**:
 ```typescript
-// Admin dashboard - pending reviews
-const pendingReviews = await queryVerificationEntities(client, "pending");
+async function getStatementVerificationStatus(
+  client: GolemBaseClient,
+  statementEntityKey: string
+): Promise<'verified' | 'rejected' | 'pending'>
+```
 
-// User profile - their verification history
-const userQueries = await queryVerificationEntities(
-  client,
-  undefined,
-  undefined,
-  userAddress
-);
+**Parameters**:
 
-// Role statistics
-const activistVerifications = await queryVerificationEntities(
-  client,
-  "verified",
-  "activist"
-);
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `client` | `GolemBaseClient` | ✓ | Golem Base client instance |
+| `statementEntityKey` | `string` | ✓ | Entity key of the statement |
+
+**Returns**: 
+Current verification status (most recent verification)
+
+**Process Flow**:
+1. Calls `getStatementVerifications()` to get all verifications
+2. Returns `'pending'` if no verifications found
+3. Finds most recent verification by timestamp
+4. Returns status from most recent verification
+
+**Example Usage**:
+```typescript
+const statementKey = "0x1234567890abcdef...";
+const status = await getStatementVerificationStatus(client, statementKey);
+
+if (status === 'verified') {
+  console.log('Statement is verified');
+} else if (status === 'rejected') {
+  console.log('Statement was rejected');
+} else {
+  console.log('Statement is pending verification');
+}
+```
+
+**Use Cases**:
+- Display statement verification badge
+- Filter statements by status
+- Conditional UI rendering
+- Access control based on verification
+
+**Notes**:
+- Returns latest verification if multiple exist
+- Defaults to 'pending' if no verifications found
+- Does not throw errors (returns 'pending' on failure)
+
+---
+
+### `getUserVerificationStatus()`
+
+**Purpose**: Get all verification records for a specific user.
+
+**Signature**:
+```typescript
+async function getUserVerificationStatus(
+  client: GolemBaseClient,
+  userWalletAddress: string
+): Promise<GolemEntity[]>
+```
+
+**Parameters**:
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `client` | `GolemBaseClient` | ✓ | Golem Base client instance |
+| `userWalletAddress` | `string` | ✓ | User's wallet address |
+
+**Returns**:
+```typescript
+Promise<GolemEntity[]>
+```
+Array of all user verification entities for this address
+
+**Query Logic**:
+```typescript
+const query = `project="CivicCommit" && type="user_verification" && user_wallet_address="${userWalletAddress}"`;
+```
+
+**Example Usage**:
+```typescript
+const userAddress = "0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb";
+const verifications = await getUserVerificationStatus(client, userAddress);
+
+console.log(`User has ${verifications.length} verification records`);
+
+verifications.forEach(v => {
+  const { role, status, verification_reason } = v.metadata.stringAnnotations;
+  const { expiry } = v.metadata.numericAnnotations;
+  
+  console.log(`Role: ${role}`);
+  console.log(`Status: ${status}`);
+  console.log(`Expires: ${new Date(expiry).toLocaleDateString()}`);
+});
 ```
 
 **Throws**:
 - `Error`: If blockchain query fails
 
 **Notes**:
-- All parameters are optional - can combine any filters
-- Undefined parameters are ignored in query
-- Returns empty array if no matches found
-- Results not sorted - use `sortEntities()` if needed
+- Returns all verification records (historical)
+- Includes both verified and rejected records
+- May include expired verifications
+
+---
+
+### `getUserLatestVerificationStatus()`
+
+**Purpose**: Get the latest verification status for a user.
+
+**Signature**:
+```typescript
+async function getUserLatestVerificationStatus(
+  client: GolemBaseClient,
+  userWalletAddress: string
+): Promise<'verified' | 'rejected' | 'pending'>
+```
+
+**Parameters**:
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `client` | `GolemBaseClient` | ✓ | Golem Base client instance |
+| `userWalletAddress` | `string` | ✓ | User's wallet address |
+
+**Returns**: 
+Latest verification status
+
+**Process Flow**:
+1. Calls `getUserVerificationStatus()` to get all verifications
+2. Returns `'pending'` if no verifications found
+3. Finds most recent verification by timestamp
+4. Returns status from most recent verification
+
+**Example Usage**:
+```typescript
+const userAddress = "0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb";
+const status = await getUserLatestVerificationStatus(client, userAddress);
+
+if (status === 'verified') {
+  console.log('User is verified');
+} else if (status === 'rejected') {
+  console.log('User verification was rejected');
+} else {
+  console.log('User has no verification');
+}
+```
+
+**Notes**:
+- Returns latest status if multiple verifications exist
+- Defaults to 'pending' if no records found
+- Does not throw errors (returns 'pending' on failure)
+- Does not check expiry dates
+
+---
+
+### `getUserVerifiedRole()`
+
+**Purpose**: Get the user's currently verified role (if any active verification exists).
+
+**Signature**:
+```typescript
+async function getUserVerifiedRole(
+  client: GolemBaseClient,
+  userWalletAddress: string
+): Promise<string | null>
+```
+
+**Parameters**:
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `client` | `GolemBaseClient` | ✓ | Golem Base client instance |
+| `userWalletAddress` | `string` | ✓ | User's wallet address |
+
+**Returns**: 
+- Role string if user has active verified role
+- `null` if no active verification
+
+**Process Flow**:
+1. Gets all user verifications via `getUserVerificationStatus()`
+2. Filters for **active** verifications:
+   - Status must be `'verified'`
+   - Expiry must be in the future (or no expiry set)
+3. Returns `null` if no active verifications
+4. Finds most recent active verification
+5. Returns role from that verification
+
+**Example Usage**:
+```typescript
+const userAddress = "0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb";
+const role = await getUserVerifiedRole(client, userAddress);
+
+if (role) {
+  console.log(`User is verified as: ${role}`);
+  // Allow submission with verified role
+} else {
+  console.log('User has no active verification');
+  // Restrict to citizen role only
+}
+```
+
+**Common Pattern**:
+```typescript
+// Check if user can submit as politician
+const verifiedRole = await getUserVerifiedRole(client, userAddress);
+
+if (verifiedRole === 'politician') {
+  await submitStatement(client, statementText, 'politician', 90, author);
+} else {
+  console.error('User not verified as politician');
+}
+```
+
+**Notes**:
+- Checks expiry dates - expired verifications are ignored
+- Returns most recent active verification
+- Returns `null` on errors (does not throw)
+- Useful for access control and role-based permissions
+
+---
+
+### `getVerificationQueries()`
+
+**Purpose**: Query verification request entities with optional status filtering.
+
+**Signature**:
+```typescript
+async function getVerificationQueries(
+  client: GolemBaseClient,
+  status?: string
+): Promise<GolemEntity[]>
+```
+
+**Parameters**:
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `client` | `GolemBaseClient` | ✓ | Golem Base client instance |
+| `status` | `string` | ✗ | Optional filter by status ("pending", etc.) |
+
+**Returns**:
+```typescript
+Promise<GolemEntity[]>
+```
+
+**Query Construction**:
+```typescript
+// Base query
+let query = 'project="CivicCommit" && type="verification_query"';
+
+// Add status filter if provided
+if (status) {
+  query += ` && status="${status}"`;
+}
+```
+
+**Example Usage**:
+```typescript
+// Get all verification queries
+const allQueries = await getVerificationQueries(client);
+
+// Get pending queries (admin dashboard)
+const pendingQueries = await getVerificationQueries(client, "pending");
+
+console.log(`Found ${pendingQueries.length} pending verification requests`);
+
+pendingQueries.forEach(query => {
+  const { wallet_address, role, ipfs_hash } = query.metadata.stringAnnotations;
+  const { timestamp } = query.metadata.numericAnnotations;
+  
+  console.log(`User: ${wallet_address}`);
+  console.log(`Requested Role: ${role}`);
+  console.log(`Proof: ${ipfs_hash}`);
+  console.log(`Submitted: ${new Date(timestamp).toLocaleDateString()}`);
+});
+```
+
+**Use Cases**:
+- Admin verification queue
+- User's own query status tracking
+- Statistics on verification requests
+- Workload management
+
+**Throws**:
+- `Error`: If blockchain query fails
+
+**Notes**:
+- Returns all queries if no status filter provided
+- Status parameter is optional
+- Results not sorted by default
 
 ---
 
@@ -568,68 +1004,69 @@ function filterEntitiesByDateRange(
 | Parameter | Type | Required | Format | Description |
 |-----------|------|----------|--------|-------------|
 | `entities` | `GolemEntity[]` | ✓ | - | Array of entities to filter |
-| `beginDateStr` | `string` | ✓ | `dd-mm-yyyy` | Start date (inclusive) |
-| `endDateStr` | `string` | ✓ | `dd-mm-yyyy` | End date (inclusive) |
+| `beginDateStr` | `string` | ✓ | `dd-mm-yyyy` | Start date of range (inclusive) |
+| `endDateStr` | `string` | ✓ | `dd-mm-yyyy` | End date of range (inclusive) |
 
-**Returns**: Array of entities with timestamps within the date range
+**Returns**: Array of entities with timestamps within the specified date range
 
-**Date Processing**:
-```typescript
-// Converts dd-mm-yyyy to Unix milliseconds
-beginTimestamp = parseDateString(beginDateStr);
-endTimestamp = parseDateString(endDateStr) + 86399999; // End of day
+**Date Format**:
+- Must use `dd-mm-yyyy` format (e.g., "15-03-2024")
+- Begin date must be before or equal to end date
+- End date automatically includes full day (23:59:59.999)
 
-// Filters timestamps
-entity.timestamp >= beginTimestamp && entity.timestamp <= endTimestamp
-```
+**Process Flow**:
+1. Parses date strings using `parseDateString()`
+2. Converts to Unix timestamps (milliseconds)
+3. Adds 86399999ms (23:59:59.999) to end date for inclusive range
+4. Validates begin date ≤ end date
+5. Filters entities where `timestamp` is within range
 
 **Example Usage**:
 ```typescript
-// Q1 2024 statements
-const q1 = filterEntitiesByDateRange(
+const allStatements = await getProjectEntities(client);
+
+// Get statements from March 2024
+const marchStatements = filterEntitiesByDateRange(
   allStatements,
-  "01-01-2024",
+  "01-03-2024",
   "31-03-2024"
 );
 
-// Single day
-const today = filterEntitiesByDateRange(
+// Get last 30 days
+const today = new Date();
+const thirtyDaysAgo = new Date(today.getTime() - 30 * 86400000);
+
+const formatDate = (date: Date) => {
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const year = date.getFullYear();
+  return `${day}-${month}-${year}`;
+};
+
+const recentStatements = filterEntitiesByDateRange(
   allStatements,
-  "15-10-2024",
-  "15-10-2024"
+  formatDate(thirtyDaysAgo),
+  formatDate(today)
 );
 
-// Year 2024
-const year2024 = filterEntitiesByDateRange(
+// Get statements from a specific week
+const weekStatements = filterEntitiesByDateRange(
   allStatements,
-  "01-01-2024",
-  "31-12-2024"
-);
-
-// Last 30 days
-const now = new Date();
-const thirtyDaysAgo = new Date(now.getTime() - 30 * 86400000);
-const recent = filterEntitiesByDateRange(
-  allStatements,
-  formatDate(thirtyDaysAgo),  // Format as dd-mm-yyyy
-  formatDate(now)
+  "01-11-2024",
+  "07-11-2024"
 );
 ```
-
-**Validation**:
-- Begin date must be before or equal to end date
-- Date strings must be valid dd-mm-yyyy format
-- Throws error for invalid dates or reversed ranges
 
 **Throws**:
 - `Error`: If date format is invalid
 - `Error`: If begin date is after end date
+- `Error`: If date parsing fails
 
 **Notes**:
-- Inclusive of both start and end dates
-- End date includes all times up to 23:59:59.999
-- Uses `timestamp` numeric annotation for comparison
-- Date parsing handles leap years and month boundaries
+- Date format is strictly `dd-mm-yyyy`
+- End date is inclusive (includes full day)
+- Uses `parseDateString()` utility for validation
+- Timezone considerations based on system local time
 
 ---
 
@@ -652,61 +1089,42 @@ function filterStatementsByVerificationStatus(
 | `entities` | `GolemEntity[]` | ✓ | Array of entities to filter |
 | `status` | `'pending' \| 'verified' \| 'rejected'` | ✓ | Verification status to match |
 
-**Returns**: Array of statements matching the verification status
-
-**Valid Status Values**:
-- `"pending"`: Awaiting verification
-- `"verified"`: Approved by verifier
-- `"rejected"`: Rejected by verifier
+**Returns**: Array of entities with matching verification status
 
 **Example Usage**:
 ```typescript
 const allStatements = await getProjectEntities(client);
 
-const pending = filterStatementsByVerificationStatus(allStatements, "pending");
-const verified = filterStatementsByVerificationStatus(allStatements, "verified");
-const rejected = filterStatementsByVerificationStatus(allStatements, "rejected");
+// Get statements by status
+const pending = filterStatementsByVerificationStatus(allStatements, 'pending');
+const verified = filterStatementsByVerificationStatus(allStatements, 'verified');
+const rejected = filterStatementsByVerificationStatus(allStatements, 'rejected');
 
 console.log(`Pending: ${pending.length}`);
 console.log(`Verified: ${verified.length}`);
 console.log(`Rejected: ${rejected.length}`);
+
+// Build verification dashboard
+const stats = {
+  pending: pending.length,
+  verified: verified.length,
+  rejected: rejected.length,
+  total: allStatements.length,
+  verificationRate: (verified.length / allStatements.length * 100).toFixed(1) + '%'
+};
 ```
 
-**Common Patterns**:
-```typescript
-// Verifier dashboard - statements to review
-const needsReview = filterStatementsByVerificationStatus(
-  allStatements,
-  "pending"
-);
-
-// Public feed - only show verified
-const publicFeed = filterStatementsByVerificationStatus(
-  allStatements,
-  "verified"
-);
-
-// User's rejected submissions
-const myRejected = filterStatementsByVerificationStatus(
-  filterEntitiesBySubmitter(allStatements, userAddress),
-  "rejected"
-);
-```
-
-**Notes**:
-- Works only on statement entities (not verification queries)
-- Case-sensitive status matching
-- Returns empty array if no matches
+**Use Cases**:
+- Admin dashboards
+- Verification queues
+- Public statement feeds (verified only)
+- Quality metrics
 
 ---
 
-### Helper Filter Functions
+### `filterPendingStatements()`
 
-These are convenience wrappers around `filterStatementsByVerificationStatus()`:
-
-#### `filterPendingStatements()`
-
-**Purpose**: Returns all pending statements (shorthand).
+**Purpose**: Convenience function to filter statements awaiting verification.
 
 **Signature**:
 ```typescript
@@ -715,21 +1133,42 @@ function filterPendingStatements(
 ): GolemEntity[]
 ```
 
-**Example**:
+**Parameters**:
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `entities` | `GolemEntity[]` | ✓ | Array of entities to filter |
+
+**Returns**: Array of statements with `verification_status === 'pending'`
+
+**Example Usage**:
 ```typescript
-const pending = filterPendingStatements(allStatements);
+const allStatements = await getProjectEntities(client);
+const pendingQueue = filterPendingStatements(allStatements);
+
+// Show verification queue
+pendingQueue.forEach(statement => {
+  console.log(`Statement: ${statement.content.substring(0, 50)}...`);
+  console.log(`Submitted by: ${statement.metadata.stringAnnotations?.author}`);
+  console.log(`Date: ${new Date(statement.metadata.numericAnnotations?.timestamp).toLocaleString()}`);
+  console.log('---');
+});
 ```
 
-**Equivalent to**:
-```typescript
-filterStatementsByVerificationStatus(entities, "pending")
-```
+**Use Cases**:
+- Verifier work queues
+- Pending statement counters
+- Auto-refresh dashboards
+
+**Notes**:
+- Wrapper around `filterStatementsByVerificationStatus(entities, 'pending')`
+- Cleaner API for common use case
 
 ---
 
-#### `filterVerifiedStatements()`
+### `filterVerifiedStatements()`
 
-**Purpose**: Returns all verified statements (shorthand).
+**Purpose**: Convenience function to filter verified statements.
 
 **Signature**:
 ```typescript
@@ -738,21 +1177,42 @@ function filterVerifiedStatements(
 ): GolemEntity[]
 ```
 
-**Example**:
+**Parameters**:
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `entities` | `GolemEntity[]` | ✓ | Array of entities to filter |
+
+**Returns**: Array of statements with `verification_status === 'verified'`
+
+**Example Usage**:
 ```typescript
-const verified = filterVerifiedStatements(allStatements);
+const allStatements = await getProjectEntities(client);
+const verifiedStatements = filterVerifiedStatements(allStatements);
+
+// Display public feed (verified only)
+verifiedStatements.forEach(statement => {
+  console.log(`✓ ${statement.content}`);
+  console.log(`By: ${statement.metadata.stringAnnotations?.author}`);
+  console.log(`Role: ${statement.metadata.stringAnnotations?.role}`);
+});
 ```
 
-**Equivalent to**:
-```typescript
-filterStatementsByVerificationStatus(entities, "verified")
-```
+**Use Cases**:
+- Public statement feeds
+- Trusted content display
+- Analytics on verified content
+- Quality-controlled exports
+
+**Notes**:
+- Wrapper around `filterStatementsByVerificationStatus(entities, 'verified')`
+- Recommended for public-facing displays
 
 ---
 
-#### `filterRejectedStatements()`
+### `filterRejectedStatements()`
 
-**Purpose**: Returns all rejected statements (shorthand).
+**Purpose**: Convenience function to filter rejected statements.
 
 **Signature**:
 ```typescript
@@ -761,15 +1221,42 @@ function filterRejectedStatements(
 ): GolemEntity[]
 ```
 
-**Example**:
+**Parameters**:
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `entities` | `GolemEntity[]` | ✓ | Array of entities to filter |
+
+**Returns**: Array of statements with `verification_status === 'rejected'`
+
+**Example Usage**:
 ```typescript
-const rejected = filterRejectedStatements(allStatements);
+const allStatements = await getProjectEntities(client);
+const rejectedStatements = filterRejectedStatements(allStatements);
+
+// Analyze rejection patterns
+rejectedStatements.forEach(statement => {
+  console.log(`✗ ${statement.content.substring(0, 50)}...`);
+  console.log(`Reason: ${statement.metadata.stringAnnotations?.verification_reason}`);
+});
+
+// Count rejection reasons
+const rejectionReasons = rejectedStatements.reduce((acc, stmt) => {
+  const reason = stmt.metadata.stringAnnotations?.verification_reason || 'Unknown';
+  acc[reason] = (acc[reason] || 0) + 1;
+  return acc;
+}, {});
 ```
 
-**Equivalent to**:
-```typescript
-filterStatementsByVerificationStatus(entities, "rejected")
-```
+**Use Cases**:
+- User feedback on rejections
+- Moderation analytics
+- Quality improvement insights
+- Appeal management
+
+**Notes**:
+- Wrapper around `filterStatementsByVerificationStatus(entities, 'rejected')`
+- Useful for moderation review and appeals
 
 ---
 
@@ -792,50 +1279,46 @@ function filterStatementsByVerifier(
 | `entities` | `GolemEntity[]` | ✓ | Array of entities to filter |
 | `verifierAddress` | `string` | ✓ | Verifier's wallet address (case-insensitive) |
 
-**Returns**: Array of statements where `verified_by` matches provided address
+**Returns**: Array of statements verified by the specified address
 
 **Matching Logic**:
 ```typescript
-// Case-insensitive comparison, excludes unverified
-entity.metadata.stringAnnotations.verified_by.toLowerCase() 
+// Case-insensitive comparison
+entity.metadata.stringAnnotations.verified_by?.toLowerCase() 
   === verifierAddress.toLowerCase()
 ```
 
 **Example Usage**:
 ```typescript
-// Verifier's work history
-const verifierAddress = "0xABC123def456789ABC123def456789ABC123def4";
-const myVerifications = filterStatementsByVerifier(
-  allStatements,
-  verifierAddress
-);
+const allStatements = await getProjectEntities(client);
+const verifierAddress = "0x1234567890abcdef...";
 
-// Combine with status filter
-const myApprovals = filterStatementsByVerifier(
-  filterVerifiedStatements(allStatements),
-  verifierAddress
-);
+const verifiedByMe = filterStatementsByVerifier(allStatements, verifierAddress);
 
-const myRejections = filterStatementsByVerifier(
-  filterRejectedStatements(allStatements),
-  verifierAddress
-);
+console.log(`Verified ${verifiedByMe.length} statements`);
 
-console.log(`Total verifications: ${myVerifications.length}`);
-console.log(`Approved: ${myApprovals.length}`);
-console.log(`Rejected: ${myRejections.length}`);
+// Verifier performance metrics
+const verificationStats = {
+  total: verifiedByMe.length,
+  verified: verifiedByMe.filter(s => 
+    s.metadata.stringAnnotations?.verification_status === 'verified'
+  ).length,
+  rejected: verifiedByMe.filter(s => 
+    s.metadata.stringAnnotations?.verification_status === 'rejected'
+  ).length
+};
 ```
 
 **Use Cases**:
-- Verifier performance metrics
+- Verifier performance tracking
 - Audit trails
-- Workload distribution
-- Quality assurance
+- Workload distribution analysis
+- Verifier accountability
 
 **Notes**:
 - Case-insensitive address matching
-- Excludes statements with `verified_by: "X"` (unverified)
-- Works on both verified and rejected statements
+- Returns empty array if verifier has no verifications
+- Annotation key is `verified_by`, not `verifier_addr`
 
 ---
 
@@ -858,557 +1341,122 @@ function sortEntities(
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
 | `entities` | `GolemEntity[]` | ✓ | - | Array of entities to sort |
-| `sortOrder` | Sort option | ✗ | `'newest'` | Sort order specification |
+| `sortOrder` | `'newest' \| 'oldest' \| 'expiry-asc' \| 'expiry-desc'` | ✗ | `'newest'` | Sort order |
 
-**Sort Options**:
+**Sort Order Options**:
 
-| Option | Description | Use Case |
-|--------|-------------|----------|
-| `'newest'` | Most recent first (timestamp DESC) | Default feed view |
-| `'oldest'` | Oldest first (timestamp ASC) | Historical analysis, FIFO processing |
-| `'expiry-asc'` | Expiring soonest first (expiry ASC) | Urgency-based views, archive warnings |
-| `'expiry-desc'` | Expiring latest first (expiry DESC) | Longest-lasting content first |
+| Order | Description | Sort Key | Direction |
+|-------|-------------|----------|-----------|
+| `'newest'` | Most recent first | `timestamp` | Descending |
+| `'oldest'` | Oldest first | `timestamp` | Ascending |
+| `'expiry-asc'` | Expiring soonest first | `expiry` | Ascending |
+| `'expiry-desc'` | Expiring latest first | `expiry` | Descending |
+
+**Returns**: Sorted array of entities (does not modify original)
 
 **Example Usage**:
 ```typescript
-const statements = await getProjectEntities(client);
+const allStatements = await getProjectEntities(client);
 
-// Default - newest first
-const recent = sortEntities(statements);
-// or explicitly:
-const recent = sortEntities(statements, 'newest');
+// Most recent statements first (default)
+const newest = sortEntities(allStatements);
+const newestExplicit = sortEntities(allStatements, 'newest');
 
-// Oldest first (chronological order)
-const chronological = sortEntities(statements, 'oldest');
+// Oldest statements first
+const oldest = sortEntities(allStatements, 'oldest');
 
-// Expiring soon (for archive alerts)
-const expiringSoon = sortEntities(statements, 'expiry-asc');
+// Statements expiring soon
+const expiringSoon = sortEntities(allStatements, 'expiry-asc');
+console.log('Next to expire:', expiringSoon[0]);
 
-// Longest lasting first
-const durable = sortEntities(statements, 'expiry-desc');
-```
+// Statements with longest validity
+const longestValidity = sortEntities(allStatements, 'expiry-desc');
 
-**Common Patterns**:
-```typescript
-// Latest verified statements
-const latestVerified = sortEntities(
-  filterVerifiedStatements(statements),
+// Combine filtering and sorting
+const recentPoliticians = sortEntities(
+  filterEntitiesByRole(allStatements, 'politician'),
   'newest'
 );
-
-// Oldest pending statements (FIFO review queue)
-const reviewQueue = sortEntities(
-  filterPendingStatements(statements),
-  'oldest'
-);
-
-// Statements expiring this week
-const thisWeek = filterEntitiesByDateRange(
-  statements,
-  "20-10-2024",
-  "27-10-2024"
-);
-const urgentExpiry = sortEntities(thisWeek, 'expiry-asc');
-```
-
-**Sorting Logic**:
-```typescript
-// For timestamp sorts
-timestampB - timestampA  // newest first
-timestampA - timestampB  // oldest first
-
-// For expiry sorts
-expiryA - expiryB  // soonest first (ascending)
-expiryB - expiryA  // latest first (descending)
-```
-
-**Notes**:
-- Stable sort (maintains relative order of equal elements)
-- Handles missing timestamps (treats as 0)
-- Does not modify original array
-- Default is 'newest' if no order specified
-
----
-
-## Update Functions
-
-### `updateStatementVerification()`
-
-**Purpose**: Updates a statement's verification status with verifier information.
-
-**Signature**:
-```typescript
-async function updateStatementVerification(
-  client: GolemBaseClient,
-  entityKey: `0x${string}`,
-  newStatus: 'verified' | 'rejected',
-  verifierAddress: string,
-  reason?: string
-): Promise<UpdateEntityReceipt[]>
-```
-
-**Parameters**:
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `client` | `GolemBaseClient` | ✓ | Golem Base client instance |
-| `entityKey` | `0x${string}` | ✓ | 32-byte hex entity identifier |
-| `newStatus` | `'verified' \| 'rejected'` | ✓ | Verification decision |
-| `verifierAddress` | `string` | ✓ | Verifier's wallet address |
-| `reason` | `string` | ✗ | Optional explanation for decision |
-
-**Returns**:
-```typescript
-Promise<UpdateEntityReceipt[]>
-```
-Array of receipts containing:
-- `entityKey`: The updated entity key
-- `blockNumber`: Block where update occurred
-- `transactionHash`: Update transaction hash
-
-**Process Flow**:
-1. **Fetch Current Data**: Retrieves entity content via `getStorageValue()`
-2. **Fetch Current Metadata**: Gets all existing annotations via `getEntityMetaData()`
-3. **Preserve Existing**: Converts current annotations to key-value objects
-4. **Merge Updates**: Combines existing annotations with new verification data
-5. **Update Fields**:
-   - `verification_status`: Set to new status
-   - `verified_by`: Set to verifier address
-   - `verified_on`: Set to current timestamp
-   - `verification_reason`: Set if reason provided
-6. **Submit Update**: Calls `client.updateEntities()` with complete annotation set
-
-**Updated Annotations**:
-```typescript
-{
-  // All existing annotations preserved
-  ...existingAnnotations,
-  
-  // New/updated verification fields
-  verification_status: "verified" | "rejected",
-  verified_by: "0xVerifierAddress",
-  verified_on: 1729086400000,  // Unix milliseconds
-  verification_reason: "Reason text" // If provided
-}
-```
-
-**Example Usage**:
-```typescript
-// Verify a statement
-await updateStatementVerification(
-  client,
-  "0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
-  "verified",
-  "0xVerifierAddress123",
-  "Government credentials confirmed and validated"
-);
-
-// Reject a statement
-await updateStatementVerification(
-  client,
-  "0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890",
-  "rejected",
-  "0xVerifierAddress123",
-  "Insufficient proof of identity"
-);
-
-// Verify without reason
-await updateStatementVerification(
-  client,
-  "0x9876543210fedcba9876543210fedcba9876543210fedcba9876543210fedcba",
-  "verified",
-  "0xVerifierAddress123"
-);
-```
-
-**Common Workflows**:
-```typescript
-// Verifier reviewing pending statements
-const pending = filterPendingStatements(await getProjectEntities(client));
-
-for (const statement of pending) {
-  // Review logic here...
-  if (shouldVerify) {
-    await updateStatementVerification(
-      client,
-      statement.entityKey,
-      "verified",
-      verifierAddress,
-      "Credentials validated"
-    );
-  } else {
-    await updateStatementVerification(
-      client,
-      statement.entityKey,
-      "rejected",
-      verifierAddress,
-      "Could not verify credentials"
-    );
-  }
-}
-```
-
-**Throws**:
-- `Error`: If entity doesn't exist
-- `Error`: If blockchain update fails
-- `Error`: If caller doesn't own the entity (not authorized)
-
-**Important Notes**:
-- **Preserves ALL existing annotations** - critical for data integrity
-- Only entity owner can update (wallet must match entity owner)
-- BTL (expiry) remains unchanged
-- Original content preserved
-- Creates new version, old version remains in blockchain history
-- Transaction requires gas fees
-
----
-
-### `batchUpdateStatementVerification()`
-
-**Purpose**: Updates multiple statements' verification status in parallel for efficient bulk operations.
-
-**Signature**:
-```typescript
-async function batchUpdateStatementVerification(
-  client: GolemBaseClient,
-  updates: Array<{
-    entityKey: `0x${string}`;
-    status: 'verified' | 'rejected';
-    reason?: string;
-  }>,
-  verifierAddress: string
-): Promise<UpdateEntityReceipt[]>
-```
-
-**Parameters**:
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `client` | `GolemBaseClient` | ✓ | Golem Base client instance |
-| `updates` | `Array<UpdateSpec>` | ✓ | Array of update specifications |
-| `verifierAddress` | `string` | ✓ | Verifier's wallet address for all updates |
-
-**Update Specification**:
-```typescript
-{
-  entityKey: `0x${string}`;      // Entity to update
-  status: 'verified' | 'rejected'; // Verification decision
-  reason?: string;                 // Optional reason
-}
-```
-
-**Returns**:
-```typescript
-Promise<UpdateEntityReceipt[]>
-```
-Flattened array of all update receipts
-
-**Example Usage**:
-```typescript
-// Batch verify multiple statements
-const updates = [
-  {
-    entityKey: "0xabc123...",
-    status: "verified",
-    reason: "Valid government ID"
-  },
-  {
-    entityKey: "0xdef456...",
-    status: "verified",
-    reason: "Election certificate confirmed"
-  },
-  {
-    entityKey: "0x789ghi...",
-    status: "rejected",
-    reason: "Insufficient documentation"
-  }
-];
-
-const receipts = await batchUpdateStatementVerification(
-  client,
-  updates,
-  verifierAddress
-);
-
-console.log(`Updated ${receipts.length} statements`);
-```
-
-**Practical Workflow**:
-```typescript
-// Process all pending statements at once
-const pending = filterPendingStatements(await getProjectEntities(client));
-
-// Build update list based on review decisions
-const updates = pending.map(statement => ({
-  entityKey: statement.entityKey,
-  status: reviewDecision(statement), // Your review logic
-  reason: getReviewReason(statement)
-}));
-
-// Execute batch update
-await batchUpdateStatementVerification(
-  client,
-  updates,
-  verifierAddress
-);
-```
-
-**Performance Characteristics**:
-- Uses `Promise.all()` for parallel execution
-- Significantly faster than sequential updates
-- All updates are independent transactions
-- Failure of one update doesn't affect others
-
-**Error Handling**:
-```typescript
-try {
-  const receipts = await batchUpdateStatementVerification(
-    client,
-    updates,
-    verifierAddress
-  );
-  console.log(`Successfully updated ${receipts.length} statements`);
-} catch (error) {
-  console.error("Batch update failed:", error);
-  // Individual failures are logged but don't stop the batch
-}
-```
-
-**Throws**:
-- `Error`: If any individual update fails (contains details of which failed)
-
-**Notes**:
-- More efficient than calling `updateStatementVerification()` in a loop
-- All updates use the same verifier address
-- Each update is a separate blockchain transaction
-- Partial success is possible (some updates succeed, others fail)
-
----
-
-### `updateVerificationEntity()`
-
-**Purpose**: Updates role verification query status (not statement verification).
-
-**Signature**:
-```typescript
-async function updateVerificationEntity(
-  client: GolemBaseClient,
-  entityKey: `0x${string}`,
-  newStatus: 'verified' | 'rejected' | 'pending_review',
-  verifierAddress: string,
-  reason?: string
-): Promise<UpdateEntityReceipt[]>
-```
-
-**Parameters**:
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `client` | `GolemBaseClient` | ✓ | Golem Base client instance |
-| `entityKey` | `0x${string}` | ✓ | Verification query entity key |
-| `newStatus` | Status option | ✓ | New verification query status |
-| `verifierAddress` | `string` | ✓ | Admin/verifier wallet address |
-| `reason` | `string` | ✗ | Optional decision explanation |
-
-**Status Options**:
-- `"verified"`: Role verification approved
-- `"rejected"`: Role verification denied
-- `"pending_review"`: Moved to secondary review
-
-**Returns**:
-```typescript
-Promise<UpdateEntityReceipt[]>
 ```
 
 **Process Flow**:
-1. Fetches current verification query data
-2. Preserves all existing annotations
-3. Updates status-related fields:
-   - `status`: New status
-   - `verified_by`: Verifier address
-   - `verification_timestamp`: Current time (both string and numeric)
-   - `verification_reason`: If provided
-4. Submits update to blockchain
-
-**Updated Annotations**:
-```typescript
-{
-  // Existing annotations preserved
-  ...existingAnnotations,
-  
-  // Updated fields
-  status: "verified" | "rejected" | "pending_review",
-  verified_by: "0xAdminAddress",
-  verification_timestamp: "1729086400000", // String version
-  verification_reason: "Reason text" // If provided
-}
-
-// Numeric annotations
-{
-  ...existingNumericAnnotations,
-  verification_timestamp: 1729086400000  // Numeric version
-}
-```
-
-**Example Usage**:
-```typescript
-// Approve role verification
-await updateVerificationEntity(
-  client,
-  "0xVerificationQueryKey...",
-  "verified",
-  "0xAdminAddress",
-  "Government credentials verified. User granted politician role."
-);
-
-// Reject verification
-await updateVerificationEntity(
-  client,
-  "0xVerificationQueryKey...",
-  "rejected",
-  "0xAdminAddress",
-  "Insufficient proof of role. Please provide additional documentation."
-);
-
-// Move to secondary review
-await updateVerificationEntity(
-  client,
-  "0xVerificationQueryKey...",
-  "pending_review",
-  "0xAdminAddress",
-  "Requires senior admin review"
-);
-```
-
-**Admin Dashboard Workflow**:
-```typescript
-// Get pending verification requests
-const pendingRequests = await queryVerificationEntities(
-  client,
-  "pending"
-);
-
-// Review and process each
-for (const request of pendingRequests) {
-  console.log(`Reviewing: ${request.content}`);
-  console.log(`IPFS Proof: ${request.metadata.stringAnnotations.ipfs_hash}`);
-  
-  // Admin reviews proof...
-  
-  if (proofIsValid) {
-    await updateVerificationEntity(
-      client,
-      request.entityKey,
-      "verified",
-      adminAddress,
-      "Role verified successfully"
-    );
-  } else {
-    await updateVerificationEntity(
-      client,
-      request.entityKey,
-      "rejected",
-      adminAddress,
-      "Proof documents insufficient"
-    );
-  }
-}
-```
-
-**Throws**:
-- `Error`: If entity doesn't exist
-- `Error`: If update transaction fails
-- `Error`: If not authorized to update
-
-**Important Distinctions**:
-- **This updates ROLE verification queries, NOT statement verification**
-- For statement verification, use `updateStatementVerification()`
-- Different annotation structure than statement updates
-- Different status values (`pending_review` option available)
-
-**Notes**:
-- Typically used by admin/moderator roles
-- User can check their verification status via `queryVerificationEntities()`
-- Once verified, user can use verified role in statements
-
----
-
-### `batchUpdateVerificationEntities()`
-
-**Purpose**: Bulk update multiple role verification queries in parallel.
-
-**Signature**:
-```typescript
-async function batchUpdateVerificationEntities(
-  client: GolemBaseClient,
-  updates: Array<{
-    entityKey: `0x${string}`;
-    status: 'verified' | 'rejected' | 'pending_review';
-    reason?: string;
-  }>,
-  verifierAddress: string
-): Promise<UpdateEntityReceipt[]>
-```
-
-**Parameters**:
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `client` | `GolemBaseClient` | ✓ | Golem Base client instance |
-| `updates` | `Array<UpdateSpec>` | ✓ | Array of verification query updates |
-| `verifierAddress` | `string` | ✓ | Admin/verifier address |
-
-**Example Usage**:
-```typescript
-// Batch process verification requests
-const updates = [
-  {
-    entityKey: "0xQuery1...",
-    status: "verified",
-    reason: "Valid credentials"
-  },
-  {
-    entityKey: "0xQuery2...",
-    status: "rejected",
-    reason: "Insufficient proof"
-  },
-  {
-    entityKey: "0xQuery3...",
-    status: "pending_review",
-    reason: "Requires senior review"
-  }
-];
-
-const receipts = await batchUpdateVerificationEntities(
-  client,
-  updates,
-  adminAddress
-);
-
-console.log(`Processed ${receipts.length} verification requests`);
-```
+1. Extracts `timestamp` or `expiry` from `numericAnnotations`
+2. Defaults to `0` if annotation missing
+3. Sorts using standard JavaScript `Array.sort()`
+4. Returns new sorted array (original unchanged)
 
 **Use Cases**:
-- Daily verification queue processing
-- Bulk approval of pre-validated requests
-- Mass rejection of spam requests
-- Workload distribution among admins
-
-**Throws**:
-- `Error`: If batch processing fails
+- Timeline displays
+- Priority queues (by expiry)
+- Chronological archives
+- Recent activity feeds
 
 **Notes**:
-- Parallel execution for performance
-- Each update is independent transaction
-- Shares verifier address across all updates
+- Does not modify the original array
+- Missing timestamps default to 0 (sorted to beginning/end depending on order)
+- Can be chained with filter functions
+- Default sort is 'newest' (most recent first)
 
 ---
 
 ## Helper Functions
 
+### `parseDateString()`
+
+**Purpose**: Utility function to parse dd-mm-yyyy date strings into Unix timestamps.
+
+**Signature**:
+```typescript
+function parseDateString(dateStr: string): number
+```
+
+**Parameters**:
+
+| Parameter | Type | Required | Format | Description |
+|-----------|------|----------|--------|-------------|
+| `dateStr` | `string` | ✓ | `dd-mm-yyyy` | Date string to parse |
+
+**Returns**: Unix timestamp in milliseconds
+
+**Validation**:
+- Format must be exactly `dd-mm-yyyy`
+- Day must be 1-31
+- Month must be 1-12
+- Year must be 4 digits
+- Date must be valid (e.g., no February 30)
+
+**Example Usage**:
+```typescript
+// Parse various dates
+const timestamp1 = parseDateString("15-03-2024");
+const timestamp2 = parseDateString("01-01-2025");
+const timestamp3 = parseDateString("31-12-2024");
+
+// Use in date range filtering
+const beginTimestamp = parseDateString("01-01-2024");
+const endTimestamp = parseDateString("31-12-2024");
+
+// Convert back to Date object
+const date = new Date(parseDateString("15-03-2024"));
+console.log(date.toLocaleDateString()); // 3/15/2024
+```
+
+**Throws**:
+- `Error`: If format is invalid
+- `Error`: If date components are out of range
+- `Error`: If date is invalid (e.g., February 30)
+
+**Notes**:
+- Used internally by `filterEntitiesByDateRange()`
+- Returns midnight (00:00:00.000) of the specified date
+- Timezone is based on system local time
+- Does not validate future dates
+
+---
+
 ### `sanitizeInput()`
 
-**Purpose**: Sanitizes user input to prevent XSS attacks and malicious code injection.
+**Purpose**: Sanitizes user input to prevent XSS attacks.
 
 **Signature**:
 ```typescript
@@ -1419,159 +1467,340 @@ function sanitizeInput(text: string): string
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `text` | `string` | ✓ | Raw user input text |
+| `text` | `string` | ✓ | Text to sanitize |
 
-**Returns**: Sanitized string with malicious content removed
+**Returns**: Sanitized string with HTML/script tags removed
 
-**Sanitization Process**:
-1. Trims whitespace from both ends
-2. Runs through DOMPurify to remove:
-   - Script tags
-   - Event handlers
-   - Malicious HTML
-   - XSS vectors
-   - Dangerous attributes
+**Process Flow**:
+1. Trims whitespace from input
+2. Passes through DOMPurify.sanitize()
+3. Returns cleaned string
 
 **Example Usage**:
 ```typescript
-// Automatically used in submission functions
-const userInput = "<script>alert('xss')</script>Valid statement";
-const clean = sanitizeInput(userInput);
-// Result: "Valid statement"
+// Remove malicious content
+const unsafe = '<script>alert("XSS")</script>Hello';
+const safe = sanitizeInput(unsafe);
+console.log(safe); // "Hello"
 
-// Direct usage
-const untrustedText = "Hello<img src=x onerror=alert(1)> World";
-const safe = sanitizeInput(untrustedText);
-// Result: "Hello World"
+// Preserve safe content
+const text = 'This is a <b>bold</b> statement';
+const cleaned = sanitizeInput(text);
+console.log(cleaned); // DOMPurify decides what's safe
 ```
 
-**Security Features**:
-- Removes JavaScript execution vectors
-- Strips dangerous HTML tags
-- Preserves safe formatting
-- Prevents DOM manipulation attacks
+**Use Cases**:
+- Input validation before blockchain submission
+- Display user-generated content safely
+- Prevent script injection attacks
 
 **Notes**:
-- Called automatically by `submitStatement()` and `submitVerificationQuery()`
-- Based on DOMPurify library
-- Does not need to be called manually for submissions
-- Can be used for additional input validation if needed
+- Used automatically by `submitStatement()` and other submission functions
+- Uses DOMPurify library
+- Removes potentially dangerous HTML/JavaScript
+- May remove some legitimate formatting
 
 ---
 
-### `validateStatementInput()`
+## Type Definitions
 
-**Purpose**: Validates statement submission parameters against role requirements.
+### `GolemEntity`
 
-**Signature**:
+**Interface**:
 ```typescript
-function validateStatementInput(
-  role: string,
-  expiryDays: number
-): void
-```
-
-**Parameters**:
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `role` | `string` | ✓ | Role identifier to validate |
-| `expiryDays` | `number` | ✓ | Requested expiry duration |
-
-**Returns**: `void` (throws on validation failure)
-
-**Validation Rules**:
-1. **Role Validation**: Role must exist in `VALID_ROLE_IDS`
-2. **Expiry Validation**: Expiry must meet role's minimum requirement
-
-**Role Minimum Expiry Requirements**:
-```typescript
-{
-  "politician": 90,      // Minimum 90 days
-  "activist": 30,        // Minimum 30 days
-  "citizen": 0,          // No minimum (can expire immediately)
-  "journalist": 60,      // Minimum 60 days
-  "organization": 90     // Minimum 90 days
+interface GolemEntity {
+  entityKey: string;
+  content: string;
+  metadata: {
+    expiresAtBlock: string;
+    owner: string;
+    stringAnnotations?: Record<string, string>;
+    numericAnnotations?: Record<string, number>;
+  };
 }
 ```
 
-**Example Usage**:
+**Fields**:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `entityKey` | `string` | Unique 32-byte hex identifier for the entity |
+| `content` | `string` | Decoded UTF-8 content of the entity |
+| `metadata.expiresAtBlock` | `string` | Block number when entity expires |
+| `metadata.owner` | `string` | Ethereum address of entity owner |
+| `metadata.stringAnnotations` | `Record<string, string>` | String key-value metadata |
+| `metadata.numericAnnotations` | `Record<string, number>` | Numeric key-value metadata |
+
+**Common String Annotations**:
+- `project`: "CivicCommit"
+- `type`: "statement" | "statement_verification" | "verification_query" | "user_verification"
+- `role`: User's role
+- `submitter_addr`: Submitter's wallet address
+- `author`: Display name
+- `verification_status`: "pending" | "verified" | "rejected"
+- `verifier_addr`: Verifier's wallet address
+- `verification_reason`: Explanation for verification decision
+- `ipfs_hash`: IPFS content hash
+
+**Common Numeric Annotations**:
+- `timestamp`: Unix timestamp (ms) when created
+- `expiry`: Unix timestamp (ms) when expires
+- `verified_on`: Unix timestamp (ms) when verified
+- `duration_days`: Duration in days
+
+---
+
+### `CreateEntityReceipt`
+
+**Interface**:
 ```typescript
-// Valid - politician with 90 days
-validateStatementInput("politician", 90);  // ✓ Pass
+interface CreateEntityReceipt {
+  entityKey: string;
+  blockNumber: number;
+  transactionHash: string;
+}
+```
 
-// Valid - citizen with any duration
-validateStatementInput("citizen", 1);      // ✓ Pass
+**Fields**:
 
-// Invalid - role doesn't exist
-validateStatementInput("invalidRole", 30); // ✗ Throws Error
+| Field | Type | Description |
+|-------|------|-------------|
+| `entityKey` | `string` | Unique identifier of created entity |
+| `blockNumber` | `number` | Block number where entity was created |
+| `transactionHash` | `string` | Blockchain transaction hash |
 
-// Invalid - expiry too short for role
-validateStatementInput("politician", 30);  // ✗ Throws Error (needs 90)
+**Example**:
+```typescript
+const receipts = await submitStatement(client, text, role, expiry, author);
+const receipt = receipts[0];
 
-// Called automatically in submitStatement
-await submitStatement(
-  client,
-  "My statement",
-  "politician",
-  30,  // Will throw error - too short
-  "Author"
+console.log(`Entity Key: ${receipt.entityKey}`);
+console.log(`Block: ${receipt.blockNumber}`);
+console.log(`TX: ${receipt.transactionHash}`);
+```
+
+---
+
+## Best Practices
+
+### Querying and Performance
+
+1. **Use specific queries**: Always specify project and type when possible
+   ```typescript
+   // Good: Specific query
+   const statements = await getProjectEntities(client, "CivicCommit", "statement");
+   
+   // Avoid: Too broad
+   const allEntities = await getAllEntities(client);
+   ```
+
+2. **Filter client-side when possible**: Use filter functions after querying
+   ```typescript
+   const statements = await getProjectEntities(client);
+   const verified = filterVerifiedStatements(statements);
+   const recent = sortEntities(verified, 'newest');
+   ```
+
+3. **Cache query results**: Avoid repeated identical queries
+   ```typescript
+   // Cache for multiple filters
+   const cachedStatements = await getProjectEntities(client);
+   const politicians = filterEntitiesByRole(cachedStatements, 'politician');
+   const activists = filterEntitiesByRole(cachedStatements, 'activist');
+   ```
+
+### Error Handling
+
+1. **Always use try-catch for blockchain operations**:
+   ```typescript
+   try {
+     const receipts = await submitStatement(client, text, role, expiry, author);
+     console.log('Success:', receipts[0].entityKey);
+   } catch (error) {
+     console.error('Submission failed:', error.message);
+     // Handle error appropriately
+   }
+   ```
+
+2. **Validate inputs before submission**:
+   ```typescript
+   // Validate before submitting
+   if (!text || text.trim().length === 0) {
+     throw new Error('Statement text cannot be empty');
+   }
+   
+   if (expiryDays < 30) {
+     throw new Error('Expiry must be at least 30 days');
+   }
+   
+   await submitStatement(client, text, role, expiryDays, author);
+   ```
+
+### Verification Workflow
+
+1. **Statement verification flow**:
+   ```typescript
+   // User submits statement
+   const receipt = await submitStatement(client, text, role, expiry, author);
+   const statementKey = receipt[0].entityKey;
+   
+   // Verifier reviews and verifies
+   await createStatementVerification(
+     client,
+     statementKey,
+     'verified',
+     'Credentials confirmed'
+   );
+   
+   // Check status
+   const status = await getStatementVerificationStatus(client, statementKey);
+   console.log('Status:', status); // 'verified'
+   ```
+
+2. **User verification flow**:
+   ```typescript
+   // User submits verification request
+   await submitVerificationQuery(
+     client,
+     userAddress,
+     'politician',
+     365,
+     'Government ID attached',
+     ipfsHash
+   );
+   
+   // Verifier processes request
+   await createUserVerification(
+     client,
+     userAddress,
+     'politician',
+     'verified',
+     'Documents verified',
+     365
+   );
+   
+   // Check user's verified role
+   const role = await getUserVerifiedRole(client, userAddress);
+   console.log('Verified as:', role); // 'politician'
+   ```
+
+### Filtering and Sorting Combinations
+
+```typescript
+// Complex filtering example
+const allStatements = await getProjectEntities(client);
+
+// Get verified politician statements from last 30 days, sorted by newest
+const result = sortEntities(
+  filterEntitiesByDateRange(
+    filterVerifiedStatements(
+      filterEntitiesByRole(allStatements, 'politician')
+    ),
+    '01-10-2024',
+    '31-10-2024'
+  ),
+  'newest'
 );
+
+// Or chain with variables for clarity
+const politicians = filterEntitiesByRole(allStatements, 'politician');
+const verified = filterVerifiedStatements(politicians);
+const october = filterEntitiesByDateRange(verified, '01-10-2024', '31-10-2024');
+const sorted = sortEntities(october, 'newest');
 ```
-
-**Throws**:
-- `Error`: If role is not in `VALID_ROLE_IDS`
-- `Error`: If expiry days is less than role's minimum requirement
-
-**Notes**:
-- Automatically called by `submitStatement()`
-- Part of the roles module
-- Enforces data integrity at submission time
-- Different roles have different accountability standards
 
 ---
 
-### Encoding/Decoding Utilities
+## Common Patterns
 
-#### Text Encoder
+### Admin Dashboard
+
 ```typescript
-const encoder = new TextEncoder();
+async function buildAdminDashboard(client: GolemBaseClient) {
+  const statements = await getProjectEntities(client);
+  const queries = await getVerificationQueries(client, 'pending');
+  
+  const stats = {
+    totalStatements: statements.length,
+    pendingStatements: filterPendingStatements(statements).length,
+    verifiedStatements: filterVerifiedStatements(statements).length,
+    rejectedStatements: filterRejectedStatements(statements).length,
+    pendingQueries: queries.length
+  };
+  
+  return stats;
+}
 ```
 
-**Purpose**: Converts strings to UTF-8 byte arrays for blockchain storage.
+### User Profile
 
-**Usage**:
 ```typescript
-const text = "Political statement";
-const bytes = encoder.encode(text);
-// Result: Uint8Array
+async function getUserProfile(client: GolemBaseClient, userAddress: string) {
+  const allStatements = await getProjectEntities(client);
+  const userStatements = filterEntitiesBySubmitter(allStatements, userAddress);
+  const role = await getUserVerifiedRole(client, userAddress);
+  
+  return {
+    address: userAddress,
+    verifiedRole: role,
+    statements: sortEntities(userStatements, 'newest'),
+    statementCount: userStatements.length,
+    verifiedCount: filterVerifiedStatements(userStatements).length
+  };
+}
 ```
 
-**Notes**:
-- Used internally by submission functions
-- UTF-8 encoding for international character support
-- Blockchain stores data as byte arrays
+### Public Feed
+
+```typescript
+async function getPublicFeed(client: GolemBaseClient, limit: number = 20) {
+  const allStatements = await getProjectEntities(client);
+  const verified = filterVerifiedStatements(allStatements);
+  const sorted = sortEntities(verified, 'newest');
+  
+  return sorted.slice(0, limit);
+}
+```
 
 ---
 
-#### Text Decoder
+## Troubleshooting
+
+### Common Issues
+
+**Issue**: Entity not found after submission
 ```typescript
-const decoder = new TextDecoder();
+// Wait for blockchain confirmation
+const receipts = await submitStatement(client, text, role, expiry, author);
+await new Promise(resolve => setTimeout(resolve, 5000)); // Wait 5 seconds
+const statement = await client.getEntityMetaData(receipts[0].entityKey);
 ```
 
-**Purpose**: Converts UTF-8 byte arrays back to readable strings.
-
-**Usage**:
+**Issue**: Date filtering returns no results
 ```typescript
-const bytes = new Uint8Array([72, 101, 108, 108, 111]);
-const text = decoder.decode(bytes);
-// Result: "Hello"
+// Check date format is dd-mm-yyyy
+filterEntitiesByDateRange(entities, '15-03-2024', '20-03-2024'); // Correct
+// Not: '2024-03-15' or '03-15-2024'
 ```
 
-**Notes**:
-- Used internally by query functions
-- Handles international characters correctly
-- Preserves unicode characters
+**Issue**: Case-sensitive address matching
+```typescript
+// Use filterEntitiesBySubmitter (case-insensitive)
+const userStatements = filterEntitiesBySubmitter(entities, address);
+
+// Not: Manual filtering with ===
+```
 
 ---
 
+## Summary
+
+This reference guide covers all major functions in the CivicCommit system:
+
+- **Data Submission**: Submit statements, create verifications, submit verification queries
+- **Querying**: Retrieve entities, verifications, and user statuses
+- **Filtering**: Filter by role, submitter, date, verification status
+- **Sorting**: Sort by timestamp or expiry date
+- **Helper Functions**: Date parsing, input sanitization
+
+For additional support or questions, refer to the Golem Base SDK documentation or contact the development team.

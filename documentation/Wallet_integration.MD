@@ -2,7 +2,7 @@
 
 ## Overview
 
-CivicCommit uses **Wagmi v2** and **Viem** for Ethereum wallet integration, providing seamless MetaMask connectivity on the Golem Base L3 Testnet (Kaolin). This document covers the complete wallet integration architecture, from configuration to implementation.
+CivicCommit uses **Wagmi v2** and **Viem** for Ethereum wallet integration, providing seamless MetaMask connectivity on the Akrhiv(Golem Base) L3 Testnet (Kaolin). This document covers the complete wallet integration architecture, from configuration to implementation.
 
 ---
 
@@ -43,7 +43,7 @@ npm install wagmi viem @tanstack/react-query
 
 ### Custom Chain Definition: Kaolin
 
-CivicCommit operates on the **Golem Base L3 Testnet (Kaolin)**, a custom Ethereum L3 chain.
+CivicCommit operates on the **Arkhiv L3 Testnet (Kaolin)**, a custom Ethereum L3 chain.
 
 **Location:** `lib/wagmi.tsx`
 
@@ -69,7 +69,7 @@ export const kaolin = defineChain({
   },
   blockExplorers: {
     default: {
-      name: 'Golem Base Explorer',
+      name: 'Arkhiv Base Explorer',
       url: 'https://explorer.kaolin.hoodi.arkiv.network/',
     },
   },
@@ -82,7 +82,7 @@ export const kaolin = defineChain({
 | Property | Value | Description |
 |----------|-------|-------------|
 | `id` | `60138453025` | Unique chain identifier |
-| `name` | `Golem Base L3 Testnet Kaolin` | Human-readable chain name |
+| `name` | `Arkhiv L3 Testnet Kaolin` | Human-readable chain name |
 | `network` | `kaolin` | Network identifier |
 | `nativeCurrency.symbol` | `ETH` | Native token symbol |
 | `nativeCurrency.decimals` | `18` | Token decimal places |
@@ -790,7 +790,7 @@ const handleSubmit = () => {
 - **Viem Docs:** https://viem.sh/
 - **MetaMask Docs:** https://docs.metamask.io/
 
-### Golem Base Network
+### Arkhiv Network
 
 - **RPC Endpoint:** https://kaolin.hoodi.arkiv.network/rpc
 - **Block Explorer:** https://explorer.kaolin.hoodi.arkiv.network/
@@ -799,6 +799,6 @@ const handleSubmit = () => {
 ### Support
 
 For network issues or questions:
-- Check Golem Base documentation
+- Check Arkhiv documentation
 - Contact Kaolin support team
 - Review transaction in block explorer

@@ -7,7 +7,7 @@ CivicCommit implements a two-tier verification system to ensure accountability a
 1. **Role Verification** - Validates that users are who they claim to be
 2. **Statement Verification** - Validates that political statements are authentic and properly attributed
 
-Both verification processes are recorded immutably on the Golem Base blockchain, creating a transparent and tamper-proof audit trail.
+Both verification processes are recorded immutably on the Arkhiv blockchain, creating a transparent and tamper-proof audit trail.
 
 ---
 
