@@ -1,8 +1,9 @@
+'use client';
+
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, Shield, FileCheck, Users, CheckCircle, XCircle, Clock, AlertCircle, RefreshCw } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
-import LoginPage from '@/components/LoginPage';
 import Link from 'next/link';
 
 const VerificationProcessPage = () => {

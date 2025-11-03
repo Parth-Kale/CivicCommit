@@ -1,3 +1,4 @@
+'use client';
 import React, { useState } from 'react';
 import { Shield, Lock, Users, ChevronLeft, ChevronRight, CheckCircle, Circle } from 'lucide-react';
 import Navigation from '@/components/Navigation';
