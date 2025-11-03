@@ -1,5 +1,5 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Shield, Lock, Users, ChevronLeft, ChevronRight, CheckCircle, Circle } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
@@ -7,6 +7,25 @@ import Link from 'next/link';
 
 const AboutUsPage = () => {
   const [currentMilestoneIndex, setCurrentMilestoneIndex] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    // This code only runs on the client side
+    const checkIsMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    // Set initial value
+    checkIsMobile();
+
+    // Add event listener for window resize
+    window.addEventListener('resize', checkIsMobile);
+
+    // Cleanup
+    return () => {
+      window.removeEventListener('resize', checkIsMobile);
+    };
+  }, []);
 
   const corePrinciples = [
     {
@@ -60,13 +79,11 @@ const AboutUsPage = () => {
   ];
 
   const getVisibleMilestones = () => {
-    const isMobile = window.innerWidth < 768;
     const itemsToShow = isMobile ? 1 : 4;
     return milestones.slice(currentMilestoneIndex, currentMilestoneIndex + itemsToShow);
   };
 
   const canGoNext = () => {
-    const isMobile = window.innerWidth < 768;
     const itemsToShow = isMobile ? 1 : 4;
     return currentMilestoneIndex + itemsToShow < milestones.length;
   };
@@ -322,7 +339,7 @@ const AboutUsPage = () => {
               <div
                 key={index}
                 className={`h-2 rounded-full transition-all duration-300 ${
-                  index >= currentMilestoneIndex && index < currentMilestoneIndex + 4
+                  index >= currentMilestoneIndex && index < currentMilestoneIndex + (isMobile ? 1 : 4)
                     ? 'w-8 bg-red-500'
                     : 'w-2 bg-white/20'
                 }`}
@@ -368,15 +385,15 @@ const AboutUsPage = () => {
             Be part of building a more transparent, accountable democracy
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href = "/login">
-            <button className="bg-white text-red-600 px-8 py-4 rounded-xl font-bold text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300">
-              Get Verified
-            </button>
+            <Link href="/login">
+              <button className="bg-white text-red-600 px-8 py-4 rounded-xl font-bold text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300">
+                Get Verified
+              </button>
             </Link>
-            <Link href= "/public-directory">
-            <button className="bg-white/20 text-white px-8 py-4 rounded-xl font-bold text-lg backdrop-blur-sm border-2 border-white/30 hover:bg-white/30 transition-all duration-300">
-              View Statements
-            </button>
+            <Link href="/public-directory">
+              <button className="bg-white/20 text-white px-8 py-4 rounded-xl font-bold text-lg backdrop-blur-sm border-2 border-white/30 hover:bg-white/30 transition-all duration-300">
+                View Statements
+              </button>
             </Link>
           </div>
         </div>
