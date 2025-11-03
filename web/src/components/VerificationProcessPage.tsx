@@ -233,7 +233,7 @@ const VerificationProcessPage = () => {
           <div className="text-center mb-16">
             <h2 className="text-4xl md:text-5xl font-bold text-black mb-4">The Verification Journey</h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              From submission to verified member - here's what happens at every step
+              From submission to verified member - here&apos;s what happens at every step
             </p>
           </div>
 
@@ -321,7 +321,7 @@ const VerificationProcessPage = () => {
           <div className="text-center mb-16">
             <h2 className="text-4xl md:text-5xl font-bold text-black mb-4">Our Transparency Commitment</h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              Trust is earned through openness. Here's how we keep verification fair and transparent
+              Trust is earned through openness. Here&apos;s how we keep verification fair and transparent
             </p>
           </div>
 

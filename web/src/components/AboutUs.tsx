@@ -214,14 +214,14 @@ const AboutUsPage = () => {
               <h3 className="text-2xl font-bold text-black mb-4">Why This Matters</h3>
               <p className="text-gray-700 leading-relaxed mb-4">
                 Trust in democratic institutions is declining globally. Politicians make promises during campaigns that are 
-                forgotten or denied once elected. Traditional fact-checking can't keep up.
+                forgotten or denied once elected. Traditional fact-checking can&apos;t keep up.
               </p>
               <p className="text-gray-700 leading-relaxed mb-4">
                 Blockchain technology offers a solution: an immutable, transparent record that no one can manipulate. 
                 When politicians know their words are permanent, they think twice before making empty promises.
               </p>
               <p className="text-gray-700 leading-relaxed font-semibold">
-                CivicCommit isn't just a platform—it's a movement toward a more honest, accountable democracy.
+                CivicCommit isn&apos;t just a platform—it&apos;s a movement toward a more honest, accountable democracy.
               </p>
             </div>
           </div>
@@ -336,13 +336,13 @@ const AboutUsPage = () => {
         <div className="max-w-4xl mx-auto px-4 text-center">
           <h2 className="text-4xl md:text-5xl font-bold text-black mb-8">The Team</h2>
           <p className="text-xl text-gray-700 leading-relaxed mb-8">
-            CivicCommit is a student research project developed in Poland. We're passionate about using technology 
+            CivicCommit is a student research project developed in Poland. We&apos;re passionate about using technology 
             to strengthen democracy and create tools that empower citizens.
           </p>
           <div className="bg-gradient-to-br from-red-50 to-orange-50 rounded-2xl p-8 border border-red-200">
             <p className="text-lg text-gray-700 leading-relaxed mb-4">
               <strong>Student Project Disclaimer:</strong> CivicCommit is operated as an educational research initiative 
-              without a registered legal entity. We're learning, experimenting, and building in public.
+              without a registered legal entity. We&apos;re learning, experimenting, and building in public.
             </p>
             <p className="text-gray-600">
               Want to contribute or collaborate? Reach out to us at{' '}
