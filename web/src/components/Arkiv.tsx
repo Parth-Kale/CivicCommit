@@ -101,7 +101,7 @@ const PoweredByArkiv: React.FC = () => {
                   </h3>
                   <p className="text-lg text-gray-700 leading-relaxed">
                     Web3 technology empowers citizens with unprecedented access to political data. 
-                    Arkiv's blockchain infrastructure creates a permanent, tamper-proof ledger where 
+                    Arkiv&apos;s blockchain infrastructure creates a permanent, tamper-proof ledger where 
                     every political commitment lives forever—accessible, verifiable, and accountable 
                     to the people it serves.
                   </p>
