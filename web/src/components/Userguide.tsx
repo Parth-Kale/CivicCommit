@@ -20,7 +20,7 @@ const UserGuidePage = () => {
     },
     {
       question: "What if I lose my MetaMask password?",
-      answer: "If you lose your password, you can recover your wallet using your 12-word Secret Recovery Phrase. This is why it's CRITICAL to write it down and store it safely offline. Never share it with anyone, and never store it digitally where it could be hacked."
+      answer: "If you lose your password, you can recover your wallet using your 12-word Secret Recovery Phrase. This is why it is CRITICAL to write it down and store it safely offline. Never share it with anyone, and never store it digitally where it could be hacked."
     },
     {
       question: "How much do gas fees cost?",
@@ -32,7 +32,7 @@ const UserGuidePage = () => {
     },
     {
       question: "What if my verification is rejected?",
-      answer: "You'll receive feedback explaining why your verification was rejected. You can address the issues and resubmit. However, multiple rejections may result in a ban, so please ensure your information is accurate and your proof is legitimate."
+      answer: "You will receive feedback explaining why your verification was rejected. You can address the issues and resubmit. However, multiple rejections may result in a ban, so please ensure your information is accurate and your proof is legitimate."
     },
     {
       question: "How long does verification take?",
@@ -44,11 +44,11 @@ const UserGuidePage = () => {
     },
     {
       question: "What blockchain network does CivicCommit use?",
-      answer: "CivicCommit uses the Arkhiv network. You'll need to add this network to MetaMask (instructions are provided in Section 1 of this guide)."
+      answer: "CivicCommit uses the Arkhiv network. You will need to add this network to MetaMask (instructions are provided in Section 1 of this guide)."
     },
     {
       question: "Are my statements public?",
-      answer: "Yes, all statements are public and visible to anyone. This is intentional - the purpose of CivicCommit is to create transparent, public records of political commitments. If you want privacy, consider using the 'Anonymous' role."
+      answer: "Yes, all statements are public and visible to anyone. This is intentional - the purpose of CivicCommit is to create transparent, public records of political commitments. If you want privacy, consider using the Anonymous role."
     },
     {
       question: "Can I submit statements for other people?",
@@ -178,7 +178,7 @@ const UserGuidePage = () => {
               <li className="flex items-start gap-3">
                 <span className="w-6 h-6 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">3</span>
                 <div>
-                  <p className="text-gray-700">Agree to the terms and set a strong password (you'll need this to unlock MetaMask)</p>
+                  <p className="text-gray-700">Agree to the terms and set a strong password (you&apos;ll need this to unlock MetaMask)</p>
                 </div>
               </li>
               <li className="flex items-start gap-3">
@@ -337,7 +337,7 @@ const UserGuidePage = () => {
                 <span className="w-6 h-6 bg-purple-100 text-purple-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">9</span>
                 <div>
                   <p className="text-gray-700">Success! Your verification request is submitted </p>
-                  <p className="text-sm text-gray-600 mt-1">You'll receive a decision within 2-3 business days</p>
+                  <p className="text-sm text-gray-600 mt-1">You&apos;ll receive a decision within 2-3 business days</p>
                 </div>
               </li>
             </ol>
@@ -348,7 +348,7 @@ const UserGuidePage = () => {
                 <AlertCircle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm font-semibold text-yellow-800 mb-1">Gas Fee Notice:</p>
-                  <p className="text-sm text-yellow-700">You'll need to pay a small blockchain transaction fee (gas fee) to submit your verification. This goes to the network, not to CivicCommit. Make sure you have enough funds in your wallet!</p>
+                  <p className="text-sm text-yellow-700">You&apos;ll need to pay a small blockchain transaction fee (gas fee) to submit your verification. This goes to the network, not to CivicCommit. Make sure you have enough funds in your wallet!</p>
                 </div>
               </div>
             </div>
@@ -405,7 +405,7 @@ const UserGuidePage = () => {
                   <div className="bg-gray-50 rounded-lg p-4 space-y-3">
                     <div>
                       <p className="text-sm font-semibold text-gray-800">Statement Text (Required)</p>
-                      <p className="text-xs text-gray-600">The political commitment you're making. Be clear and specific.</p>
+                      <p className="text-xs text-gray-600">The political commitment you&apos;re making. Be clear and specific.</p>
                       <p className="text-xs text-gray-500 italic mt-1">Example: &quot;I commit to reducing carbon emissions by 50% by 2030&quot;</p>
                     </div>
                     <div>
@@ -430,7 +430,7 @@ const UserGuidePage = () => {
               <li className="flex items-start gap-3">
                 <span className="w-6 h-6 bg-green-100 text-green-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">4</span>
                 <div>
-                  <p className="text-gray-700">Review your statement carefully - remember, it's permanent!</p>
+                  <p className="text-gray-700">Review your statement carefully - remember, it&apos;s permanent!</p>
                 </div>
               </li>
               <li className="flex items-start gap-3">
@@ -444,7 +444,7 @@ const UserGuidePage = () => {
                 <div>
                   <p className="text-gray-700 font-semibold">⚡ MetaMask popup appears - APPROVE THE TRANSACTION</p>
                   <div className="mt-2 bg-blue-50 rounded-lg p-3 border border-blue-200">
-                    <p className="text-sm text-blue-800 font-semibold mb-2">What you'll see in MetaMask:</p>
+                    <p className="text-sm text-blue-800 font-semibold mb-2">What you&apos;ll see in MetaMask:</p>
                     <ul className="text-xs text-blue-700 space-y-1">
                       <li>• Transaction type: Contract Interaction</li>
                       <li>• Gas fee estimate (varies by network congestion)</li>
@@ -459,14 +459,14 @@ const UserGuidePage = () => {
                 <span className="w-6 h-6 bg-green-100 text-green-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">7</span>
                 <div>
                   <p className="text-gray-700">Wait for blockchain confirmation (10-30 seconds)</p>
-                  <p className="text-sm text-gray-600 mt-1">You'll see a loading animation while the transaction processes</p>
+                  <p className="text-sm text-gray-600 mt-1">You&apos;ll see a loading animation while the transaction processes</p>
                 </div>
               </li>
               <li className="flex items-start gap-3">
                 <span className="w-6 h-6 bg-green-100 text-green-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">8</span>
                 <div>
                   <p className="text-gray-700 font-semibold">Success! 🎉 Your statement is now permanently on the blockchain</p>
-                  <p className="text-sm text-gray-600 mt-1">You'll receive a transaction ID and can view your statement in the public directory</p>
+                  <p className="text-sm text-gray-600 mt-1">You&apos;ll receive a transaction ID and can view your statement in the public directory</p>
                 </div>
               </li>
             </ol>
@@ -520,7 +520,7 @@ const UserGuidePage = () => {
               <li className="flex items-start gap-3">
                 <span className="w-6 h-6 bg-orange-100 text-orange-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">3</span>
                 <div>
-                  <p className="text-gray-700">You'll see a list of all submitted statements with key information displayed</p>
+                  <p className="text-gray-700">You&apos;ll see a list of all submitted statements with key information displayed</p>
                 </div>
               </li>
             </ol>
@@ -629,7 +629,7 @@ const UserGuidePage = () => {
                 <div className="w-2 h-2 bg-orange-500 rounded-full mt-2 flex-shrink-0"></div>
                 <div>
                   <p className="font-semibold text-black">Role Badge</p>
-                  <p className="text-sm text-gray-600">Color-coded badge showing submitter's role</p>
+                  <p className="text-sm text-gray-600">Color-coded badge showing submitter&apos;s role</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
