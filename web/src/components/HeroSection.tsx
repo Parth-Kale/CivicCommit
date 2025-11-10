@@ -78,16 +78,16 @@ const HeroSection: React.FC = () => {
         {/* Stats Preview */}
         <div className="flex gap-8 mt-8 slide-up" style={{ animationDelay: "0.6s" }}>
           <div className="text-center">
-            <div className="text-2xl font-bold text-black">500+</div>
-            <div className="text-sm text-black/70">Promises Tracked</div>
+          <div className="text-xl font-bold text-black">Accountability Evolved</div>
+            <div className="text-sm text-black/70">Launching Soon</div>
           </div>
           <div className="text-center">
-            <div className="text-2xl font-bold text-black">89%</div>
-            <div className="text-sm text-black/70">Verified Accuracy</div>
+            <div className="text-2xl font-bold text-black">90%</div>
+            <div className="text-sm text-black/70">Targeted Verification Accuracy</div>
           </div>
           <div className="text-center">
-            <div className="text-2xl font-bold text-black">2,000+</div>
-            <div className="text-sm text-black/70">Community Members</div>
+            <div className="text-2xl font-bold text-black">Join</div>
+            <div className="text-sm text-black/70">the first 2000 members</div>
           </div>
         </div>
       </div>
