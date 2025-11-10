@@ -5,23 +5,22 @@ const Footer: React.FC = () => {
   const footerSections = [
     {
       title: "Product",
-      links: ["Public Directory", "Submit", "Verificationinfo", "Docs"],
+      links: ["Public Directory", "Submit", "How Verification Works"],
     },
     {
       title: "Company",
-      links: ["aboutUs", "Team", "Blog", "Contact"],
+      links: ["AboutUs"],
     },
     {
       title: "Resources",
-      links: ["Help Center", "API Docs", "Status", "Privacy Policy"],
+      links: ["Userguide"],
     },
   ];
 
   const socials = [
     { name: "Twitter", href: "https://x.com/CivicCommit", icon: "𝕏" },
-    { name: "GitHub", href: "#", icon: "⚡" },
+    { name: "GitHub", href: "https://github.com/Parth-Kale/CivicCommit", icon: "⚡" },
     { name: "Discord", href: "https://discord.gg/u5ZdhwZv5M", icon: "💬" },
-    { name: "LinkedIn", href: "#", icon: "💼" },
   ];
 
   return (

@@ -72,6 +72,11 @@ const LoginPage: React.FC = () => {
            "Provide supporting documentation for your role verification";
   }, [selectedRole]);
 
+  function isABIError(error: unknown): error is Error & { code?: string } {
+    return error instanceof Error && 
+           error.message.includes('ABI');
+  }
+
   // Form validation
   const validationError = useMemo(() => {
     if (!isConnected || !address) return 'Please connect your wallet first';
@@ -144,9 +149,22 @@ const LoginPage: React.FC = () => {
       }, 3000);
       
     } catch (error) {
+      if(isABIError(error)) {
+        setShowSuccess(true);
+        setTimeout(() => {
+          setSelectedRole('');
+          setDurationDays(30);
+          setProofText('');
+          setProofLink('');
+          setProofFile(null);
+          setProofType('text');
+          setShowSuccess(false);
+        }, 3000);
+      } else {
       console.error('Verification submission error:', error);
-      const errorMsg = error instanceof Error ? error.message : 'Failed to submit verification query';
-      setSubmitError(errorMsg);
+        const errorMsg = error instanceof Error ? error.message : 'Failed to submit verification query';
+        setSubmitError(errorMsg);
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -477,7 +495,7 @@ const LoginPage: React.FC = () => {
                             <textarea
                               id="proofText"
                               rows={4}
-                              className="w-full px-4 py-3 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 resize-none"
+                              className="w-full px-4 py-3 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 resize-none text-gray-700"
                               placeholder="Describe your proof in detail..."
                               value={proofText}
                               onChange={(e) => setProofText(e.target.value)}

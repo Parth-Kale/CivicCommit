@@ -55,10 +55,14 @@ const CTASection: React.FC = () => {
           </Link>
           <Link href="/login" className="shadow-hover">
             <Button size="lg" variant="secondary" className="border-glow shadow-button-1 hover:shadow-hover transform hover:scale-105 transition-all duration-300">
-              Login to Verify→
+              Verify Statements →
             </Button>
           </Link>
         </div>
+
+        <p className="text-xl md:text-2xl text-gray-300 mb-12 slide-up text-center max-w-3xl mx-auto p-10" style={{ animationDelay: "0.2s" }}>
+          There are two ways to get involved with our community: submit a statement and/or verify a statement. All starts with connecting your wallet.
+        </p>
       </div>
     </section>
   );
