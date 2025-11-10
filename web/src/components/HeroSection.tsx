@@ -68,7 +68,7 @@ const HeroSection: React.FC = () => {
               Explore Promises
             </Button>
           </Link>
-          <Link href="/submit-statement" className="shadow-hover">
+          <Link href="/login" className="shadow-hover">
             <Button size="lg" variant="outline" className="border-glow">
               Connect Wallet
             </Button>
@@ -78,7 +78,7 @@ const HeroSection: React.FC = () => {
         {/* Stats Preview */}
         <div className="flex gap-8 mt-8 slide-up" style={{ animationDelay: "0.6s" }}>
           <div className="text-center">
-          <div className="text-xl font-bold text-black">Accountability Evolved</div>
+          <div className="text-2xl font-bold text-black">Accountability Evolved</div>
             <div className="text-sm text-black/70">Launching Soon</div>
           </div>
           <div className="text-center">

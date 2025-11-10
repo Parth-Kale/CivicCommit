@@ -54,28 +54,57 @@ const AboutUsPage = () => {
   const milestones = [
     {
       date: "July 2025",
-      title: "test",
-      description: "Initial concept and research phase. Built core blockchain infrastructure on Golem Base.",
+      title: "Research",
+      description: "Initial concept and research phase. Built core database infrastructure on Arkiv.",
       status: "completed"
     },
     {
       date: "August 2025",
-      title: "test",
+      title: "Proof of Concept",
       description: "Built the first CLI application for submitting statements to the blockchain.",
       status: "completed"
     },
     {
       date: "September 2025",
-      title: "test",
-      description: "testsdf",
+      title: "Verification System",
+      description: "Successfully implemeneted the verification system.",
       status: "completed"
     },
     {
       date: "October 2025",
       title: "Testing and bug fixes",
       description: "Getting ready for deployment",
+      status: "completed"
+    },
+    {
+      date: "November 2025",
+      title: "LAUNCH",
+      description: "Civic Commit is released to the general public!",
       status: "in-progress"
-    }
+    },
+    {
+      date: "December 2025 - February 2026",
+      title: "Post-Launch Stabilization & Architecture",
+      description: "Infrastructure optimization and security upgrade.",
+      status: "upcoming"
+    },    {
+      date: "March 2026 - May 2026",
+      title: "User Experience & Mobile Expansion",
+      description: "Mobile app and notification rollout.",
+      status: "upcoming"
+    },
+    {
+      date: "June 2026 - July 2026",
+      title: "Token Ecosystem & Public Expansion",
+      description: "Community verification and reputation launch.",
+      status: "upcoming"
+    },
+    {
+      date: "August 2026 - November 2026",
+      title: "Trust Token Ecosystem",
+      description: "Trust token and NFT badge release.",
+      status: "upcoming"
+    },
   ];
 
   const getVisibleMilestones = () => {
@@ -239,7 +268,7 @@ const AboutUsPage = () => {
                 When politicians know their words are permanent, they think twice before making empty promises.
               </p>
               <p className="text-gray-700 leading-relaxed font-semibold">
-                CivicCommit isn&apos;t just a platform—it&apos;s a movement toward a more honest, accountable democracy.
+                CivicCommit isn&apos;t just a platform,it&apos;s a movement toward a more honest, accountable democracy.
               </p>
             </div>
           </div>
@@ -263,7 +292,7 @@ const AboutUsPage = () => {
             </div>
             <h2 className="text-4xl md:text-5xl font-bold text-white mb-4">Our Journey</h2>
             <p className="text-xl text-gray-300 max-w-2xl mx-auto">
-              From concept to reality—tracking our progress toward building the future of political accountability
+              From concept to reality-tracking our progress toward building the future of political accountability
             </p>
           </div>
 

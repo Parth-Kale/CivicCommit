@@ -44,7 +44,7 @@ const UserGuidePage = () => {
     },
     {
       question: "What blockchain network does CivicCommit use?",
-      answer: "CivicCommit uses the Arkhiv network. You will need to add this network to MetaMask (instructions are provided in Section 1 of this guide)."
+      answer: "CivicCommit uses the Arkiv network. You will need to add this network to MetaMask (instructions are provided in Section 1 of this guide)."
     },
     {
       question: "Are my statements public?",

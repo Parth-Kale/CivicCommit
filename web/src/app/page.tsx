@@ -7,6 +7,7 @@ import HowItWorksSection from '@/components/HowItWorksSection';
 import WhyCivicCommitSection from '@/components/WhyCivicCommitSection';
 import CTASection from '@/components/CTASection';
 import Footer from '@/components/Footer';
+import PoweredByArkiv from '@/components/Arkiv'
 
 const HomePage = () => {
   return (
@@ -15,6 +16,7 @@ const HomePage = () => {
      <HeroSection />
      <PublicDirectorySection />
      <HowItWorksSection />
+     <PoweredByArkiv/>
      <WhyCivicCommitSection />
      <CTASection />
     <Footer />
