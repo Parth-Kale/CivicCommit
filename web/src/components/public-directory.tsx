@@ -323,7 +323,7 @@ const DirectoryComponent: React.FC = () => {
               
               <div className="mt-8 pt-8 border-t border-gray-200">
                 <p className="text-sm text-gray-500 mb-4">
-                  Don't have MetaMask installed?
+                  Don&apos;t have MetaMask installed?
                 </p>
                 <a
                   href="https://metamask.io/download/"
