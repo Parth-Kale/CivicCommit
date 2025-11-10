@@ -176,7 +176,7 @@ const VerificationProcessPage = () => {
     },
     {
       question: "Is there a fee for verification?",
-      answer: "Yes, there's a one-time blockchain transaction fee to cover network costs. This is paid directly to the Golem Base network, not to CivicCommit. The fee varies based on network congestion."
+      answer: "Yes, there's a one-time blockchain transaction fee to cover network costs. This is paid directly to the Arkhiv network, not to CivicCommit. The fee varies based on network congestion."
     },
     {
       question: "What happens to the personal information I provide?",
