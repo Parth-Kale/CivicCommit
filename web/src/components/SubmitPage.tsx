@@ -446,7 +446,7 @@ const SubmitPage: React.FC = () => {
                     type="warning" 
                     title="Verification Required" 
                     message="You need to be verified before submitting statements. Please complete the verification process first."
-                    action={{ label: "Get Verified", onClick: () => window.location.href = '/verify' }}
+                    action={{ label: "Get Verified", onClick: () => window.location.href = '/login' }}
                   />
                 )}
                 {isVerified && userRole && (
