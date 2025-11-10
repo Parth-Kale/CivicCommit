@@ -1,16 +1,21 @@
 'use client';
 
 import { createConfig, http } from 'wagmi';
-import { holesky } from 'wagmi/chains';
 import { metaMask } from 'wagmi/connectors';
 import { defineChain } from 'viem'
 
+// Retrieve environment variables
+const golemNodeId = process.env.NEXT_PUBLIC_GOLEM_NODE_ID;
+const golemHttpRpc = process.env.NEXT_PUBLIC_GOLEM_HTTP_RPC;
+const golemExplorerUrl = process.env.NEXT_PUBLIC_GOLEM_EXPLORER_URL;
 
+if (!golemNodeId || !golemHttpRpc || !golemExplorerUrl) {
+  console.warn("One or more environment Variables Missing");
+}
 
-//Technically it's Hoodi but kaolin still works
 export const kaolin = defineChain({
-  id: 60138453025,
-  name: 'Golem Base L3 Testnet Hoodi',
+  id: Number(golemNodeId) || 60138453025,
+  name: 'Golem Base L3 Testnet Kaolin',
   network: 'kaolin',
   nativeCurrency: {
     decimals: 18,
@@ -19,16 +24,16 @@ export const kaolin = defineChain({
   },
   rpcUrls: {
     default: {
-      http: ['https://kaolin.hoodi.arkiv.network/rpc'],
+      http: [golemHttpRpc || 'https://kaolin.hoodi.arkiv.network/rpc'],
     },
     public: {
-      http: ['https://kaolin.hoodi.arkiv.network/rpc'],
+      http: [golemHttpRpc || 'https://kaolin.hoodi.arkiv.network/rpc'],
     },
   },
   blockExplorers: {
     default: {
       name: 'Golem Base Explorer',
-      url: 'https://explorer.kaolin.hoodi.arkiv.network/',
+      url: golemExplorerUrl || 'https://explorer.kaolin.hoodi.arkiv.network/',
     },
   },
   testnet: true,
@@ -38,6 +43,6 @@ export const config = createConfig({
   chains: [kaolin], // Only Kaolin
   connectors: [metaMask()],
   transports: {
-    [kaolin.id]: http('https://kaolin.hoodi.arkiv.network/rpc'),
+    [kaolin.id]: http(golemHttpRpc || 'https://kaolin.hoodi.arkiv.network/rpc'),
   },
 })

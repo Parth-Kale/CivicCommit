@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack",
-    "build": "next build --turbopack",
-    "start": "next start",
+    "dev": "next dev",
+    "build": "npm rebuild && next build",
+    "start": "npm rebuild && next start",
     "lint": "eslint"
   },
   "dependencies": {
@@ -14,6 +14,7 @@
     "clsx": "^2.1.1",
     "dompurify": "^3.2.7",
     "ethers": "^6.15.0",
+    "lucide-react": "^0.468.0",
     "next": "15.5.2",
     "pinata": "^2.5.0",
     "qr": "^0.5.1",

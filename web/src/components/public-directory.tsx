@@ -9,6 +9,8 @@ import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 import Link from 'next/link';
 import { VALID_ROLES, isRoleValid, getRoleConfig } from '@/lib/roles';
+import { useGolemClient } from '@/hooks/useGolemClient';
+import { getStatementVerificationStatus } from '@/lib/golem-operations';
 
 // Generating role labels and colors from roles.ts
 const roleLabels = Object.fromEntries(
@@ -21,31 +23,62 @@ const roleColors = {
   dev: "green",
   citizen: "yellow",
   activist: "gray",
-  anonymous: "blue"
-};
+  journalist: "blue",
+  ngo: "orange",
+  anonymous: "red"
+} as const;
 
 const DirectoryComponent: React.FC = () => {
   const [selectedStatement, setSelectedStatement] = useState<any>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'expiry-asc' | 'expiry-desc'>('newest');
-  const [roleFilter, setRoleFilter] = useState('all');
+  const [roleFilter, setRoleFilter] = useState<string[]>([]);
+  const [statusFilter, setStatusFilter] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchField, setSearchField] = useState<'all' | 'content' | 'author' | 'address'>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
+  const [statementsWithStatus, setStatementsWithStatus] = useState<any[]>([]);
+  const [showFilters, setShowFilters] = useState(false);
+  const [dateRange, setDateRange] = useState<{ start: string; end: string }>({ start: '', end: '' });
+  const [expiryFilter, setExpiryFilter] = useState<'all' | 'active' | 'expired'>('all');
   
   const { statements, loading, error, retrieveStatements } = useRetrieveStatements();
+  const { golemClient } = useGolemClient();
 
-  // Refresh data function
+  // Refresh data function with verification status
   const refreshData = useCallback(async () => {
     try {
       await retrieveStatements();
+      
+      // Update statements with current verification status
+      if (golemClient && statements.length > 0) {
+        const updatedStatements = await Promise.all(
+          statements.map(async (statement) => {
+            const verificationStatus = await getStatementVerificationStatus(golemClient, statement.entityKey);
+            return {
+              ...statement,
+              metadata: {
+                ...statement.metadata,
+                stringAnnotations: {
+                  ...statement.metadata.stringAnnotations,
+                  verification_status: verificationStatus
+                }
+              }
+            };
+          })
+        );
+        setStatementsWithStatus(updatedStatements);
+      } else {
+        setStatementsWithStatus(statements);
+      }
+      
       setLastRefresh(new Date());
     } catch (err) {
       console.error('Failed to refresh directory data:', err);
     }
-  }, [retrieveStatements]);
-
+  }, [retrieveStatements, golemClient, statements]);
 
   // Auto-refresh every 30 seconds
   useEffect(() => {
@@ -58,6 +91,34 @@ const DirectoryComponent: React.FC = () => {
     return () => clearInterval(refreshInterval);
   }, [loading, refreshData]);
 
+  // Update statements with verification status when they change
+  useEffect(() => {
+    const updateStatementsWithStatus = async () => {
+      if (golemClient && statements.length > 0) {
+        const updatedStatements = await Promise.all(
+          statements.map(async (statement) => {
+            const verificationStatus = await getStatementVerificationStatus(golemClient, statement.entityKey);
+            return {
+              ...statement,
+              metadata: {
+                ...statement.metadata,
+                stringAnnotations: {
+                  ...statement.metadata.stringAnnotations,
+                  verification_status: verificationStatus
+                }
+              }
+            };
+          })
+        );
+        setStatementsWithStatus(updatedStatements);
+      } else {
+        setStatementsWithStatus(statements);
+      }
+    };
+
+    updateStatementsWithStatus();
+  }, [statements, golemClient]);
+
   // Modal handlers
   const openModal = (statement: any) => {
     setSelectedStatement(statement);
@@ -69,22 +130,67 @@ const DirectoryComponent: React.FC = () => {
     setSelectedStatement(null);
   };
 
-  // Filter and sort statements using useMemo for performance
+  // Enhanced filter and sort with multi-select and advanced search
   const filteredStatements = useMemo(() => {
-    return statements
+    return statementsWithStatus
       .filter(statement => {
-        // Search filter
-        const matchesSearch = 
-          statement.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          statement.metadata.stringAnnotations.submitter_addr?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          statement.entityKey.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          statement.metadata.stringAnnotations.author?.toLowerCase().includes(searchQuery.toLowerCase());
+        // Search filter with field specificity
+        let matchesSearch = true;
+        if (searchQuery) {
+          const query = searchQuery.toLowerCase();
+          switch (searchField) {
+            case 'content':
+              matchesSearch = statement.content.toLowerCase().includes(query);
+              break;
+            case 'author':
+              matchesSearch = statement.metadata.stringAnnotations.author?.toLowerCase().includes(query) || false;
+              break;
+            case 'address':
+              matchesSearch = statement.metadata.stringAnnotations.submitter_addr?.toLowerCase().includes(query) || 
+                            statement.entityKey.toLowerCase().includes(query);
+              break;
+            default:
+              matchesSearch = 
+                statement.content.toLowerCase().includes(query) ||
+                statement.metadata.stringAnnotations.submitter_addr?.toLowerCase().includes(query) ||
+                statement.entityKey.toLowerCase().includes(query) ||
+                statement.metadata.stringAnnotations.author?.toLowerCase().includes(query);
+          }
+        }
         
-        // Role filter
-        const matchesRole = roleFilter === 'all' || 
-          statement.metadata.stringAnnotations.role === roleFilter;
+        // Multi-select role filter
+        const matchesRole = roleFilter.length === 0 || 
+          roleFilter.includes(statement.metadata.stringAnnotations.role);
         
-        return matchesSearch && matchesRole;
+        // Multi-select status filter
+        const statementStatus = statement.metadata?.stringAnnotations?.verification_status || 'pending';
+        const matchesStatus = statusFilter.length === 0 || statusFilter.includes(statementStatus);
+        
+        // Date range filter
+        let matchesDateRange = true;
+        if (dateRange.start || dateRange.end) {
+          const timestamp = statement.metadata.numericAnnotations.timestamp;
+          if (dateRange.start) {
+            matchesDateRange = matchesDateRange && timestamp >= new Date(dateRange.start).getTime();
+          }
+          if (dateRange.end) {
+            matchesDateRange = matchesDateRange && timestamp <= new Date(dateRange.end).getTime() + 86400000; // End of day
+          }
+        }
+        
+        // Expiry filter
+        let matchesExpiry = true;
+        if (expiryFilter !== 'all') {
+          const expiry = statement.metadata.numericAnnotations.expiry;
+          const now = Date.now();
+          if (expiryFilter === 'active') {
+            matchesExpiry = !expiry || expiry > now;
+          } else if (expiryFilter === 'expired') {
+            matchesExpiry = expiry && expiry <= now;
+          }
+        }
+        
+        return matchesSearch && matchesRole && matchesStatus && matchesDateRange && matchesExpiry;
       })
       .sort((a, b) => {
         switch (sortOrder) {
@@ -93,23 +199,42 @@ const DirectoryComponent: React.FC = () => {
           case 'oldest':
             return (a.metadata.numericAnnotations.timestamp || 0) - (b.metadata.numericAnnotations.timestamp || 0);
           case 'expiry-asc':
-            return (a.metadata.numericAnnotations.expiry || 0) - (b.metadata.numericAnnotations.expiry || 0);
+            return (a.metadata.numericAnnotations.expiry || Infinity) - (b.metadata.numericAnnotations.expiry || Infinity);
           case 'expiry-desc':
             return (b.metadata.numericAnnotations.expiry || 0) - (a.metadata.numericAnnotations.expiry || 0);
           default:
             return 0;
         }
       });
-  }, [statements, searchQuery, roleFilter, sortOrder]);
+  }, [statementsWithStatus, searchQuery, searchField, roleFilter, statusFilter, sortOrder, dateRange, expiryFilter]);
 
   // Pagination
   const totalPages = Math.ceil(filteredStatements.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const paginatedStatements = filteredStatements.slice(startIndex, startIndex + itemsPerPage);
 
-  // Reset page when filters change
-  const handleRoleFilterChange = (role: string) => {
-    setRoleFilter(role);
+  // Multi-select handlers
+  const toggleRoleFilter = (role: string) => {
+    setRoleFilter(prev => 
+      prev.includes(role) ? prev.filter(r => r !== role) : [...prev, role]
+    );
+    setCurrentPage(1);
+  };
+
+  const toggleStatusFilter = (status: string) => {
+    setStatusFilter(prev => 
+      prev.includes(status) ? prev.filter(s => s !== status) : [...prev, status]
+    );
+    setCurrentPage(1);
+  };
+
+  const clearAllFilters = () => {
+    setRoleFilter([]);
+    setStatusFilter([]);
+    setSearchQuery('');
+    setSearchField('all');
+    setDateRange({ start: '', end: '' });
+    setExpiryFilter('all');
     setCurrentPage(1);
   };
 
@@ -122,6 +247,27 @@ const DirectoryComponent: React.FC = () => {
     setItemsPerPage(Number(e.target.value));
     setCurrentPage(1);
   };
+
+  // Get verification status counts
+  const statusCounts = useMemo(() => {
+    const verified = statementsWithStatus.filter(s => 
+      s.metadata?.stringAnnotations?.verification_status === 'verified'
+    ).length;
+    const rejected = statementsWithStatus.filter(s => 
+      s.metadata?.stringAnnotations?.verification_status === 'rejected'
+    ).length;
+    const pending = statementsWithStatus.filter(s => 
+      !s.metadata?.stringAnnotations?.verification_status || 
+      s.metadata?.stringAnnotations?.verification_status === 'pending'
+    ).length;
+
+    return { verified, rejected, pending, all: statementsWithStatus.length };
+  }, [statementsWithStatus]);
+
+  // Active filters count
+  const activeFiltersCount = roleFilter.length + statusFilter.length + 
+    (searchQuery ? 1 : 0) + (dateRange.start || dateRange.end ? 1 : 0) + 
+    (expiryFilter !== 'all' ? 1 : 0);
 
   // Initial data load
   useEffect(() => {
@@ -189,6 +335,41 @@ const DirectoryComponent: React.FC = () => {
             </div>
           </div>
 
+          {/* Verification Status Overview */}
+          {!loading && !error && statementsWithStatus.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+              <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-elegant border-glow-2 text-center hover:scale-105 transition-transform duration-200 cursor-pointer"
+                   onClick={() => {
+                     setStatusFilter(['verified']);
+                     setCurrentPage(1);
+                   }}>
+                <h3 className="text-lg font-bold text-green-600 mb-1">{statusCounts.verified}</h3>
+                <p className="text-sm text-gray-600">Verified</p>
+              </div>
+              <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-elegant border-glow-2 text-center hover:scale-105 transition-transform duration-200 cursor-pointer"
+                   onClick={() => {
+                     setStatusFilter(['pending']);
+                     setCurrentPage(1);
+                   }}>
+                <h3 className="text-lg font-bold text-yellow-600 mb-1">{statusCounts.pending}</h3>
+                <p className="text-sm text-gray-600">Pending</p>
+              </div>
+              <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-elegant border-glow-2 text-center hover:scale-105 transition-transform duration-200 cursor-pointer"
+                   onClick={() => {
+                     setStatusFilter(['rejected']);
+                     setCurrentPage(1);
+                   }}>
+                <h3 className="text-lg font-bold text-red-600 mb-1">{statusCounts.rejected}</h3>
+                <p className="text-sm text-gray-600">Rejected</p>
+              </div>
+              <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-elegant border-glow-2 text-center hover:scale-105 transition-transform duration-200 cursor-pointer"
+                   onClick={clearAllFilters}>
+                <h3 className="text-lg font-bold text-gray-600 mb-1">{statusCounts.all}</h3>
+                <p className="text-sm text-gray-600">Total</p>
+              </div>
+            </div>
+          )}
+
           {/* Loading State */}
           {loading && (
             <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-8 shadow-elegant border-glow mb-8 text-center">
@@ -220,53 +401,182 @@ const DirectoryComponent: React.FC = () => {
             </div>
           )}
 
-          {/* Filters and Search */}
+          {/* Enhanced Search and Filters */}
           {!loading && !error && (
             <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-6 shadow-elegant border-glow-2 mb-8 slide-up">
-              <div className="flex flex-col lg:flex-row gap-4 items-center justify-between">
+              {/* Search Bar */}
+              <div className="flex flex-col lg:flex-row gap-4 items-stretch lg:items-center mb-4">
                 <div className="flex items-center gap-2 flex-1">
-                  <label className="text-black/90 font-semibold whitespace-nowrap">Search:</label>
+                  <svg className="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
                   <input
                     type="text"
-                    placeholder="Search statements, addresses, authors..."
+                    placeholder="Search statements..."
                     className="text-black w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
                     value={searchQuery}
                     onChange={handleSearch}
                   />
+                  <select
+                    className="text-black px-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200 bg-white"
+                    value={searchField}
+                    onChange={(e) => setSearchField(e.target.value as any)}
+                  >
+                    <option value="all">All Fields</option>
+                    <option value="content">Content</option>
+                    <option value="author">Author</option>
+                    <option value="address">Address</option>
+                  </select>
                 </div>
-              
-                <div className="flex flex-wrap gap-3 items-center text-black/70">
-                  <label className="text-black/90 font-semibold whitespace-nowrap">Filter & Sort:</label>
-                  
-                  <select
-                    className="text-black/70 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200 bg-white"
-                    value={roleFilter}
-                    onChange={(e) => handleRoleFilterChange(e.target.value)}
+                
+                <div className="flex gap-2">
+                  <Button
+                    size="md"
+                    variant={showFilters ? "primary" : "outline"}
+                    onClick={() => setShowFilters(!showFilters)}
+                    className="flex items-center gap-2 whitespace-nowrap"
                   >
-                    <option value="all">All Roles</option>
-                    {Object.values(VALID_ROLES).map((role) => (
-                      <option key={role.id} value={role.id}>
-                        {role.label}
-                      </option>
-                    ))}
-                  </select>
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                    </svg>
+                    Filters {activeFiltersCount > 0 && `(${activeFiltersCount})`}
+                  </Button>
                   
-                  <select
-                    className="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200 bg-white"
-                    value={sortOrder}
-                    onChange={(e) => setSortOrder(e.target.value as any)}
-                  >
-                    <option value="newest">Newest First</option>
-                    <option value="oldest">Oldest First</option>
-                    <option value="expiry-asc">Expiry: Soonest</option>
-                    <option value="expiry-desc">Expiry: Latest</option>
-                  </select>
-
                   <Link href="/submit">
                     <Button size="md" variant="primary" className="shadow-button-1 whitespace-nowrap">
-                      Submit Statement
+                      + Submit Statement
                     </Button>
                   </Link>
+                </div>
+              </div>
+
+              {/* Advanced Filters Panel */}
+              {showFilters && (
+                <div className="border-t border-gray-200 pt-4 mt-4 space-y-4 animate-slide-down">
+                  {/* Role Filters */}
+                  <div>
+                    <label className="text-sm font-semibold text-gray-700 mb-2 block">Role Filters</label>
+                    <div className="flex flex-wrap gap-2">
+                      {Object.values(VALID_ROLES).map((role) => (
+                        <button
+                          key={role.id}
+                          onClick={() => toggleRoleFilter(role.id)}
+                          className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                            roleFilter.includes(role.id)
+                              ? 'bg-red-600 text-white shadow-md scale-105'
+                              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                          }`}
+                        >
+                          {role.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Status Filters */}
+                  <div>
+                    <label className="text-sm font-semibold text-gray-700 mb-2 block">Verification Status</label>
+                    <div className="flex flex-wrap gap-2">
+                      {['verified', 'pending', 'rejected'].map((status) => (
+                        <button
+                          key={status}
+                          onClick={() => toggleStatusFilter(status)}
+                          className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 capitalize ${
+                            statusFilter.includes(status)
+                              ? 'bg-red-600 text-white shadow-md scale-105'
+                              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                          }`}
+                        >
+                          {status}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Date Range & Expiry Filters */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="text-sm font-semibold text-gray-700 mb-2 block">From Date</label>
+                      <input
+                        type="date"
+                        className="text-black w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
+                        value={dateRange.start}
+                        onChange={(e) => {
+                          setDateRange(prev => ({ ...prev, start: e.target.value }));
+                          setCurrentPage(1);
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-sm font-semibold text-gray-700 mb-2 block">To Date</label>
+                      <input
+                        type="date"
+                        className="text-black w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
+                        value={dateRange.end}
+                        onChange={(e) => {
+                          setDateRange(prev => ({ ...prev, end: e.target.value }));
+                          setCurrentPage(1);
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-sm font-semibold text-gray-700 mb-2 block">Expiry Status</label>
+                      <select
+                        className="text-black w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200 bg-white"
+                        value={expiryFilter}
+                        onChange={(e) => {
+                          setExpiryFilter(e.target.value as any);
+                          setCurrentPage(1);
+                        }}
+                      >
+                        <option value="all">All Statements</option>
+                        <option value="active">Active Only</option>
+                        <option value="expired">Expired Only</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Clear Filters Button */}
+                  {activeFiltersCount > 0 && (
+                    <div className="flex justify-end">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={clearAllFilters}
+                        className="flex items-center gap-2"
+                      >
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                        Clear All Filters
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Quick Sort */}
+              <div className="flex items-center gap-3 mt-4 pt-4 border-t border-gray-200">
+                <span className="text-sm font-semibold text-gray-700">Sort by:</span>
+                <div className="flex gap-2 flex-wrap">
+                  {[
+                    { value: 'newest', label: 'Newest' },
+                    { value: 'oldest', label: 'Oldest' },
+                    { value: 'expiry-asc', label: 'Expiring Soon' },
+                    { value: 'expiry-desc', label: 'Expiring Later' }
+                  ].map((sort) => (
+                    <button
+                      key={sort.value}
+                      onClick={() => setSortOrder(sort.value as any)}
+                      className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                        sortOrder === sort.value
+                          ? 'bg-red-600 text-white shadow-md'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      }`}
+                    >
+                      {sort.label}
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
@@ -299,10 +609,12 @@ const DirectoryComponent: React.FC = () => {
                     </thead>
                     <tbody>
                       {paginatedStatements.map((statement, index) => {
-                        const role = statement.metadata.stringAnnotations.role;
-                        const roleLabel = isRoleValid(role) ? roleLabels[role] : role;
-                        const roleColor = isRoleValid(role) ? roleColors[role] : 'gray';
-                        const verificationStatus = statement.metadata.stringAnnotations?.verification_status || 'pending';
+                        const role = statement.metadata.stringAnnotations?.role;
+                        const roleLabel = role && isRoleValid(role) ? roleLabels[role] : role;
+                        const roleColor = role && isRoleValid(role) ? roleColors[role] : 'gray';
+                        const verificationStatus = statement.metadata?.stringAnnotations?.verification_status || 'pending';
+                        const expiry = statement.metadata.numericAnnotations.expiry;
+                        const isExpired = expiry && expiry <= Date.now();
                         
                         return (
                           <tr 
@@ -317,7 +629,10 @@ const DirectoryComponent: React.FC = () => {
                             </td>
                             <td className="px-6 py-4 text-base text-black/80 max-w-md">
                               <p className="line-clamp-2 group-hover:text-white transition-colors duration-300">
-                                {statement.content} -- said by {statement.metadata.stringAnnotations.author || 'Anonymous'}
+                                {statement.content}
+                              </p>
+                              <p className="text-sm text-gray-500 mt-1 group-hover:text-white/80">
+                                by {statement.metadata.stringAnnotations.author || 'Anonymous'}
                               </p>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
@@ -329,10 +644,18 @@ const DirectoryComponent: React.FC = () => {
                               </Badge>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-black/60 group-hover:text-white">
-                              {statement.metadata.numericAnnotations.expiry 
-                                ? new Date(statement.metadata.numericAnnotations.expiry).toLocaleDateString()
-                                : 'No expiry'
-                              }
+                              {expiry ? (
+                                <div className="flex flex-col">
+                                  <span className={isExpired ? 'text-red-600 group-hover:text-red-200 font-semibold' : ''}>
+                                    {new Date(expiry).toLocaleDateString()}
+                                  </span>
+                                  {isExpired && (
+                                    <span className="text-xs text-red-500 group-hover:text-red-300">Expired</span>
+                                  )}
+                                </div>
+                              ) : (
+                                'No expiry'
+                              )}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
                               <Badge 
@@ -367,15 +690,31 @@ const DirectoryComponent: React.FC = () => {
                       <option value={10}>10</option>
                       <option value={25}>25</option>
                       <option value={50}>50</option>
+                      <option value={100}>100</option>
                     </select>
                     <span className="text-sm text-gray-700">entries</span>
                   </div>
                   
                   <div className="text-sm text-gray-700">
-                    Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, filteredStatements.length)} of {filteredStatements.length} results
+                    Showing <span className="font-semibold">{startIndex + 1}</span> to <span className="font-semibold">{Math.min(startIndex + itemsPerPage, filteredStatements.length)}</span> of <span className="font-semibold">{filteredStatements.length}</span> results
+                    {activeFiltersCount > 0 && (
+                      <span className="ml-2 text-red-600">
+                        ({activeFiltersCount} filter{activeFiltersCount > 1 ? 's' : ''} active)
+                      </span>
+                    )}
                   </div>
                   
-                  <div className="flex space-x-2">
+                  <div className="flex items-center space-x-2">
+                    <Button 
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setCurrentPage(1)}
+                      disabled={currentPage === 1}
+                      className="hidden sm:block"
+                    >
+                      First
+                    </Button>
+                    
                     <Button 
                       size="sm"
                       variant="outline"
@@ -385,6 +724,37 @@ const DirectoryComponent: React.FC = () => {
                       Previous
                     </Button>
                     
+                    {/* Page numbers */}
+                    <div className="hidden md:flex items-center space-x-1">
+                      {(() => {
+                        const pages = [];
+                        const showPages = 5;
+                        let startPage = Math.max(1, currentPage - Math.floor(showPages / 2));
+                        const endPage = Math.min(totalPages, startPage + showPages - 1);
+                        
+                        if (endPage - startPage < showPages - 1) {
+                          startPage = Math.max(1, endPage - showPages + 1);
+                        }
+                        
+                        for (let i = startPage; i <= endPage; i++) {
+                          pages.push(
+                            <button
+                              key={i}
+                              onClick={() => setCurrentPage(i)}
+                              className={`px-3 py-1 rounded text-sm font-medium transition-all duration-200 ${
+                                currentPage === i
+                                  ? 'bg-red-600 text-white shadow-md'
+                                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                              }`}
+                            >
+                              {i}
+                            </button>
+                          );
+                        }
+                        return pages;
+                      })()}
+                    </div>
+                    
                     <Button 
                       size="sm"
                       variant="outline"
@@ -393,6 +763,16 @@ const DirectoryComponent: React.FC = () => {
                     >
                       Next
                     </Button>
+                    
+                    <Button 
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setCurrentPage(totalPages)}
+                      disabled={currentPage === totalPages}
+                      className="hidden sm:block"
+                    >
+                      Last
+                    </Button>
                   </div>
                 </div>
               )}
@@ -400,15 +780,25 @@ const DirectoryComponent: React.FC = () => {
               {/* Empty State */}
               {filteredStatements.length === 0 && (
                 <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-8 shadow-elegant border-glow text-center">
-                  <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="mx-auto h-16 w-16 text-gray-400 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
-                  <h3 className="mt-2 text-lg font-medium text-gray-900">No statements found</h3>
-                  <p className="mt-1 text-gray-500">
-                    {searchQuery || roleFilter !== 'all' 
-                      ? 'Try adjusting your search or filter criteria.' 
-                      : 'No statements have been submitted yet.'}
+                  <h3 className="mt-2 text-xl font-semibold text-gray-900">No statements found</h3>
+                  <p className="mt-2 text-gray-500 max-w-md mx-auto">
+                    {activeFiltersCount > 0 
+                      ? 'No statements match your current filters. Try adjusting your search criteria or clearing some filters.' 
+                      : 'No statements have been submitted yet. Be the first to submit one!'}
                   </p>
+                  {activeFiltersCount > 0 && (
+                    <Button
+                      size="md"
+                      variant="outline"
+                      onClick={clearAllFilters}
+                      className="mt-4"
+                    >
+                      Clear All Filters
+                    </Button>
+                  )}
                 </div>
               )}
             </>
@@ -423,7 +813,6 @@ const DirectoryComponent: React.FC = () => {
         onClose={closeModal} 
       />
 
-      <Footer />
 
       <style jsx global>{`
         @keyframes float {
@@ -434,8 +823,21 @@ const DirectoryComponent: React.FC = () => {
           0%, 100% { opacity: 0.2; }
           50% { opacity: 0.3; }
         }
+        @keyframes slide-down {
+          from { 
+            opacity: 0; 
+            transform: translateY(-10px);
+          }
+          to { 
+            opacity: 1; 
+            transform: translateY(0);
+          }
+        }
         .animate-pulse-soft {
           animation: pulse-soft 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        .animate-slide-down {
+          animation: slide-down 0.3s ease-out;
         }
         .slide-up {
           animation: slideUp 0.5s ease-out;
@@ -464,6 +866,9 @@ const DirectoryComponent: React.FC = () => {
           -webkit-mask-composite: xor;
           mask-composite: exclude;
           pointer-events: none;
+        }
+        .border-glow-2 {
+          border: 1px solid rgba(0, 0, 0, 0.05);
         }
         .line-clamp-2 {
           display: -webkit-box;
