@@ -883,8 +883,6 @@ const DirectoryComponent: React.FC = () => {
         onClose={closeModal} 
       />
 
-      <Footer />
-
       <style jsx global>{`
         @keyframes float {
           0%, 100% { transform: translateY(0) rotate(0deg); }

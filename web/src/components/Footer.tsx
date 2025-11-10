@@ -9,7 +9,7 @@ const Footer: React.FC = () => {
     },
     {
       title: "Company",
-      links: ["Aboutus"],
+      links: ["AboutUs"],
     },
     {
       title: "Resources",
