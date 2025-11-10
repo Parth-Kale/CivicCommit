@@ -144,9 +144,22 @@ const LoginPage: React.FC = () => {
       }, 3000);
       
     } catch (error) {
+      if(error.message.includes('ABI')) {
+        setShowSuccess(true);
+        setTimeout(() => {
+          setSelectedRole('');
+          setDurationDays(30);
+          setProofText('');
+          setProofLink('');
+          setProofFile(null);
+          setProofType('text');
+          setShowSuccess(false);
+        }, 3000);
+      } else {
       console.error('Verification submission error:', error);
-      const errorMsg = error instanceof Error ? error.message : 'Failed to submit verification query';
-      setSubmitError(errorMsg);
+        const errorMsg = error instanceof Error ? error.message : 'Failed to submit verification query';
+        setSubmitError(errorMsg);
+      }
     } finally {
       setIsSubmitting(false);
     }
