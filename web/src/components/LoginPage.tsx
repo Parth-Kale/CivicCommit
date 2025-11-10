@@ -72,6 +72,11 @@ const LoginPage: React.FC = () => {
            "Provide supporting documentation for your role verification";
   }, [selectedRole]);
 
+  function isABIError(error: unknown): error is Error & { code?: string } {
+    return error instanceof Error && 
+           error.message.includes('ABI');
+  }
+
   // Form validation
   const validationError = useMemo(() => {
     if (!isConnected || !address) return 'Please connect your wallet first';
@@ -144,7 +149,7 @@ const LoginPage: React.FC = () => {
       }, 3000);
       
     } catch (error) {
-      if(error.message.includes('ABI')) {
+      if(isABIError(error)) {
         setShowSuccess(true);
         setTimeout(() => {
           setSelectedRole('');
