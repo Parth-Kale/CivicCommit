@@ -9,11 +9,11 @@ const Footer: React.FC = () => {
     },
     {
       title: "Company",
-      links: ["aboutUs", "Team", "Blog", "Contact"],
+      links: ["Aboutus"],
     },
     {
       title: "Resources",
-      links: ["Help Center", "API Docs", "Status", "Privacy Policy","userguide"],
+      links: ["Userguide"],
     },
   ];
 

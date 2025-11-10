@@ -364,7 +364,7 @@ const AboutUsPage = () => {
             </p>
             <p className="text-gray-600">
               Want to contribute or collaborate? Reach out to us at{' '}
-              <a href="mailto:team@civiccommit.org" className="text-red-600 hover:text-red-700 underline font-semibold">
+              <a href="mailto:civiccommit@gmail.com" className="text-red-600 hover:text-red-700 underline font-semibold">
                 team@civiccommit.org
               </a>
             </p>
