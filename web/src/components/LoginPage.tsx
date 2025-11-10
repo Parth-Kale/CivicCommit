@@ -495,7 +495,7 @@ const LoginPage: React.FC = () => {
                             <textarea
                               id="proofText"
                               rows={4}
-                              className="w-full px-4 py-3 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 resize-none"
+                              className="w-full px-4 py-3 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 resize-none text-gray-700"
                               placeholder="Describe your proof in detail..."
                               value={proofText}
                               onChange={(e) => setProofText(e.target.value)}
