@@ -35,21 +35,21 @@ const AboutUsPage = () => {
   const milestones = [
     {
       date: "July 2025",
-      title: "",
+      title: "test",
       description: "Initial concept and research phase. Built core blockchain infrastructure on Golem Base.",
       status: "completed"
     },
     {
       date: "August 2025",
-      title: "",
+      title: "test",
       description: "Built the first CLI application for submitting statements to the blockchain.",
       status: "completed"
     },
     {
       date: "September 2025",
-      title: "",
-      description: "",
-      status: "WebApp Nearly Completed"
+      title: "test",
+      description: "testsdf",
+      status: "completed"
     },
     {
       date: "October 2025",
