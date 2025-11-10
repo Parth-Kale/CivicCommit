@@ -422,7 +422,7 @@ const SubmitPage: React.FC = () => {
         </div>
 
         {/* Main Form */}
-        <div className="flex items-center justify-center p-8 relative z-10 w-full max-w-2xl">
+        <div className="flex items-center justify-center p-8 relative w-full max-w-2xl">
           <div className="w-full">
             <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-8 shadow-elegant border-glow-2">
               <div className="backdrop-blur-sm rounded-2xl p-3 shadow-elegant">
@@ -430,7 +430,7 @@ const SubmitPage: React.FC = () => {
                   <Alert 
                     type="warning" 
                     title="Wrong Network" 
-                    message="Please switch to Golem Base network." 
+                    message="Please switch to Arkiv network." 
                     action={{ label: "Switch Network", onClick: switchToKaolinNetwork }} 
                   />
                 )}
@@ -446,7 +446,7 @@ const SubmitPage: React.FC = () => {
                     type="warning" 
                     title="Verification Required" 
                     message="You need to be verified before submitting statements. Please complete the verification process first."
-                    action={{ label: "Get Verified", onClick: () => window.location.href = '/verify' }}
+                    action={{ label: "Get Verified", onClick: () => window.location.href = '/login' }}
                   />
                 )}
                 {isVerified && userRole && (
@@ -460,7 +460,11 @@ const SubmitPage: React.FC = () => {
 
               <div className="text-center mb-8">
                 <h1 className="text-3xl md:text-4xl font-bold text-black mb-2">Submit a Statement</h1>
-                <p className="text-gray-600">Add your commitment to the decentralized registry for political transparency.</p>
+                <div className="pt-6 border-t border-gray-200">
+                  <p className="text-s text-gray-600 text-center">Add your commitment to the decentralized registry for political transparency.</p>
+                  <p className="text-s text-gray-600 text-center">A submitted statement would need to be verified by the community first, before it is visible in the Public Directory.</p>
+                </div>
+                
               </div>
 
               <form onSubmit={handlePreview} className="space-y-6">
@@ -574,6 +578,12 @@ const SubmitPage: React.FC = () => {
                     By submitting a statement, you agree to our{" "}
                     <Link href="/terms" className="text-red-600 hover:underline">Terms of Service</Link>{" "}
                     and confirm that your statement is truthful and verifiable.
+                  </p>
+                </div>
+
+                <div className="pt-6 border-t border-gray-200">
+                  <p className="text-xs text-gray-500 text-center">
+                    You also agree that in case of a statement being rejected, the wallet transaction will not be returned, though it can be appealed and a query can be sent to our Customer Support.
                   </p>
                 </div>
                 
