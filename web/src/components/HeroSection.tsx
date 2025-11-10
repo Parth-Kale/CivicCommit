@@ -51,7 +51,7 @@ const HeroSection: React.FC = () => {
           </p>
           <div className="mt-8 p-4 bg-white/50 rounded-lg backdrop-blur-sm slide-up" style={{ animationDelay: "0.3s" }}>
             <p className="text-sm md:text-base text-black/80 italic">
-              &quot;By 2024, I will create 10 million new jobs&quot; - See how promises like this are tracked and verified
+              &quot;“Under my leadership, we will seal it up and expand that wall until we have total control.&quot; - Donald Trump. See how promises like this are tracked and verified
             </p>
           </div>
         </div>
