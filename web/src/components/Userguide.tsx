@@ -137,13 +137,13 @@ const UserGuidePage = () => {
               <li className="flex items-start gap-3">
                 <span className="w-6 h-6 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">2</span>
                 <div>
-                  <p className="text-gray-700">Click "Download" and select your browser</p>
+                  <p className="text-gray-700">Click &quot;Download&quot; and select your browser</p>
                 </div>
               </li>
               <li className="flex items-start gap-3">
                 <span className="w-6 h-6 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">3</span>
                 <div>
-                  <p className="text-gray-700">Click "Add to [Browser]" and confirm the installation</p>
+                  <p className="text-gray-700">Click &quot;Add to [Browser]&quot; and confirm the installation</p>
                 </div>
               </li>
               <li className="flex items-start gap-3">
@@ -172,7 +172,7 @@ const UserGuidePage = () => {
               <li className="flex items-start gap-3">
                 <span className="w-6 h-6 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">2</span>
                 <div>
-                  <p className="text-gray-700">Click "Create a new wallet"</p>
+                  <p className="text-gray-700">Click &quot;Create a new wallet&quot;</p>
                 </div>
               </li>
               <li className="flex items-start gap-3">
@@ -197,7 +197,7 @@ const UserGuidePage = () => {
               <li className="flex items-start gap-3">
                 <span className="w-6 h-6 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">6</span>
                 <div>
-                  <p className="text-gray-700">Click "Congratulations" - your wallet is now created! </p>
+                  <p className="text-gray-700">Click &quot;Congratulations&quot; - your wallet is now created! </p>
                 </div>
               </li>
             </ol>
@@ -245,19 +245,19 @@ const UserGuidePage = () => {
               <li className="flex items-start gap-3">
                 <span className="w-6 h-6 bg-purple-100 text-purple-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">2</span>
                 <div>
-                  <p className="text-gray-700">Click the "Connect MetaMask" button (with the 🦊 fox icon)</p>
+                  <p className="text-gray-700">Click the &quot;Connect MetaMask&quot; button (with the 🦊 fox icon)</p>
                 </div>
               </li>
               <li className="flex items-start gap-3">
                 <span className="w-6 h-6 bg-purple-100 text-purple-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">3</span>
                 <div>
-                  <p className="text-gray-700">A MetaMask popup will appear asking to connect - click "Next" then "Connect"</p>
+                  <p className="text-gray-700">A MetaMask popup will appear asking to connect - click &quot;Next&quot; then &quot;Connect&quot;</p>
                 </div>
               </li>
               <li className="flex items-start gap-3">
                 <span className="w-6 h-6 bg-purple-100 text-purple-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">4</span>
                 <div>
-                  <p className="text-gray-700">Your wallet address will now appear on the page with a green "Connected" badge</p>
+                  <p className="text-gray-700">Your wallet address will now appear on the page with a green &quot;Connected&quot; badge</p>
                 </div>
               </li>
             </ol>
@@ -311,20 +311,20 @@ const UserGuidePage = () => {
               <li className="flex items-start gap-3">
                 <span className="w-6 h-6 bg-purple-100 text-purple-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">5</span>
                 <div>
-                  <p className="text-gray-700">Click "Submit Verification" - a confirmation modal will appear</p>
+                  <p className="text-gray-700">Click &quot;Submit Verification&quot; - a confirmation modal will appear</p>
                 </div>
               </li>
               <li className="flex items-start gap-3">
                 <span className="w-6 h-6 bg-purple-100 text-purple-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">6</span>
                 <div>
-                  <p className="text-gray-700">Review your details and click "Confirm Verification"</p>
+                  <p className="text-gray-700">Review your details and click &quot;Confirm Verification&quot;</p>
                 </div>
               </li>
               <li className="flex items-start gap-3">
                 <span className="w-6 h-6 bg-purple-100 text-purple-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">7</span>
                 <div>
                   <p className="text-gray-700 font-semibold">⚡ MetaMask will popup asking you to approve the transaction and pay gas fees</p>
-                  <p className="text-sm text-gray-600 mt-1">This is normal! Review the gas fee amount and click "Confirm"</p>
+                  <p className="text-sm text-gray-600 mt-1">This is normal! Review the gas fee amount and click &quot;Confirm&quot;</p>
                 </div>
               </li>
               <li className="flex items-start gap-3">
@@ -406,7 +406,7 @@ const UserGuidePage = () => {
                     <div>
                       <p className="text-sm font-semibold text-gray-800">Statement Text (Required)</p>
                       <p className="text-xs text-gray-600">The political commitment you're making. Be clear and specific.</p>
-                      <p className="text-xs text-gray-500 italic mt-1">Example: "I commit to reducing carbon emissions by 50% by 2030"</p>
+                      <p className="text-xs text-gray-500 italic mt-1">Example: &quot;I commit to reducing carbon emissions by 50% by 2030&quot;</p>
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-gray-800">Author</p>
@@ -436,7 +436,7 @@ const UserGuidePage = () => {
               <li className="flex items-start gap-3">
                 <span className="w-6 h-6 bg-green-100 text-green-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">5</span>
                 <div>
-                  <p className="text-gray-700">Click "Submit Statement"</p>
+                  <p className="text-gray-700">Click &quot;Submit Statement&quot;</p>
                 </div>
               </li>
               <li className="flex items-start gap-3">
@@ -449,9 +449,9 @@ const UserGuidePage = () => {
                       <li>• Transaction type: Contract Interaction</li>
                       <li>• Gas fee estimate (varies by network congestion)</li>
                       <li>• Total amount (gas fee only, no payment to CivicCommit)</li>
-                      <li>• "Reject" or "Confirm" buttons</li>
+                      <li>• &quot;Reject&quot; or &quot;Confirm&quot; buttons</li>
                     </ul>
-                    <p className="text-xs text-blue-700 mt-2">Click <strong>"Confirm"</strong> to proceed</p>
+                    <p className="text-xs text-blue-700 mt-2">Click <strong>&quot;Confirm&quot;</strong> to proceed</p>
                   </div>
                 </div>
               </li>
@@ -508,7 +508,7 @@ const UserGuidePage = () => {
               <li className="flex items-start gap-3">
                 <span className="w-6 h-6 bg-orange-100 text-orange-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">1</span>
                 <div>
-                  <p className="text-gray-700">Go to <span className="font-semibold">civiccommit.org/public-directory</span> or click "Browse Statements" in the navigation</p>
+                  <p className="text-gray-700">Go to <span className="font-semibold">civiccommit.org/public-directory</span> or click &quot;Browse Statements&quot; in the navigation</p>
                 </div>
               </li>
               <li className="flex items-start gap-3">
@@ -538,7 +538,7 @@ const UserGuidePage = () => {
                   <span className="w-6 h-6 bg-orange-500 text-white rounded text-sm flex items-center justify-center">1</span>
                   Filter by Role
                 </h4>
-                <p className="text-gray-700 mb-2">Click the "Filter by Role" dropdown to show only statements from specific roles:</p>
+                <p className="text-gray-700 mb-2">Click the &quot;Filter by Role&quot; dropdown to show only statements from specific roles:</p>
                 <div className="flex flex-wrap gap-2">
                   <span className="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm">Citizen</span>
                   <span className="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-sm">Politician</span>
@@ -553,7 +553,7 @@ const UserGuidePage = () => {
                   <span className="w-6 h-6 bg-orange-500 text-white rounded text-sm flex items-center justify-center">2</span>
                   Sort Options
                 </h4>
-                <p className="text-gray-700 mb-2">Click the "Sort" dropdown to organize statements:</p>
+                <p className="text-gray-700 mb-2">Click the &quot;Sort&quot; dropdown to organize statements:</p>
                 <ul className="text-sm text-gray-600 space-y-1 ml-6">
                   <li>• <strong>Newest First:</strong> Most recent statements appear first</li>
                   <li>• <strong>Oldest First:</strong> Historical statements from earliest submissions</li>
@@ -583,7 +583,7 @@ const UserGuidePage = () => {
                 <ul className="text-sm text-gray-600 space-y-1 ml-6">
                   <li>• Select <strong>Start Date</strong> (dd-mm-yyyy format)</li>
                   <li>• Select <strong>End Date</strong> (dd-mm-yyyy format)</li>
-                  <li>• Click "Apply" to filter statements within that timeframe</li>
+                  <li>• Click &quot;Apply&quot; to filter statements within that timeframe</li>
                   <li>• Great for tracking promises during election periods!</li>
                 </ul>
               </div>
@@ -595,7 +595,7 @@ const UserGuidePage = () => {
                 </h4>
                 <p className="text-gray-700 mb-2">Use the search bar to find specific topics or keywords:</p>
                 <div className="bg-gray-50 rounded-lg p-3">
-                  <p className="text-sm text-gray-700">Type keywords like "climate", "healthcare", "jobs" to find relevant statements</p>
+                  <p className="text-sm text-gray-700">Type keywords like &quot;climate&quot;, &quot;healthcare&quot;, &quot;jobs&quot; to find relevant statements</p>
                   <p className="text-xs text-gray-500 mt-1">Search looks through statement text and metadata</p>
                 </div>
               </div>
