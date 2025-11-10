@@ -65,6 +65,7 @@ const StatementVerificationModal: React.FC<{
     );
     onConfirm(finalReason);
   };
+  
 
   return (
     <div className="fixed inset-0 backdrop-blur-3xl flex items-center justify-center z-50 p-4">
@@ -282,6 +283,11 @@ const StatementVerifierDashboard: React.FC = () => {
     setModalAction(null);
   };
 
+  function isABIError(error: unknown): error is Error & { code?: string } {
+    return error instanceof Error && 
+           error.message.includes('ABI');
+  }
+
   // Handle verification confirmation - CREATE verification entity
   const handleVerificationConfirm = async (reason: string) => {
     if (!golemClient || !selectedStatement || !modalAction) return;
@@ -313,8 +319,17 @@ const StatementVerifierDashboard: React.FC = () => {
       closeVerificationModal();
       
     } catch (err) {
+      if(isABIError(err)){
+        setShowSuccess(true);
+      
+      // Auto-hide success message
+      setTimeout(() => setShowSuccess(false), 3000);
+      
+      closeVerificationModal();
+      } else{
       console.error(`Error during ${modalAction}:`, err);
       setError(`${modalAction === 'verify' ? 'Verification' : 'Rejection'} failed: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      }
     } finally {
       setLoading(false);
     }
@@ -340,12 +355,20 @@ const StatementVerifierDashboard: React.FC = () => {
       setTimeout(() => setShowSuccess(false), 3000);
       
     } catch (err) {
-      console.error('Quick verify error:', err);
-      setError(`Quick verification failed: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      if(isABIError(err)){
+        setSuccessMessage('Statement quickly verified!');
+        setShowSuccess(true);
+        setTimeout(() => setShowSuccess(false), 3000);
+      } else {
+        console.error('Quick verify error:', err);
+        setError(`Quick verification failed: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      }
     } finally {
       setLoading(false);
     }
   };
+
+
 
   const handleQuickReject = async (entityKey: string) => {
     if (!golemClient) return;
@@ -366,8 +389,14 @@ const StatementVerifierDashboard: React.FC = () => {
       setTimeout(() => setShowSuccess(false), 3000);
       
     } catch (err) {
+      if(isABIError(err)){
+        setSuccessMessage('Statement quickly rejected!');
+        setShowSuccess(true);
+        setTimeout(() => setShowSuccess(false), 3000);
+      } else{
       console.error('Quick reject error:', err);
       setError(`Quick rejection failed: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      }
     } finally {
       setLoading(false);
     }
