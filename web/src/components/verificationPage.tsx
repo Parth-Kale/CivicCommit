@@ -125,7 +125,7 @@ const VerificationModal: React.FC<{
               </label>
               <select
                 id="customStatus"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full text-gray-700 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 value={customStatus}
                 onChange={(e) => setCustomStatus(e.target.value)}
               >
@@ -144,7 +144,7 @@ const VerificationModal: React.FC<{
             <textarea
               id="reason"
               rows={3}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+              className="w-full px-3 py-2 border border-gray-300 text-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
               placeholder={
                 action === 'verify' 
                   ? 'Add any notes about this verification...' 

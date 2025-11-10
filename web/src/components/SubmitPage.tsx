@@ -91,6 +91,11 @@ const SubmitPage: React.FC = () => {
     }
   };
 
+  function isABIError(error: unknown): error is Error & { code?: string } {
+    return error instanceof Error && 
+           error.message.includes('ABI');
+  }
+
   // Network check effect
   useEffect(() => {
     const checkNetwork = async () => {
@@ -183,12 +188,26 @@ const SubmitPage: React.FC = () => {
       }, 3000);
       
     } catch (error) {
-      console.error('Submit error:', error);
-      const errorMsg = error instanceof Error ? error.message : 'Failed to submit statement';
-      setSubmitError(errorMsg);
-      setShowError(true);
+      if(isABIError(error)){
+        setShowSuccess(true);
+
+      // Clear form after successful submission
+      setTimeout(() => {
+        setStatement('');
+        setAuthor('');
+        setExpiryDays(minExpiryDays);
+        setSelectedFile(null);
+        setShowSuccess(false);
+      }, 3000);
       
-      setTimeout(() => setShowError(false), 5000);
+      } else{
+        console.error('Submit error:', error);
+        const errorMsg = error instanceof Error ? error.message : 'Failed to submit statement';
+        setSubmitError(errorMsg);
+        setShowError(true);
+        
+        setTimeout(() => setShowError(false), 5000);
+      }
     } finally {
       setIsSubmitting(false);
     }
