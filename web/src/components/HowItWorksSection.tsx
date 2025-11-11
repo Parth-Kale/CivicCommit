@@ -169,7 +169,7 @@ const HowItWorksSection: React.FC = () => {
         </div>
 
           <div className="flex gap-6 flex-wrap justify-center slide-up p-8" style={{ animationDelay: "0.4s" }}>
-            <Link href="/verificationinfo" className="shadow-hover" scroll={true}>
+            <Link href="/how-verification-works" className="shadow-hover" scroll={true}>
               <Button size="lg" variant="primary" className="shadow-button-1">
                 How Verification Works
               </Button>
