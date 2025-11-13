@@ -748,3 +748,59 @@ export async function getVerificationQueries(
     throw new Error(`Failed to query verification queries: ${(e as Error).message}`);
   }
 }
+
+/**
+ * Query user verification entities (verifier decisions)
+ */
+export async function getUserVerifications(
+  client: GolemBaseClient,
+  status?: string
+): Promise<GolemEntity[]> {
+  try {
+    let query = 'project="CivicCommit" && type="user_verification"';
+    
+    if (status) {
+      query += ` && status="${status}"`;
+    }
+
+    console.log('DEBUG: Querying user verifications with:', query);
+    const results = await client.queryEntities(query);
+    
+    const processedEntities = await Promise.all(
+      results.map(async (entity: any) => {
+        try {
+          const metadata = await client.getEntityMetaData(entity.entityKey);
+          
+          const stringAnnotations = metadata.stringAnnotations?.reduce((acc: any, ann: any) => {
+            acc[ann.key] = ann.value;
+            return acc;
+          }, {});
+          
+          const numericAnnotations = metadata.numericAnnotations?.reduce((acc: any, ann: any) => {
+            acc[ann.key] = ann.value;
+            return acc;
+          }, {});
+
+          return {
+            entityKey: entity.entityKey,
+            content: decoder.decode(entity.storageValue),
+            metadata: {
+              expiresAtBlock: metadata.expiresAtBlock.toString(),
+              owner: metadata.owner,
+              stringAnnotations,
+              numericAnnotations
+            }
+          };
+        } catch (e) {
+          console.error(`Error processing entity ${entity.entityKey}:`, e);
+          return null;
+        }
+      })
+    );
+
+    return processedEntities.filter(entity => entity !== null);
+  } catch (e) {
+    console.error('Error querying user verifications:', e);
+    throw new Error(`Failed to query user verifications: ${(e as Error).message}`);
+  }
+}
