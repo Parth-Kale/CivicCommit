@@ -16,8 +16,8 @@ const HomePage = () => {
      <HeroSection />
      <PublicDirectorySection />
      <HowItWorksSection />
-     <PoweredByArkiv/>
      <WhyCivicCommitSection />
+     <PoweredByArkiv/>
      <CTASection />
     <Footer />
     </div>

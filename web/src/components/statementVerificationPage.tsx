@@ -129,7 +129,7 @@ const StatementVerificationModal: React.FC<{
             <textarea
               id="reason"
               rows={3}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent resize-none"
+              className="w-full px-3 py-2 border text-gray-600 border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent resize-none"
               placeholder={
                 action === 'verify' 
                   ? 'Add any notes about this validation...' 
