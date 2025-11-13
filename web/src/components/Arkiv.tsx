@@ -102,7 +102,7 @@ const PoweredByArkiv: React.FC = () => {
                   <p className="text-lg text-gray-700 leading-relaxed">
                     Web3 technology empowers citizens with unprecedented access to political data. 
                     Arkiv&apos;s blockchain infrastructure creates a permanent, tamper-proof ledger where 
-                    every political commitment lives forever—accessible, verifiable, and accountable 
+                    every political commitment lives forever-accessible, verifiable, and accountable 
                     to the people it serves.
                   </p>
                 </div>
@@ -156,8 +156,8 @@ const PoweredByArkiv: React.FC = () => {
         <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-3xl p-8 md:p-10 shadow-2xl mb-12">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center text-white">
             <div>
-              <div className="text-4xl md:text-5xl font-bold mb-2">500+</div>
-              <div className="text-sm md:text-base text-blue-100">Statements Stored</div>
+              <div className="text-4xl md:text-5xl font-bold mb-2">1000+</div>
+              <div className="text-sm md:text-base text-blue-100">Statements aimed to track </div>
             </div>
             <div>
               <div className="text-4xl md:text-5xl font-bold mb-2">24/7</div>
@@ -183,7 +183,7 @@ const PoweredByArkiv: React.FC = () => {
             </p>
             <div className="flex flex-wrap justify-center gap-4">
               <a
-                href="https://arkiv.io"
+                href="https://arkiv.network/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300"
@@ -193,10 +193,12 @@ const PoweredByArkiv: React.FC = () => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
                 </svg>
               </a>
+              <Link href="https://arkiv.network/docs">
               <button className="inline-flex items-center gap-3 px-8 py-4 bg-white text-gray-800 font-semibold rounded-xl border-2 border-gray-300 hover:border-blue-600 shadow-md hover:shadow-lg transform hover:scale-105 transition-all duration-300">
                 <span className="text-2xl">📖</span>
                 View Documentation
               </button>
+              </Link>
             </div>
           </div>
         </div>
