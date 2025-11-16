@@ -322,69 +322,107 @@ const VerifierDashboard: React.FC = () => {
     console.log('🔄 DEBUG: processCombinedData START');
     
     const userLatestQueries = new Map<string, VerificationQuery>();
-    const userVerificationMap = new Map<string, UserVerification>();
+    const userLatestQueriesByWallet = new Map<string, VerificationQuery>(); // NEW: Track latest by wallet only
+    const userVerificationMap = new Map<string, UserVerification[]>();
     
-    // Group verifications by user wallet address (case-insensitive)
+    // Group verifications by user wallet address AND role (case-insensitive)
     userVerifications.forEach(verification => {
       const userWallet = verification.metadata?.stringAnnotations?.user_wallet_address;
-      if (userWallet) {
+      const role = verification.metadata?.stringAnnotations?.role;
+      
+      if (userWallet && role) {
         const normalizedWallet = userWallet.toLowerCase().trim();
-        userVerificationMap.set(normalizedWallet, verification);
-        console.log(`🗺️ DEBUG: Mapped verification for wallet "${normalizedWallet}" with status: ${verification.metadata?.stringAnnotations?.status}`);
+        const key = `${normalizedWallet}_${role}`;
+        
+        if (!userVerificationMap.has(key)) {
+          userVerificationMap.set(key, []);
+        }
+        userVerificationMap.get(key)!.push(verification);
+        console.log(`🗺️ DEBUG: Mapped verification for wallet "${normalizedWallet}", role "${role}" with status: ${verification.metadata?.stringAnnotations?.status}`);
       }
     });
     
     console.log(`🗂️ DEBUG: userVerificationMap size: ${userVerificationMap.size}`);
     
-    // Sort queries by timestamp and get latest per user
+    // Sort queries by timestamp and get latest per user+role AND latest per wallet
     const sortedQueries = [...verificationQueries].sort((a, b) => {
       const timeA = a.metadata?.numericAnnotations?.timestamp || 0;
       const timeB = b.metadata?.numericAnnotations?.timestamp || 0;
       return timeB - timeA; // Descending - newest first
     });
     
-    // Get latest query per user (case-insensitive)
+    // Get latest query per user+role (case-insensitive)
     sortedQueries.forEach(query => {
       const userWallet = query.metadata?.stringAnnotations?.wallet_address;
-      if (userWallet) {
+      const role = query.metadata?.stringAnnotations?.role;
+      
+      if (userWallet && role) {
         const normalizedWallet = userWallet.toLowerCase().trim();
-        if (!userLatestQueries.has(normalizedWallet)) {
-          userLatestQueries.set(normalizedWallet, query);
-          console.log(`⭐ DEBUG: Set latest query for wallet "${normalizedWallet}"`);
+        const key = `${normalizedWallet}_${role}`;
+        const walletOnlyKey = normalizedWallet; // NEW: Key for wallet-only tracking
+        
+        // Track latest by wallet+role (for role-specific status)
+        if (!userLatestQueries.has(key)) {
+          userLatestQueries.set(key, query);
+          console.log(`⭐ DEBUG: Set latest query for wallet "${normalizedWallet}", role "${role}"`);
+        }
+        
+        // NEW: Track latest by wallet only (for duplicate detection)
+        if (!userLatestQueriesByWallet.has(walletOnlyKey)) {
+          userLatestQueriesByWallet.set(walletOnlyKey, query);
+          console.log(`🆕 DEBUG: Set latest query for wallet "${normalizedWallet}" (any role)`);
         }
       }
     });
     
     console.log(`📈 DEBUG: userLatestQueries size: ${userLatestQueries.size}`);
+    console.log(`👤 DEBUG: userLatestQueriesByWallet size: ${userLatestQueriesByWallet.size}`);
     
     // Create combined data with enhanced matching
     const combined: CombinedVerificationData[] = verificationQueries.map(query => {
       const userWallet = query.metadata?.stringAnnotations?.wallet_address || '';
       const normalizedWallet = userWallet.toLowerCase().trim();
       const role = query.metadata?.stringAnnotations?.role || '';
-      const timestamp = query.metadata?.numericAnnotations?.timestamp || 0;
+      const queryTimestamp = query.metadata?.numericAnnotations?.timestamp || 0;
       
-      const verification = userVerificationMap.get(normalizedWallet);
-      const isLatest = userLatestQueries.get(normalizedWallet)?.entityKey === query.entityKey;
+      const key = `${normalizedWallet}_${role}`;
+      const walletOnlyKey = normalizedWallet; // NEW: Key for wallet-only
+      const verificationsForRole = userVerificationMap.get(key) || [];
+      
+      // CHANGED: Use different logic for role-specific latest vs wallet-specific latest
+      const isLatestForRole = userLatestQueries.get(key)?.entityKey === query.entityKey;
+      const isLatestForWallet = userLatestQueriesByWallet.get(walletOnlyKey)?.entityKey === query.entityKey;
+      
+      // Find the most recent verification that's NEWER than this query
+      const relevantVerification = verificationsForRole
+        .filter(verification => {
+          const verificationTimestamp = verification.metadata?.numericAnnotations?.timestamp || 0;
+          return verificationTimestamp > queryTimestamp; // Only consider verifications newer than the query
+        })
+        .sort((a, b) => {
+          const timeA = a.metadata?.numericAnnotations?.timestamp || 0;
+          const timeB = b.metadata?.numericAnnotations?.timestamp || 0;
+          return timeB - timeA; // Get the most recent verification
+        })[0]; // Take the most recent one
       
       let status: 'pending' | 'verified' | 'rejected' = 'pending';
-      if (verification) {
-        const verificationStatus = verification.metadata?.stringAnnotations?.status;
+      if (relevantVerification) {
+        const verificationStatus = relevantVerification.metadata?.stringAnnotations?.status;
         status = (verificationStatus === 'verified' || verificationStatus === 'rejected') 
           ? verificationStatus 
           : 'pending';
       }
       
-      console.log(`🔗 DEBUG Combined: wallet="${normalizedWallet}", verification_found=${!!verification}, status="${status}", isLatest=${isLatest}`);
+      console.log(`🔗 DEBUG Combined: wallet="${normalizedWallet}", role="${role}", status="${status}", isLatestForRole=${isLatestForRole}, isLatestForWallet=${isLatestForWallet}`);
       
       return {
         query,
-        verification,
+        verification: relevantVerification,
         status,
-        isLatest,
+        isLatest: isLatestForWallet, // CHANGED: Use wallet-only for duplicate detection
         userWalletAddress: userWallet,
         role,
-        timestamp
+        timestamp: queryTimestamp
       };
     });
     
