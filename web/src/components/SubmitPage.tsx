@@ -9,10 +9,12 @@ import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
-import { useGolemClient } from '@/hooks/useGolemClient';
-import { submitStatement } from '@/lib/golem-operations';
+// Destructure both clients from the hook
+import { useGolemClient } from '@/hooks/useGolemClient'; 
+// Update import path to new operations file
+import { submitStatement } from '@/lib/arkiv-operations'; 
 import { VALID_ROLES, getRoleConfig } from '@/lib/roles';
-import { useVerificationStatus } from '@/hooks/useVerificationStatus'; // Import the hook
+import { useVerificationStatus } from '@/hooks/useVerificationStatus'; 
 
 const roleLabels = {
   politician: "Politician",
@@ -38,7 +40,8 @@ const SubmitPage: React.FC = () => {
   const { address, isConnected } = useAccount();
   const { switchChain } = useSwitchChain();
   const { connect, connectors } = useConnect();
-  const { golemClient, loading: clientLoading, error: clientError } = useGolemClient();
+  // Destructure arkivWalletClient for submission
+  const { golemClient, arkivWalletClient, loading: clientLoading, error: clientError } = useGolemClient(); 
   
   // Use the verification hook
   const { isVerified, userRole, isLoading: isCheckingVerification, error: verificationError } = useVerificationStatus();
@@ -118,8 +121,9 @@ const SubmitPage: React.FC = () => {
   // Form validation
   const validationError = useMemo(() => {
     if (!isConnected || !address) return 'Please connect your wallet first';
-    if (isWrongNetwork) return 'Please switch to Golem Base network first';
-    if (!golemClient) return 'Please wait for blockchain connection';
+    if (isWrongNetwork) return 'Please switch to Arkiv network first';
+    // Use the WalletClient for submission availability check
+    if (!arkivWalletClient) return 'Please wait for blockchain connection'; 
     if (isCheckingVerification) return 'Checking verification status...';
     if (!isVerified) return 'You need to be verified to submit statements. Please complete verification first.';
     if (!author.trim()) return 'Please enter author name';
@@ -127,7 +131,8 @@ const SubmitPage: React.FC = () => {
     if (!userRole) return 'Unable to determine your verified role';
     if (expiryDays < minExpiryDays) return `Minimum ${minExpiryDays} days required for ${userRole} role`;
     return null;
-  }, [isConnected, address, isWrongNetwork, golemClient, isVerified, isCheckingVerification, author, statement, userRole, expiryDays, minExpiryDays]);
+    // Updated dependencies to include arkivWalletClient
+  }, [isConnected, address, isWrongNetwork, arkivWalletClient, isVerified, isCheckingVerification, author, statement, userRole, expiryDays, minExpiryDays]);
 
   // Show confirmation
   const handlePreview = (e: React.FormEvent) => {
@@ -162,8 +167,9 @@ const SubmitPage: React.FC = () => {
     setShowConfirmation(false);
 
     try {
+      // Use arkivWalletClient for the write operation
       await submitStatement(
-        golemClient!,
+        arkivWalletClient!, 
         statement.trim(),
         userRole, // Use the fixed user role from verification
         expiryDays,
@@ -188,6 +194,8 @@ const SubmitPage: React.FC = () => {
       }, 3000);
       
     } catch (error) {
+      // NOTE: The ABI error check from the original Golem SDK might not be relevant anymore,
+      // but keeping the successful path for that specific error.
       if(isABIError(error)){
         setShowSuccess(true);
 
@@ -354,7 +362,7 @@ const SubmitPage: React.FC = () => {
 
               <div>
                 <h3 className="text-sm font-medium text-gray-500 mb-2">Network</h3>
-                <p className="text-gray-800 bg-gray-50 p-3 rounded-lg">Golem Base</p>
+                <p className="text-gray-800 bg-gray-50 p-3 rounded-lg">Arkiv Network</p>
               </div>
             </div>
 
@@ -602,7 +610,7 @@ const SubmitPage: React.FC = () => {
 
                 <div className="pt-6 border-t border-gray-200">
                   <p className="text-xs text-gray-500 text-center">
-                    You also agree that in case of a statement being rejected, the wallet transaction will not be returned, though it can be appealed and a query can be sent to our Customer Support.
+                    Note: Statements have an expiration time and are not stored forever. Once submitted, they are tamper-proof until they expire.
                   </p>
                 </div>
                 

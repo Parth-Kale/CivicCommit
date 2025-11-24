@@ -101,7 +101,7 @@ const HowItWorksSection: React.FC = () => {
             ))}
           </div>
 
-          {/* Illustration */}
+          {/* Illustration/Info */}
           <div className="flex-1 space-y-10">
             <div className="text-center p-8 bg-gradient-to-br from-red-50 to-white rounded-2xl shadow-elegant slide-up" style={{ animationDelay: "0.6s" }}>
               <h4 className="text-2xl font-bold text-black mb-4">Community Powered</h4>
@@ -128,42 +128,17 @@ const HowItWorksSection: React.FC = () => {
               </div>
             </div>
 
-                {/* Real Examples Preview */}
-            <div className="mb-16 fade-in">
-              <h3 className="text-2xl font-bold text-center mb-8 text-black/60">Real-Time Promise Tracking [COMING SOON!]</h3>
-              <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-                {realExamples.map((example, index) => (
-                  <div 
-                    key={index}
-                    className="p-6 rounded-xl bg-white border border-gray-200 shadow-elegant hover:shadow-hover transition-all duration-300"
-                  >
-                    <div className="flex items-start gap-4">
-                      <div className={`w-3 h-3 rounded-full mt-2 ${
-                        example.status === "On Track" ? "bg-green-500" : 
-                        example.status === "In Progress" ? "bg-yellow-500" : "bg-red-500"
-                      }`}></div>
-                      <div className="flex-1">
-                        <p className="text-lg font-semibold text-black mb-2">{example.promise}</p>
-                        <div className="flex justify-between items-center text-sm text-gray-600">
-                          <span>{example.politician}</span>
-                          <span className={`px-2 py-1 rounded-full ${
-                            example.status === "On Track" ? "bg-green-100 text-green-800" : 
-                            example.status === "In Progress" ? "bg-yellow-100 text-yellow-800" : "bg-red-100 text-red-800"
-                          }`}>
-                            {example.status}
-                          </span>
-                        </div>
-                        {example.progress && (
-                          <div className="mt-2 text-sm text-gray-700">
-                            Progress: {example.progress}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                {/* Arkiv Powered Block - Replaced "Real Examples Preview" with the new logic if intended as a replacement for the "Technology Advantage" rewrite */}
+            <div className="mb-16 fade-in p-8 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl shadow-elegant slide-up" style={{ animationDelay: "0.8s" }}>
+              <h4 className="text-2xl font-bold text-black mb-3">Powered by Arkiv: Why we use Arkiv</h4>
+              <p className="text-lg text-gray-700 leading-relaxed mb-4">
+                The <Link href="https://arkiv.network/" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline font-semibold">Arkiv network</Link> creates a permanent, tamper-proof record of every submitted promise and its evidence. That means promises and verifications can be independently checked today — without relying on any single organization.
+              </p>
+              <p className="text-sm text-blue-800">
+                This immutability ensures promises and their evidence can't be silently altered, which is important so voters and journalists can verify claims years later.
+              </p>
             </div>
+            {/* End Arkiv Powered Block */}
 
           </div>
         </div>

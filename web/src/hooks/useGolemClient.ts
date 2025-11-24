@@ -1,115 +1,97 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { useAccount } from 'wagmi';
-import { AccountData, createClient, GolemBaseClient } from 'golem-base-sdk';
-import { Eip1193Provider } from 'ethers';
+import { useAccount } from 'wagmi'; 
+import { 
+  createPublicClient, 
+  createWalletClient, 
+  http, 
+  custom, 
+  type Chain, 
+} from '@arkiv-network/sdk';
+import { kaolin } from '@/lib/wagmi'; 
 
+// Import the extended types defined in arkiv-operations.ts
+import { 
+  ArkivPublicClient, 
+  ArkivWalletClient 
+} from '@/lib/arkiv-operations';
 
-// Allowed Method list, add something here if needed.
-const ALLOWED_METHODS = new Set([
-  'eth_accounts', 'eth_chainId', 'eth_sendTransaction',
-  'eth_getTransactionReceipt', 'eth_blockNumber', 'eth_getTransactionByHash',
-  'eth_getBlockByNumber','eth_blockNumber', 'eth_requestAccounts', 'eth_call'
-]);
+// The returned client pair interface
+interface ClientPair {
+  publicClient: ArkivPublicClient;
+  walletClient: ArkivWalletClient;
+}
 
 export function useGolemClient() {
-  const [golemClient, setGolemClient] = useState<GolemBaseClient | null>(null);
+  const [arkivClientPair, setArkivClientPair] = useState<ClientPair | null>(null); 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const { address, isConnected } = useAccount();
+  const { address, isConnected, connector, status } = useAccount(); // Added status
 
   useEffect(() => {
-    // If not connected, reset state
-    if (!isConnected || !address) {
-      setGolemClient(null);
-      setLoading(false);
+    // Check for a stable, connected state
+    if (status !== 'connected' || !address || !connector) {
+      setArkivClientPair(null);
+      setLoading(status === 'connecting'); // Only loading if actively trying to connect
       setError(null);
       return;
     }
 
-    const initializeClient = async () => {
+    const initializeClients = async () => {
       setLoading(true);
       setError(null);
 
       try {
-        if (typeof window === 'undefined' || !(window as any).ethereum) {
-          throw new Error('MetaMask not found');
+        // CRITICAL FIX: Ensure connector has getProvider method, which is generally available
+        // only when status is 'connected' and the connector is fully initialized.
+        if (typeof connector.getProvider !== 'function') {
+           throw new Error('Connector is not ready to provide a Web3 provider.');
         }
-
-        const ethereum = (window as any).ethereum;
         
-        const ethereumProvider: Eip1193Provider = {
-          request: async (args: { method: string; params?: unknown[] }): Promise<unknown> => {
-            
-
-            //Only using allowed methods to be used
-            //console.log('Method called:', args.method, 'Params:', args.params);
-
-            if(!ALLOWED_METHODS.has(args.method)){
-              throw new Error(`Method ${args.method} is not allowed broski.`);
-            }
-            
-            // console.log("TEST: After the ALLOWED METHODS if statement");
-
-                // Validate that method is a non-empty string
-              if (!args.method || typeof args.method !== 'string') {
-                throw new Error('Method must be a non-empty string');
-              }
-              
-              try {
-                return await ethereum.request(args);
-              } catch (err) {
-                console.error('Ethereum request failed:', args.method, err);
-                throw err;
-              }
-            
-          }
-        };
-
-        const accountData: AccountData = {
-          tag: 'ethereumprovider',
-          data: ethereumProvider
-        };
+        const provider = await connector.getProvider();
         
+        // 1. Create Arkiv Public Client 
+        const publicClientInstance = createPublicClient({
+          chain: kaolin as unknown as Chain, 
+          transport: http(), 
+        });
 
-        try{
-          const client = await createClient(
-            60138453025,
-            accountData,
-            'https://kaolin.hoodi.arkiv.network/rpc',
-            'wss://kaolin.hoodi.arkiv.network/rpc/ws'
-          );
+        // 2. Create Arkiv Wallet Client 
+        const walletClientInstance = createWalletClient({
+            chain: kaolin as unknown as Chain, 
+            transport: custom(provider as any), 
+            account: address as `0x${string}`, 
+        });
 
-          await client.getOwnerAddress();
-          
-          setGolemClient(client);
-        }
-        catch(error){
-          throw new Error('Failed to establish connection');
-        }
+        const arkivPublicClient = publicClientInstance as unknown as ArkivPublicClient;
+        const arkivWalletClient = walletClientInstance as unknown as ArkivWalletClient;
+        
+        await arkivPublicClient.getChainId();
+
+        setArkivClientPair({
+            publicClient: arkivPublicClient,
+            walletClient: arkivWalletClient,
+        });
         
       } catch (err) {
-        console.error('Golem client initialization error:', err);
-        setError(err instanceof Error ? err.message : 'Failed to initialize Golem client');
+        console.error('Arkiv client initialization error:', err);
+        // Clear clients on error
+        setArkivClientPair(null);
+        setError(err instanceof Error ? err.message : 'Failed to initialize Arkiv client');
       } finally {
         setLoading(false);
       }
     };
 
-    initializeClient();
-  }, [isConnected, address]);
+    initializeClients();
+  // Added 'status' to dependency array for better state tracking
+  }, [status, address, connector]); 
 
-  const getUserRole = (address: string | undefined): string => {
-    if (!address) return 'anonymous';
-    
-    const ADMIN_ADDRESSES = ['0xYourAdminAddress1', '0xYourAdminAddress2'];
-    const MODERATOR_ADDRESSES = ['0xModeratorAddress1', '0xModeratorAddress2'];
-    
-    if (ADMIN_ADDRESSES.includes(address)) return 'admin';
-    if (MODERATOR_ADDRESSES.includes(address)) return 'moderator';
-    
-    return 'user';
+
+  return { 
+    golemClient: arkivClientPair?.publicClient || null, 
+    arkivWalletClient: arkivClientPair?.walletClient || null, 
+    loading, 
+    error,
   };
-
-  return { golemClient, loading, error, userRole: getUserRole(address) };
 }

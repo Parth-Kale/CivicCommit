@@ -176,7 +176,7 @@ const VerificationProcessPage = () => {
     },
     {
       question: "Is there a fee for verification?",
-      answer: "Yes, there's a one-time blockchain transaction fee to cover network costs. This is paid directly to the Arkhiv network, not to CivicCommit. The fee varies based on network congestion."
+      answer: "Yes, there's a one-time blockchain transaction fee to cover network costs. This is paid directly to the Arkiv network, not to CivicCommit. The fee varies based on network congestion."
     },
     {
       question: "What happens to the personal information I provide?",
@@ -401,7 +401,14 @@ const VerificationProcessPage = () => {
                 </button>
                 {openFAQ === index && (
                   <div className="px-6 pb-5 text-gray-700 leading-relaxed border-t border-gray-100 pt-4">
-                    {faq.answer}
+                    {/* Updated text for fee question (index 10) */}
+                    {index === 10 ? (
+                      <p>
+                        Yes, there's a one-time blockchain transaction fee to cover network costs. This is paid directly to the <Link href="https://arkiv.network/" target="_blank" rel="noopener noreferrer" className="text-red-600 hover:underline">Arkiv network</Link>, not to CivicCommit. The fee varies based on network congestion.
+                      </p>
+                    ) : (
+                      faq.answer
+                    )}
                   </div>
                 )}
               </div>
@@ -460,7 +467,7 @@ const VerificationProcessPage = () => {
           </div>
           
           <p className="mt-8 text-gray-400">
-            Questions? Email us at <a href="mailto:civiccommit@gmail.com" className="text-red-400 hover:text-red-300 underline">civic-commit@gmail.com</a>
+            Questions? Email us at <a href="mailto:civic-commit@gmail.com" className="text-red-400 hover:text-red-300 underline">civic-commit@gmail.com</a>
           </p>
         </div>
       </section>

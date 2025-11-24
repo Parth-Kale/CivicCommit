@@ -6,12 +6,12 @@ import Footer from '@/components/Footer';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 import { useGolemClient } from '@/hooks/useGolemClient';
+
 import { 
   getVerificationQueries, 
   createUserVerification,
-  getUserVerificationStatus,
-  getUserVerifications
-} from '@/lib/golem-operations';
+  getUserVerifications // FIX: Using getUserVerifications (plural) for all entities
+} from '@/lib/arkiv-operations';
 import { VALID_ROLES, isRoleValid } from '@/lib/roles';
 import Link from 'next/link';
 
@@ -261,10 +261,12 @@ const VerifierDashboard: React.FC = () => {
   const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(true);
   const [showDuplicates, setShowDuplicates] = useState(false);
   
-  const { golemClient, loading: clientLoading, error: clientError } = useGolemClient();
+  // Destructure both clients
+  const { golemClient, arkivWalletClient, loading: clientLoading, error: clientError } = useGolemClient();
 
   // Retrieve all data function
   const retrieveData = useCallback(async () => {
+    // Check for Public Client (golemClient) for read operations
     if (!golemClient) return;
   
     setLoading(true);
@@ -273,19 +275,19 @@ const VerifierDashboard: React.FC = () => {
     try {
       console.log('🔍 DEBUG: Retrieving data for verifier dashboard...');
       
-      // Get ALL verification queries (user requests)
-      const allQueryEntities = await getVerificationQueries(golemClient);
+      // Get ALL verification queries (user requests) - Use Public Client
+      const allQueryEntities = await getVerificationQueries(golemClient); 
       console.log('📋 DEBUG: Raw verification queries:', allQueryEntities);
       setVerificationQueries(allQueryEntities);
       
-      // Get ALL user verifications to determine status - USING NEW FUNCTION
+      // Get ALL user verifications to determine status - Use Public Client
       console.log('🔄 DEBUG: Fetching user_verification entities...');
       
       let allUserVerifications: UserVerification[] = [];
       
       try {
-        // Use the new function to get user verification entities
-        allUserVerifications = await getUserVerifications(golemClient);
+        // FIX: Use getUserVerifications (plural) which takes an optional status argument (zero provided).
+        allUserVerifications = await getUserVerifications(golemClient); 
         console.log('✅ DEBUG: Found user verifications:', allUserVerifications.length);
         
         // Debug: Check what we found
@@ -315,7 +317,7 @@ const VerifierDashboard: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [golemClient]);
+  }, [golemClient]); // Dependency remains on golemClient (Public Client)
 
   // Combine verification queries with user verifications to determine status
   const processCombinedData = useCallback((): CombinedVerificationData[] => {
@@ -544,7 +546,8 @@ const VerifierDashboard: React.FC = () => {
 
   // Handle verification confirmation - CREATE user verification entity
   const handleVerificationConfirm = async (reason: string, customStatus?: string) => {
-    if (!golemClient || !selectedQuery || !modalAction) return;
+    // Check for Wallet Client (arkivWalletClient) for write operation
+    if (!arkivWalletClient || !selectedQuery || !modalAction) return; 
   
     try {
       setLoading(true);
@@ -563,7 +566,7 @@ const VerifierDashboard: React.FC = () => {
       
       const transactionSuccessful = await handleTransaction(
         () => createUserVerification(
-          golemClient,
+          arkivWalletClient, // Use Wallet Client
           userWalletAddress,
           role,
           expectedStatus,
@@ -606,7 +609,8 @@ const VerifierDashboard: React.FC = () => {
     role: string, 
     action: 'verify' | 'reject'
   ) => {
-    if (!golemClient) return;
+    // Check for Wallet Client (arkivWalletClient) for write operation
+    if (!arkivWalletClient) return;
 
     try {
       setLoading(true);
@@ -619,7 +623,7 @@ const VerifierDashboard: React.FC = () => {
 
       const transactionSuccessful = await handleTransaction(
         () => createUserVerification(
-          golemClient,
+          arkivWalletClient, // Use Wallet Client
           userWalletAddress,
           role,
           expectedStatus,
@@ -661,6 +665,7 @@ const VerifierDashboard: React.FC = () => {
     if (!autoRefreshEnabled || !golemClient) return;
 
     const refreshInterval = setInterval(() => {
+      // Refresh logic depends on the Public Client
       if (!loading) {
         retrieveData();
       }
@@ -671,6 +676,7 @@ const VerifierDashboard: React.FC = () => {
 
   // Initial data load
   useEffect(() => {
+    // Data load depends on the Public Client
     if (golemClient && !clientLoading) {
       retrieveData();
     }

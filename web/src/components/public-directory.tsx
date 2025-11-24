@@ -8,9 +8,11 @@ import StatementModal from './StatementModal';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 import Link from 'next/link';
-import { VALID_ROLES, isRoleValid, getRoleConfig } from '@/lib/roles';
-import { useGolemClient } from '@/hooks/useGolemClient';
-import { getStatementVerificationStatus } from '@/lib/golem-operations';
+import { VALID_ROLES, isRoleValid } from '@/lib/roles';
+// Import useGolemClient and use the appropriate client property
+import { useGolemClient } from '@/hooks/useGolemClient'; 
+// Update import path to new operations file
+import { getStatementVerificationStatus } from '@/lib/arkiv-operations'; 
 import { useAccount, useConnect } from 'wagmi';
 
 // Generating role labels and colors from roles.ts
@@ -30,9 +32,12 @@ const roleColors = {
 } as const;
 
 const DirectoryComponent: React.FC = () => {
-  const { address, isConnected } = useAccount();
+  const { isConnected } = useAccount();
   const { connect, connectors } = useConnect();
   const metaMaskConnector = connectors[0];
+  
+  // Get client and client loading state
+  const { golemClient, loading: clientLoading } = useGolemClient(); 
   
   const [selectedStatement, setSelectedStatement] = useState<any>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -44,85 +49,133 @@ const DirectoryComponent: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
+  // Store the enriched/filtered statements
   const [statementsWithStatus, setStatementsWithStatus] = useState<any[]>([]);
   const [showFilters, setShowFilters] = useState(false);
   const [dateRange, setDateRange] = useState<{ start: string; end: string }>({ start: '', end: '' });
   const [expiryFilter, setExpiryFilter] = useState<'all' | 'active' | 'expired'>('all');
   
-  const { statements, loading, error, retrieveStatements } = useRetrieveStatements();
-  const { golemClient } = useGolemClient();
+  // Use the hook to retrieve raw data
+  const { 
+    statements, 
+    loading: statementsLoading, 
+    error: statementsError, 
+    retrieveStatements 
+  } = useRetrieveStatements(); 
+  
+  // Combined Loading State
+  const loading = clientLoading || statementsLoading;
+  const error = statementsError; // Use the error from the retrieval hook
 
-  // Refresh data function with verification status
-  const refreshData = useCallback(async () => {
+  
+  // Function to enrich raw statements with verification status
+  const enrichStatements = useCallback(async (rawStatements: any[]) => {
+    if (!golemClient) {
+        setStatementsWithStatus(rawStatements); // Fallback to raw if client is somehow gone
+        return;
+    }
+    
+    if (rawStatements.length === 0) {
+        setStatementsWithStatus([]);
+        setLastRefresh(new Date());
+        return;
+    }
+
     try {
-      await retrieveStatements();
-      
-      // Update statements with current verification status
-      if (golemClient && statements.length > 0) {
         const updatedStatements = await Promise.all(
-          statements.map(async (statement) => {
-            const verificationStatus = await getStatementVerificationStatus(golemClient, statement.entityKey);
-            return {
-              ...statement,
-              metadata: {
-                ...statement.metadata,
-                stringAnnotations: {
-                  ...statement.metadata.stringAnnotations,
-                  verification_status: verificationStatus
-                }
-              }
-            };
-          })
+            rawStatements.map(async (statement) => {
+                const verificationStatus = await getStatementVerificationStatus(golemClient, statement.entityKey);
+                return {
+                    ...statement,
+                    metadata: {
+                        ...statement.metadata,
+                        stringAnnotations: {
+                            ...statement.metadata.stringAnnotations,
+                            verification_status: verificationStatus
+                        }
+                    }
+                };
+            })
         );
         setStatementsWithStatus(updatedStatements);
-      } else {
-        setStatementsWithStatus(statements);
-      }
-      
-      setLastRefresh(new Date());
+        setLastRefresh(new Date());
     } catch (err) {
-      console.error('Failed to refresh directory data:', err);
+        console.error('Failed to enrich statements with verification status:', err);
+        setStatementsWithStatus(rawStatements);
     }
-  }, [retrieveStatements, golemClient, statements]);
+  }, [golemClient]);
+
+
+  // **HELPER FUNCTIONS (Needed to resolve TS errors)**
+  
+  const clearAllFilters = useCallback(() => {
+    setRoleFilter([]);
+    setStatusFilter([]);
+    setSearchQuery('');
+    setSearchField('all');
+    setDateRange({ start: '', end: '' });
+    setExpiryFilter('all');
+    setCurrentPage(1);
+  }, []);
+
+  const handleItemsPerPageChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
+    setItemsPerPage(Number(e.target.value));
+    setCurrentPage(1);
+  }, []);
+  
+  const handleSearch = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchQuery(e.target.value);
+    setCurrentPage(1);
+  }, []);
+
+  const toggleRoleFilter = useCallback((role: string) => {
+    setRoleFilter(prev => 
+      prev.includes(role) ? prev.filter(r => r !== role) : [...prev, role]
+    );
+    setCurrentPage(1);
+  }, []);
+
+  const toggleStatusFilter = useCallback((status: string) => {
+    setStatusFilter(prev => 
+      prev.includes(status) ? prev.filter(s => s !== status) : [...prev, status]
+    );
+    setCurrentPage(1);
+  }, []);
+
+  
+  // Manual/Interval Refresh Logic: Force fetch raw data, then enrich.
+  const refreshData = useCallback(async () => {
+    if (loading) return; 
+
+    try {
+        await retrieveStatements();
+    } catch (err) {
+        console.error('Manual refresh failed to trigger fetch:', err);
+    }
+  }, [retrieveStatements, loading]);
+
+
+  // FIX: Main Effect to trigger enrichment after statements are fetched by the hook.
+  useEffect(() => {
+    // Only run when statements array changes (i.e., a fresh fetch from the hook)
+    if (statements.length > 0 || !statementsLoading) {
+        enrichStatements(statements);
+    }
+  }, [statements, statementsLoading, enrichStatements]);
+
 
   // Auto-refresh every 30 seconds
   useEffect(() => {
-    const refreshInterval = setInterval(() => {
-      if (!loading) {
-        refreshData();
-      }
-    }, 30000);
+    if (golemClient && isConnected && !clientLoading) {
+        const refreshInterval = setInterval(() => {
+            if (!statementsLoading) {
+                refreshData(); 
+            }
+        }, 30000);
 
-    return () => clearInterval(refreshInterval);
-  }, [loading, refreshData]);
-
-  // Update statements with verification status when they change
-  useEffect(() => {
-    const updateStatementsWithStatus = async () => {
-      if (golemClient && statements.length > 0) {
-        const updatedStatements = await Promise.all(
-          statements.map(async (statement) => {
-            const verificationStatus = await getStatementVerificationStatus(golemClient, statement.entityKey);
-            return {
-              ...statement,
-              metadata: {
-                ...statement.metadata,
-                stringAnnotations: {
-                  ...statement.metadata.stringAnnotations,
-                  verification_status: verificationStatus
-                }
-              }
-            };
-          })
-        );
-        setStatementsWithStatus(updatedStatements);
-      } else {
-        setStatementsWithStatus(statements);
-      }
-    };
-
-    updateStatementsWithStatus();
-  }, [statements, golemClient]);
+        return () => clearInterval(refreshInterval);
+    }
+  }, [golemClient, isConnected, clientLoading, statementsLoading, refreshData]);
 
   // Modal handlers
   const openModal = (statement: any) => {
@@ -218,54 +271,11 @@ const DirectoryComponent: React.FC = () => {
   const startIndex = (currentPage - 1) * itemsPerPage;
   const paginatedStatements = filteredStatements.slice(startIndex, startIndex + itemsPerPage);
 
-  // Multi-select handlers
-  const toggleRoleFilter = (role: string) => {
-    setRoleFilter(prev => 
-      prev.includes(role) ? prev.filter(r => r !== role) : [...prev, role]
-    );
-    setCurrentPage(1);
-  };
-
-  const toggleStatusFilter = (status: string) => {
-    setStatusFilter(prev => 
-      prev.includes(status) ? prev.filter(s => s !== status) : [...prev, status]
-    );
-    setCurrentPage(1);
-  };
-
-  const clearAllFilters = () => {
-    setRoleFilter([]);
-    setStatusFilter([]);
-    setSearchQuery('');
-    setSearchField('all');
-    setDateRange({ start: '', end: '' });
-    setExpiryFilter('all');
-    setCurrentPage(1);
-  };
-
-  const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setSearchQuery(e.target.value);
-    setCurrentPage(1);
-  };
-
-  const handleItemsPerPageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setItemsPerPage(Number(e.target.value));
-    setCurrentPage(1);
-  };
-
   // Get verification status counts
   const statusCounts = useMemo(() => {
-    const verified = statementsWithStatus.filter(s => 
-      s.metadata?.stringAnnotations?.verification_status === 'verified'
-    ).length;
-    const rejected = statementsWithStatus.filter(s => 
-      s.metadata?.stringAnnotations?.verification_status === 'rejected'
-    ).length;
-    const pending = statementsWithStatus.filter(s => 
-      !s.metadata?.stringAnnotations?.verification_status || 
-      s.metadata?.stringAnnotations?.verification_status === 'pending'
-    ).length;
-
+    const verified = statementsWithStatus.filter(s => s.metadata?.stringAnnotations?.verification_status === 'verified').length;
+    const rejected = statementsWithStatus.filter(s => s.metadata?.stringAnnotations?.verification_status === 'rejected').length;
+    const pending = statementsWithStatus.filter(s => !s.metadata?.stringAnnotations?.verification_status || s.metadata?.stringAnnotations?.verification_status === 'pending').length;
     return { verified, rejected, pending, all: statementsWithStatus.length };
   }, [statementsWithStatus]);
 
@@ -273,13 +283,6 @@ const DirectoryComponent: React.FC = () => {
   const activeFiltersCount = roleFilter.length + statusFilter.length + 
     (searchQuery ? 1 : 0) + (dateRange.start || dateRange.end ? 1 : 0) + 
     (expiryFilter !== 'all' ? 1 : 0);
-
-  // Initial data load
-  useEffect(() => {
-    if (isConnected) {
-      refreshData();
-    }
-  }, [isConnected]);
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#F6F6F6] to-white">
@@ -299,6 +302,16 @@ const DirectoryComponent: React.FC = () => {
                                 linear-gradient(to bottom, gray 1px, transparent 1px)`,
               backgroundSize: '50px 50px'
             }} />
+            
+            {[...Array(15)].map((_, i) => (
+              <div key={i} className="absolute w-2 h-2 bg-red-400 rounded-full opacity-30"
+                style={{
+                  top: `${Math.random() * 100}%`,
+                  left: `${Math.random() * 100}%`,
+                  animation: `float 20s infinite ease-in-out`,
+                  animationDelay: `${Math.random() * 5}s`,
+                }} />
+            ))}
           </div>
           
           <div className="container mx-auto px-4 relative z-10 max-w-2xl">
@@ -308,7 +321,7 @@ const DirectoryComponent: React.FC = () => {
                 Wallet Connection Required
               </h1>
               <p className="text-lg text-gray-600 mb-8">
-                Please connect your wallet to view the public directory of political statements.
+                Connect your wallet to browse our stored promises. Connecting a wallet lets you read, submit and verify promises – learn more about our <Link href="/how-verification-works" className="text-red-600 hover:underline font-semibold">process</Link>.
               </p>
               
               <Button

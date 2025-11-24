@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAccount } from 'wagmi';
 import { useGolemClient } from './useGolemClient';
-import { getProjectEntities } from '@/lib/golem-operations';
+import { getProjectEntities } from '@/lib/arkiv-operations'; 
 
 export const useUserStatements = () => {
   const { address } = useAccount();
@@ -23,13 +23,14 @@ export const useUserStatements = () => {
 
         // Get all statements
         const allStatements = await getProjectEntities(
-          golemClient,
+          golemClient as any, 
           "CivicCommit",
           "statement"
         );
 
         // Filter for current user's statements
         const userStatements = allStatements.filter((statement: any) => {
+          // Key is 'submitter_addr'
           const submitterAddr = statement.metadata?.stringAnnotations?.submitter_addr;
           return submitterAddr?.toLowerCase() === address.toLowerCase();
         });

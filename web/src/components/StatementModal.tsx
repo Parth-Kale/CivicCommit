@@ -5,7 +5,8 @@ import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 import { getIPFSUrl } from '@/lib/ipfs';
 import { useGolemClient } from '@/hooks/useGolemClient';
-import { getStatementVerifications } from '@/lib/golem-operations';
+// Update import path to new operations file
+import { getStatementVerifications } from '@/lib/arkiv-operations'; 
 
 const roleLabels = {
   politician: "Politician",
@@ -46,11 +47,13 @@ const StatementModal: React.FC<StatementModalProps> = ({ statement, isOpen, onCl
   const [verifications, setVerifications] = useState<any[]>([]);
   const [loadingVerifications, setLoadingVerifications] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
-  const { golemClient } = useGolemClient();
+  // golemClient is the ArkivPublicClient (read)
+  const { golemClient } = useGolemClient(); 
   
   // Load verifications when modal opens
   useEffect(() => {
     const loadVerifications = async () => {
+      // golemClient (ArkivPublicClient) is used here
       if (isOpen && statement?.entityKey && golemClient) {
         setLoadingVerifications(true);
         try {
@@ -64,7 +67,7 @@ const StatementModal: React.FC<StatementModalProps> = ({ statement, isOpen, onCl
       }
     };
 
-    loadVerifications();
+    loadVerifications();  
   }, [isOpen, statement?.entityKey, golemClient]);
 
   if (!isOpen) return null;

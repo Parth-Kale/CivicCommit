@@ -43,8 +43,9 @@ const CTASection: React.FC = () => {
           Submit your Statement.
         </h2>
 
-        <p className="text-xl md:text-2xl text-gray-300 mb-12 slide-up" style={{ animationDelay: "0.2s" }}>
-          Join thousands of citizens building a more accountable political system through transparent commitments.
+        {/* Moved explanatory text above buttons */}
+        <p className="text-xl md:text-2xl text-gray-300 mb-12 slide-up text-center max-w-3xl mx-auto" style={{ animationDelay: "0.2s" }}>
+          There are two ways to get involved with our community: submit a statement and/or verify a statement. All starts with connecting your wallet.
         </p>
 
         <div className="slide-up flex gap-10 flex-wrap justify-center" style={{ animationDelay: "0.4s" }}>
@@ -60,9 +61,6 @@ const CTASection: React.FC = () => {
           </Link>
         </div>
 
-        <p className="text-xl md:text-2xl text-gray-300 mb-12 slide-up text-center max-w-3xl mx-auto p-10" style={{ animationDelay: "0.2s" }}>
-          There are two ways to get involved with our community: submit a statement and/or verify a statement. All starts with connecting your wallet.
-        </p>
       </div>
     </section>
   );

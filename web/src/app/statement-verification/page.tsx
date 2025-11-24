@@ -5,8 +5,8 @@ import { ProtectedRoute } from '@/hooks/ProtectedRoute';
 
 export default function StatementVerification() {
   return (
-    //<ProtectedRoute>
+    <ProtectedRoute>
       <StatementVerificationDashboard />
-    //</ProtectedRoute>
+    </ProtectedRoute>
   );
 }
