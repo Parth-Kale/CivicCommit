@@ -42,8 +42,8 @@ const HeroSection: React.FC = () => {
         {/* Heading */}
         <div className="text-center">
           <h1 className="text-5xl md:text-6xl font-bold text-black leading-tight shadow-1 slide-up">
-            Hold politicians to their promises —{" "}
-            <span className="gradient-text font-extrabold font-size:100px">transparently, simply with CivicCommit</span>
+            Hold politicians to their promises -{" "}
+            <span className="gradient-text font-extrabold font-size:100px">with CivicCommit</span>
           </h1>
           <p className="mt-6 text-lg md:text-xl text-black/70 max-w-3xl mx-auto leading-relaxed slide-up" style={{ animationDelay: "0.2s" }}>
             Browse, verify and monitor political commitments with community-powered evidence and permanent records. No noise — just the facts you need to make informed decisions.

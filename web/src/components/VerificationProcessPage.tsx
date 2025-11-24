@@ -404,7 +404,7 @@ const VerificationProcessPage = () => {
                     {/* Updated text for fee question (index 10) */}
                     {index === 10 ? (
                       <p>
-                        Yes, there's a one-time blockchain transaction fee to cover network costs. This is paid directly to the <Link href="https://arkiv.network/" target="_blank" rel="noopener noreferrer" className="text-red-600 hover:underline">Arkiv network</Link>, not to CivicCommit. The fee varies based on network congestion.
+                        Yes, there&apos;s a one-time blockchain transaction fee to cover network costs. This is paid directly to the <Link href="https://arkiv.network/" target="_blank" rel="noopener noreferrer" className="text-red-600 hover:underline">Arkiv network</Link>, not to CivicCommit. The fee varies based on network congestion.
                       </p>
                     ) : (
                       faq.answer
