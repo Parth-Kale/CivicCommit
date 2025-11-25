@@ -161,7 +161,7 @@ const TermsOfServicePage = () => {
                   CivicCommit stores all statements on the blockchain. This means your statements cannot be edited or deleted once submitted, even if your account is banned or you stop using the service.
                 </p>
                 <p className="text-sm text-red-600">
-                  The "right to be forgotten" under GDPR does not apply to blockchain data due to its immutable nature.
+                  The &quot;right to be forgotten&quot; under GDPR does not apply to blockchain data due to its immutable nature.
                 </p>
               </div>
             </div>

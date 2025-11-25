@@ -24,23 +24,6 @@ const HowItWorksSection: React.FC = () => {
     },
   ];
 
-  const realExamples = [
-    {
-      promise: "\"I will create 10 million new jobs in my first term\"",
-      politician: "National Leader",
-      status: "In Progress",
-      progress: "4.2M jobs created",
-      verified: true
-    },
-    {
-      promise: "\"We will achieve net-zero emissions by 2050\"",
-      politician: "Environmental Minister",
-      status: "On Track",
-      progress: "Policy framework established",
-      verified: true
-    }
-  ];
-
   return (
     <section className="w-full py-20 bg-[#FFFFFF] relative overflow-hidden" id="HowItWorksSection">
       {/* Background elements for consistency */}
@@ -135,7 +118,7 @@ const HowItWorksSection: React.FC = () => {
                 The <Link href="https://arkiv.network/" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline font-semibold">Arkiv network</Link> creates a permanent, tamper-proof record of every submitted promise and its evidence. That means promises and verifications can be independently checked today — without relying on any single organization.
               </p>
               <p className="text-sm text-blue-800">
-                This immutability ensures promises and their evidence can't be silently altered, which is important so voters and journalists can verify claims years later.
+                This immutability ensures promises and their evidence can&apos;t be silently altered, which is important so voters and journalists can verify claims years later.
               </p>
             </div>
             {/* End Arkiv Powered Block */}

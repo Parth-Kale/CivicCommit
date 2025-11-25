@@ -1,6 +1,6 @@
 'use client';
 import { useState, useCallback } from 'react';
-import { useGolemClient } from './useGolemClient';
+import { useGolemClient } from './useArkivClient';
 import { submitStatement } from '../lib/arkiv-operations'; 
 
 interface SubmissionResult {

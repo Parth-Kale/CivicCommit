@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAccount } from 'wagmi';
-import { useGolemClient } from './useGolemClient';
+import { useGolemClient } from './useArkivClient';
 import { getProjectEntities } from '@/lib/arkiv-operations'; 
 
 export const useUserStatements = () => {

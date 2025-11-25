@@ -10,7 +10,7 @@ import Footer from '@/components/Footer';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 // Destructure both clients from the hook
-import { useGolemClient } from '@/hooks/useGolemClient'; 
+import { useGolemClient } from '@/hooks/useArkivClient'; 
 // Update import path to new operations file
 import { submitStatement } from '@/lib/arkiv-operations'; 
 import { VALID_ROLES, getRoleConfig } from '@/lib/roles';
@@ -39,12 +39,11 @@ const SubmitPage: React.FC = () => {
   // Wallet and blockchain state
   const { address, isConnected } = useAccount();
   const { switchChain } = useSwitchChain();
-  const { connect, connectors } = useConnect();
   // Destructure arkivWalletClient for submission
-  const { golemClient, arkivWalletClient, loading: clientLoading, error: clientError } = useGolemClient(); 
+  const { arkivWalletClient, loading: clientLoading, error: clientError } = useGolemClient(); 
   
   // Use the verification hook
-  const { isVerified, userRole, isLoading: isCheckingVerification, error: verificationError } = useVerificationStatus();
+  const { isVerified, userRole, isLoading: isCheckingVerification} = useVerificationStatus();
   
   // Form state
   const [statement, setStatement] = useState('');
@@ -53,7 +52,6 @@ const SubmitPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [isWrongNetwork, setIsWrongNetwork] = useState(false);
-  const [selectedRole, setSelectedRole] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);

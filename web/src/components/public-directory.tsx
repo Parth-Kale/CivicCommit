@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Navigation from '@/components/Navigation';
-import Footer from '@/components/Footer';
 import { useRetrieveStatements } from '@/hooks/useRetrieveStatements';
 import StatementModal from './StatementModal';
 import Badge from '@/components/ui/Badge';
@@ -10,7 +9,7 @@ import Button from '@/components/ui/Button';
 import Link from 'next/link';
 import { VALID_ROLES, isRoleValid } from '@/lib/roles';
 // Import useGolemClient and use the appropriate client property
-import { useGolemClient } from '@/hooks/useGolemClient'; 
+import { useGolemClient } from '@/hooks/useArkivClient'; 
 // Update import path to new operations file
 import { getStatementVerificationStatus } from '@/lib/arkiv-operations'; 
 import { useAccount, useConnect } from 'wagmi';

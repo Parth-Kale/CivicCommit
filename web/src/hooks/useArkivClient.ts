@@ -26,7 +26,7 @@ export function useGolemClient() {
   const [arkivClientPair, setArkivClientPair] = useState<ClientPair | null>(null); 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const { address, isConnected, connector, status } = useAccount(); // Added status
+  const { address, connector, status } = useAccount(); // Added status
 
   useEffect(() => {
     // Check for a stable, connected state

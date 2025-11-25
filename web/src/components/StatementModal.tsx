@@ -4,7 +4,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 import { getIPFSUrl } from '@/lib/ipfs';
-import { useGolemClient } from '@/hooks/useGolemClient';
+import { useGolemClient } from '@/hooks/useArkivClient';
 // Update import path to new operations file
 import { getStatementVerifications } from '@/lib/arkiv-operations'; 
 
@@ -220,7 +220,7 @@ const StatementModal: React.FC<StatementModalProps> = ({ statement, isOpen, onCl
                     {loadingVerifications ? (
                       <p className="text-gray-600 text-sm">Loading verification history...</p>
                     ) : (
-                      verifications.map((verification, index) => (
+                      verifications.map((verification) => (
                         <div key={verification.entityKey} className="mb-2 last:mb-0 pb-2 last:pb-0 border-b last:border-b-0 border-gray-200">
                           <div className="flex justify-between items-start">
                             <div>

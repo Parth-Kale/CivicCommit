@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Download, Wallet, Upload, Search, ChevronDown, ChevronUp, AlertCircle, CheckCircle, ExternalLink } from 'lucide-react';
+import { Download, Wallet, Upload, Search, ChevronDown, ChevronUp, AlertCircle, CheckCircle} from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import Link from 'next/link';

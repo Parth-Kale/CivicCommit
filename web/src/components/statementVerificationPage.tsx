@@ -5,7 +5,7 @@ import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
-import { useGolemClient } from '@/hooks/useGolemClient';
+import { useGolemClient } from '@/hooks/useArkivClient';
 // FIX: Update imports to new operations file and ensure all filter functions are included
 import { 
   getProjectEntities,

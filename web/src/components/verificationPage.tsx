@@ -5,7 +5,7 @@ import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
-import { useGolemClient } from '@/hooks/useGolemClient';
+import { useGolemClient } from '@/hooks/useArkivClient';
 
 import { 
   getVerificationQueries, 
@@ -545,7 +545,7 @@ const VerifierDashboard: React.FC = () => {
   };
 
   // Handle verification confirmation - CREATE user verification entity
-  const handleVerificationConfirm = async (reason: string, customStatus?: string) => {
+  const handleVerificationConfirm = async (reason: string) => {
     // Check for Wallet Client (arkivWalletClient) for write operation
     if (!arkivWalletClient || !selectedQuery || !modalAction) return; 
   

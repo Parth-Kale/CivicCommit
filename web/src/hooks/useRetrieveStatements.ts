@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useGolemClient } from './useGolemClient';
+import { useGolemClient } from './useArkivClient';
 import { 
   getProjectEntities, 
   sortEntities, 

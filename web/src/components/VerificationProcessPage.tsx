@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, Shield, FileCheck, Users, CheckCircle, XCircle, Clock, AlertCircle, RefreshCw } from 'lucide-react';
+import { ChevronDown, ChevronUp, Shield, FileCheck, Users, CheckCircle, XCircle, Clock, AlertCircle } from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import Link from 'next/link';

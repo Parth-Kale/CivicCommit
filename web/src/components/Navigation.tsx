@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback} from "react";
 import Link from "next/link";
 import { useAccount, useConnect, useDisconnect } from 'wagmi';
 import Button from "@/components/ui/Button";
 import { useVerificationStatus } from "@/hooks/useVerificationStatus";
-import { useGolemClient } from '@/hooks/useGolemClient';
+import { useGolemClient } from '@/hooks/useArkivClient';
 import { getProjectEntities } from '@/lib/arkiv-operations'; // Use the generic fetch
 
 const Navigation: React.FC = () => {

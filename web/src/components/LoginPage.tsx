@@ -3,15 +3,15 @@
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useAccount, useConnect, useDisconnect, useBalance } from 'wagmi';
-import { uploadFileToIPFS, getIPFSUrl } from '@/lib/ipfs';
+import { uploadFileToIPFS } from '@/lib/ipfs';
 import Button from '@/components/ui/Button';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import Badge from '@/components/ui/Badge';
-import { useGolemClient } from '@/hooks/useGolemClient';
+import { useGolemClient } from '@/hooks/useArkivClient';
 // FIX: Update import path to new operations file
 import { submitVerificationQuery } from '@/lib/arkiv-operations'; 
-import { VALID_ROLES, getRoleConfig } from '@/lib/roles';
+import { VALID_ROLES } from '@/lib/roles';
 
 const roleColors = {
   politician: "purple",
@@ -41,7 +41,7 @@ const LoginPage: React.FC = () => {
   const { disconnect } = useDisconnect();
   const { data: balance } = useBalance({ address });
   // Destructure arkivWalletClient for submission
-  const { golemClient, arkivWalletClient, loading: clientLoading, error: clientError } = useGolemClient(); 
+  const { arkivWalletClient} = useGolemClient(); 
 
   // Role selection state
   const [selectedRole, setSelectedRole] = useState('');
