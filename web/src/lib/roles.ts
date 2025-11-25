@@ -9,43 +9,43 @@
  * Each role has an ID, display label, and minimum expiry days requirement.
  */
 export const VALID_ROLES = {
-    POLITICIAN: {
-      id: 'politician',
-      label: 'Elected Official',
-      minExpiryDays: 30,  // Minimum pledge duration
-      description: 'Test'
-    },
-    ACTIVIST: {
-      id: 'activist',
-      label: 'Community Activist',
-      minExpiryDays: 7,
-      description: 'Test'
-    },
-    ORGANIZATION: {
-      id: 'organization',
-      label: 'Non-Profit Organization',
-      minExpiryDays: 90,
-      description: 'Test'
-    },
-    ANONYMOUS: {
-        id: 'anonymous',
-        label: 'Anonymous Person',
-        minExpiryDays: 14,
-        description: 'Test'
-    },
-    DEV: {
-      id: 'dev',
-      label: 'Developer',
-      minExpiryDays: 0,
-      description: 'Test'
-    },
-    CITIZEN: {
-      id: 'citizen',
-      label: 'Citizen',
-      minExpiryDays: 1,
-      description: 'Test'
-    }
-  } as const;
+  POLITICIAN: {
+    id: 'politician',
+    label: 'Elected Official',
+    minExpiryDays: 30,
+    description: 'Public officials committed to transparent governance and accountable leadership'
+  },
+  ACTIVIST: {
+    id: 'activist',
+    label: 'Community Activist',
+    minExpiryDays: 7,
+    description: 'Grassroots organizers and advocates driving social change and community empowerment'
+  },
+  ORGANIZATION: {
+    id: 'organization',
+    label: 'Non-Profit Organization',
+    minExpiryDays: 90,
+    description: 'Registered non-profits and NGOs working for social good and public welfare'
+  },
+  ANONYMOUS: {
+    id: 'anonymous',
+    label: 'Anonymous Person',
+    minExpiryDays: 14,
+    description: 'Individuals sharing perspectives while maintaining privacy and personal security'
+  },
+  DEV: {
+    id: 'dev',
+    label: 'Developer',
+    minExpiryDays: 0,
+    description: 'Technical contributors building and maintaining the CivicCommit platform infrastructure'
+  },
+  CITIZEN: {
+    id: 'citizen',
+    label: 'Citizen',
+    minExpiryDays: 1,
+    description: 'Everyday community members engaging in civic discourse and public dialogue'
+  }
+} as const;
   
 /**
  * Type representing valid role keys from the VALID_ROLES object.
