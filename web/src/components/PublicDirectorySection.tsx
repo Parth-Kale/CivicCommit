@@ -62,13 +62,13 @@ const PublicDirectorySection: React.FC = () => {
   return (
     <section className="w-full py-20 bg-gradient-to-b from-[#EEEEEE] to-gray-100 shadow-inset-1" id="PublicDirectorySection">
       <div className="max-w-7xl mx-auto px-4">
-        {/* Title */}
+        {/* Title - Updated */}
         <div className="text-center mb-16 fade-in">
           <h2 className="text-4xl md:text-5xl font-bold text-black">
-            Public Directory*
+            Sample Commitments from the CivicCommit Network
           </h2>
-          <p className="text-lg text-gray-600 mt-4">
-            Explore verified political promises and track their progress**
+          <p className="text-lg text-gray-600 mt-4 max-w-3xl mx-auto">
+            Explore verified political promises — the examples below are taken from real, community-verified records on the CivicCommit network. To view real data, track progress in real time, or contribute your own verifications, please connect your wallet.
           </p>
         </div>
 
@@ -92,7 +92,7 @@ const PublicDirectorySection: React.FC = () => {
           </div>
         </div>
 
-        {/* Directory List */}
+        {/* Directory List - Removed hover/clickability */}
         <div className="bg-white rounded-2xl shadow-elegant p-8 space-y-6 border-glow mb-8">
           <div className="flex justify-between items-center mb-6">
             <h3 className="text-2xl font-bold text-black">Recently Added Promises</h3>
@@ -104,11 +104,11 @@ const PublicDirectorySection: React.FC = () => {
           {statements.map((entry, index) => (
             <div
               key={entry.id}
-              className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-xl border border-gray-100 hover:border-red-200/50 transition-all duration-300 shadow-hover cursor-pointer group slide-up"
+              className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-xl border border-gray-100 transition-all duration-300 slide-up" // Removed hover/cursor-pointer
               style={{ animationDelay: `${index * 0.1}s` }}
             >
               <div className="flex-1">
-                <p className="text-lg text-black flex-1 group-hover:text-red-700 transition-colors duration-300 mb-2">
+                <p className="text-lg text-black flex-1 mb-2">
                   {entry.statement}
                 </p>
                 <div className="flex items-center gap-4 flex-wrap">
@@ -125,7 +125,7 @@ const PublicDirectorySection: React.FC = () => {
                 </div>
               </div>
               <div className="flex items-center gap-4">
-                <Badge color={entry.color as "purple" | "green" | "yellow" | "teal" | "gray"} className="group-hover:scale-105 transition-transform duration-300">
+                <Badge color={entry.color as "purple" | "green" | "yellow" | "teal" | "gray"} className="transition-transform duration-300">
                   {entry.label}
                 </Badge>
                 <span className="text-sm text-gray-600 bg-gray-50 px-3 py-1 rounded-full">
@@ -161,7 +161,7 @@ const PublicDirectorySection: React.FC = () => {
               View Full Directory
             </Button>
           </Link>
-          <Link href="/submit-statement">
+          <Link href="/login">
             <Button 
               size="lg" 
               variant="secondary"
@@ -172,10 +172,6 @@ const PublicDirectorySection: React.FC = () => {
           </Link>
         </div>
       </div>
-      <p className="text-gray-700 flex justify-center gap-6 flex-wrap fade-in p-6">
-          *  - Example of Public Directory <br/>
-          ** - Includes Features Coming Soon
-      </p>
     </section>
   );
 };

@@ -4,8 +4,9 @@ import React, { useRef, useState, useEffect } from 'react';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 import { getIPFSUrl } from '@/lib/ipfs';
-import { useGolemClient } from '@/hooks/useGolemClient';
-import { getStatementVerifications } from '@/lib/golem-operations';
+import { useGolemClient } from '@/hooks/useArkivClient';
+// Update import path to new operations file
+import { getStatementVerifications } from '@/lib/arkiv-operations'; 
 
 const roleLabels = {
   politician: "Politician",
@@ -46,11 +47,13 @@ const StatementModal: React.FC<StatementModalProps> = ({ statement, isOpen, onCl
   const [verifications, setVerifications] = useState<any[]>([]);
   const [loadingVerifications, setLoadingVerifications] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
-  const { golemClient } = useGolemClient();
+  // golemClient is the ArkivPublicClient (read)
+  const { golemClient } = useGolemClient(); 
   
   // Load verifications when modal opens
   useEffect(() => {
     const loadVerifications = async () => {
+      // golemClient (ArkivPublicClient) is used here
       if (isOpen && statement?.entityKey && golemClient) {
         setLoadingVerifications(true);
         try {
@@ -64,7 +67,7 @@ const StatementModal: React.FC<StatementModalProps> = ({ statement, isOpen, onCl
       }
     };
 
-    loadVerifications();
+    loadVerifications();  
   }, [isOpen, statement?.entityKey, golemClient]);
 
   if (!isOpen) return null;
@@ -217,7 +220,7 @@ const StatementModal: React.FC<StatementModalProps> = ({ statement, isOpen, onCl
                     {loadingVerifications ? (
                       <p className="text-gray-600 text-sm">Loading verification history...</p>
                     ) : (
-                      verifications.map((verification, index) => (
+                      verifications.map((verification) => (
                         <div key={verification.entityKey} className="mb-2 last:mb-0 pb-2 last:pb-0 border-b last:border-b-0 border-gray-200">
                           <div className="flex justify-between items-start">
                             <div>

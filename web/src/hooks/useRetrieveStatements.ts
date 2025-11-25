@@ -1,35 +1,31 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useGolemClient } from './useGolemClient';
+import { useGolemClient } from './useArkivClient';
 import { 
   getProjectEntities, 
   sortEntities, 
   filterEntitiesByRole, 
   filterEntitiesBySubmitter,
-  filterEntitiesByDateRange 
-} from '@/lib/golem-operations';
+  filterEntitiesByDateRange,
+  ArkivEntity 
+} from '@/lib/arkiv-operations'; 
 
-export interface Statement {
-  entityKey: string;
-  content: string;
-  metadata: {
-    expiresAtBlock: string; // Fixed: blockchain returns string
-    owner: string;
-    stringAnnotations: Record<string, string>; // Simplified
-    numericAnnotations: Record<string, number>; // Simplified
+// Updated Statement interface to match ArkivEntity structure
+export interface Statement extends ArkivEntity {
+  metadata: ArkivEntity['metadata'] & {
+    expiresAtBlock?: string; 
   };
 }
 
 export function useRetrieveStatements() {
   const [statements, setStatements] = useState<Statement[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true); 
   const [error, setError] = useState<string | null>(null);
-  const { golemClient } = useGolemClient();
+  const { golemClient, loading: clientLoading } = useGolemClient(); 
   const [lastCallTime, setLastCallTime] = useState(0);
   const RATE_LIMIT_MS = 2000;
 
-  // Fixed: Added useCallback and proper dependencies
   const retrieveStatements = useCallback(async (): Promise<Statement[]> => {
     const now = Date.now();
     if (now - lastCallTime < RATE_LIMIT_MS) {
@@ -38,15 +34,16 @@ export function useRetrieveStatements() {
     setLastCallTime(now);
 
     if (!golemClient) {
-      throw new Error('Golem client not initialized. Please connect your wallet.');
+      throw new Error('Arkiv client not initialized. Please connect your wallet.');
     }
 
     setLoading(true);
     setError(null);
 
     try {
-      const entities = await getProjectEntities(golemClient, "CivicCommit");
-      // Fixed: Type assertion to match Statement interface
+      // Fetch only statement entities
+      const entities = await getProjectEntities(golemClient as any, "CivicCommit", "statement");
+      
       setStatements(entities as Statement[]);
       return entities as Statement[];
     } catch (err) {
@@ -58,13 +55,32 @@ export function useRetrieveStatements() {
     }
   }, [golemClient, lastCallTime]);
 
-  // Fixed: Added proper typing for sortOrder
+  // FIX: Initial fetch effect: runs ONLY when the client becomes available for the first time
+  useEffect(() => {
+    // If client is NOT loading and is NULL, set loading to false immediately to resolve UI block.
+    if (!clientLoading && !golemClient) {
+        setLoading(false);
+        setError('Arkiv client not initialized. Please connect your wallet.');
+        return;
+    }
+    
+    // FIX: If client is ready, fetch statements
+    if (golemClient && !clientLoading) {
+      retrieveStatements().catch(e => {
+        // Catch and suppress the rate-limit error on initial load if it occurs
+        if (e.message !== 'Please wait some time before a new request') {
+            setError(e.message);
+        }
+      });
+    }
+  }, [golemClient, clientLoading, retrieveStatements]); 
+
+  // Sorting and Filtering logic is compatible
   const sortStatements = (sortOrder: 'newest' | 'oldest' | 'expiry-asc' | 'expiry-desc') => {
     const sorted = sortEntities([...statements], sortOrder);
     setStatements(sorted as Statement[]);
   };
 
-  // Fixed: Added proper typing for role
   const filterByRole = (role: string) => {
     if (role === 'all') {
       retrieveStatements(); // Reset to all statements
@@ -74,13 +90,11 @@ export function useRetrieveStatements() {
     }
   };
 
-  // Fixed: Added proper typing
   const filterBySubmitter = (submitterAddress: string) => {
     const filtered = filterEntitiesBySubmitter([...statements], submitterAddress);
     setStatements(filtered as Statement[]);
   };
 
-  // Fixed: Added proper typing
   const filterByDateRange = (beginDate: string, endDate: string) => {
     try {
       const filtered = filterEntitiesByDateRange([...statements], beginDate, endDate);
@@ -90,12 +104,6 @@ export function useRetrieveStatements() {
     }
   };
 
-  // Fixed: Added proper dependencies
-  useEffect(() => {
-    if (golemClient) {
-      retrieveStatements();
-    }
-  }, [golemClient, retrieveStatements]);
 
   return {
     statements,

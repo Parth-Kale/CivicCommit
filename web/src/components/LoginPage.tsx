@@ -3,14 +3,15 @@
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useAccount, useConnect, useDisconnect, useBalance } from 'wagmi';
-import { uploadFileToIPFS, getIPFSUrl } from '@/lib/ipfs';
+import { uploadFileToIPFS } from '@/lib/ipfs';
 import Button from '@/components/ui/Button';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import Badge from '@/components/ui/Badge';
-import { useGolemClient } from '@/hooks/useGolemClient';
-import { submitVerificationQuery } from '@/lib/golem-operations';
-import { VALID_ROLES, getRoleConfig } from '@/lib/roles';
+import { useGolemClient } from '@/hooks/useArkivClient';
+// FIX: Update import path to new operations file
+import { submitVerificationQuery } from '@/lib/arkiv-operations'; 
+import { VALID_ROLES } from '@/lib/roles';
 
 const roleColors = {
   politician: "purple",
@@ -39,7 +40,8 @@ const LoginPage: React.FC = () => {
   const { connect, connectors, error: connectError, isPending } = useConnect();
   const { disconnect } = useDisconnect();
   const { data: balance } = useBalance({ address });
-  const { golemClient, loading: clientLoading, error: clientError } = useGolemClient();
+  // Destructure arkivWalletClient for submission
+  const { arkivWalletClient} = useGolemClient(); 
 
   // Role selection state
   const [selectedRole, setSelectedRole] = useState('');
@@ -80,7 +82,8 @@ const LoginPage: React.FC = () => {
   // Form validation
   const validationError = useMemo(() => {
     if (!isConnected || !address) return 'Please connect your wallet first';
-    if (!golemClient) return 'Please wait for blockchain connection';
+    // Use the WalletClient for submission availability check
+    if (!arkivWalletClient) return 'Please wait for blockchain connection'; 
     if (!selectedRole) return 'Please select your role';
     if (durationDays < 30 || durationDays > 365) return 'Duration must be between 30 and 365 days';
     
@@ -89,8 +92,9 @@ const LoginPage: React.FC = () => {
     if (proofType === 'link' && !proofLink.trim()) return 'Please provide a valid link';
     if (proofType === 'file' && !proofFile) return 'Please upload a proof file';
     
+    // Updated dependencies to include arkivWalletClient
     return null;
-  }, [isConnected, address, golemClient, selectedRole, durationDays, proofType, proofText, proofLink, proofFile]);
+  }, [isConnected, address, arkivWalletClient, selectedRole, durationDays, proofType, proofText, proofLink, proofFile]);
 
   const handleRoleSelection = (role: string) => {
     setSelectedRole(role);
@@ -126,8 +130,9 @@ const LoginPage: React.FC = () => {
         proofContent = proofText;
       }
 
+      // Use arkivWalletClient for the write operation
       await submitVerificationQuery(
-        golemClient!,
+        arkivWalletClient!,
         address!,
         selectedRole,
         durationDays,
@@ -292,6 +297,11 @@ const LoginPage: React.FC = () => {
                 </p>
               </div>
             )}
+
+            <div>
+              <h3 className="text-sm font-medium text-gray-500 mb-2">Network</h3>
+              <p className="text-gray-800 bg-gray-50 p-3 rounded-lg">Arkiv Network</p>
+            </div>
 
             <div className="pt-4 border-t border-gray-200 flex gap-3">
               <Button
@@ -626,6 +636,12 @@ const LoginPage: React.FC = () => {
           0%, 100% { transform: translateY(0) rotate(0deg); }
           50% { transform: translateY(-10px) rotate(5deg); }
         }
+        
+        @keyframes pulse-soft {
+          0%, 100% { opacity: 0.2; }
+          50% { opacity: 0.3; }
+        }
+        
         .animate-pulse-soft {
           animation: pulse-soft 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
         }

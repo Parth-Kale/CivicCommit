@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link"; // Added Link import for the Arkiv link
 
 const WhyCivicCommitSection: React.FC = () => {
   const features = [
@@ -16,9 +17,9 @@ const WhyCivicCommitSection: React.FC = () => {
     },
     {
       title: "Permanent, Tamper-Proof Records",
-      description: "Once verified, promises are permanently recorded on decentralized infrastructure, preventing alteration or removal.",
+      description: "Once verified, promises are permanently recorded on decentralized infrastructure. They are tamper-proof until their defined expiration date.",
       icon: "🔒",
-      benefit: "No more disappearing promises"
+      benefit: "No more disappearing or altered promises"
     },
   ];
 
@@ -60,11 +61,11 @@ const WhyCivicCommitSection: React.FC = () => {
               </ul>
             </div>
             
-            {/* Web3 Value Explanation */}
+            {/* Arkiv Powered Block - Retained the spirit of the suggested rewrite for consistency */}
             <div className="bg-gradient-to-r from-red-50 to-orange-50 rounded-xl p-6 border border-red-200 slide-up" style={{ animationDelay: "0.6s" }}>
-              <h4 className="text-xl font-bold text-black mb-3">The Technology Advantage</h4>
+              <h4 className="text-xl font-bold text-black mb-3">Powered by Arkiv: The Technology Advantage</h4>
               <p className="text-gray-700 mb-4">
-                While the value is in civic engagement, blockchain technology ensures:
+                The <Link href="https://arkiv.network/" target="_blank" rel="noopener noreferrer" className="text-red-600 hover:underline font-semibold">Arkiv network</Link> guarantees promises and their evidence can&apos;t be silently altered - that&apos;s important so voters and journalists can verify claims years later.
               </p>
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div className="flex items-center gap-2">

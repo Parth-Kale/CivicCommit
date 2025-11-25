@@ -5,21 +5,31 @@ const Footer: React.FC = () => {
   const footerSections = [
     {
       title: "Product",
-      links: ["Public Directory", "Submit", "How Verification Works"],
+      links: [
+        { name: "Public Directory", href: "/public-directory" },
+        { name: "Submit Statement", href: "/submit" },
+        { name: "How Verification Works", href: "/how-verification-works" },
+      ],
     },
     {
       title: "Company",
-      links: ["AboutUs"],
+      links: [
+        { name: "About Us", href: "/aboutus" },
+        { name: "Terms of Service", href: "/terms" }, // Assumed /terms is the correct path for ToS
+      ],
     },
     {
       title: "Resources",
-      links: ["Userguide"],
+      links: [
+        { name: "User Guide", href: "/userguide" },
+        { name: "Arkiv Network Docs", href: "https://arkiv.network/" }, // Link to Arkiv Network Documentation
+      ],
     },
   ];
 
   const socials = [
     { name: "Twitter", href: "https://x.com/CivicCommit", icon: "𝕏" },
-    { name: "GitHub", href: "https://github.com/Parth-Kale/CivicCommit", icon: "⚡" },
+    { name: "GitHub", href: "https://github.com/Parth-Kale/CivicCommit", icon: "🐙" }, // Updated icon to octopus (GitHub emoji)
     { name: "Discord", href: "https://discord.gg/u5ZdhwZv5M", icon: "💬" },
   ];
 
@@ -37,11 +47,13 @@ const Footer: React.FC = () => {
               <a
                 key={i}
                 href={s.href}
-                className="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 shadow-button-1 hover:bg-red-600 hover:text-white transition-all duration-300 shadow-hover"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 shadow-button-1 hover:bg-red-600 hover:text-white transition-all duration-300 shadow-hover text-lg"
                 aria-label={s.name}
               >
                 {s.icon}
-              </a>
+              </a >
             ))}
           </div>
         </div>
@@ -54,12 +66,23 @@ const Footer: React.FC = () => {
               <ul className="space-y-2">
                 {sec.links.map((link, j) => (
                   <li key={j}>
-                    <Link
-                      href={`/${link.toLowerCase().replace(/\s+/g, "-")}`}
-                      className="text-sm text-gray-400 hover:text-white transition-all duration-300 hover:translate-x-1 block"
-                    >
-                      {link}
-                    </Link>
+                    {link.href.startsWith('/') ? (
+                      <Link
+                        href={link.href}
+                        className="text-sm text-gray-400 hover:text-white transition-all duration-300 hover:translate-x-1 block"
+                      >
+                        {link.name}
+                      </Link>
+                    ) : (
+                      <a
+                        href={link.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sm text-gray-400 hover:text-white transition-all duration-300 hover:translate-x-1 block"
+                      >
+                        {link.name}
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>

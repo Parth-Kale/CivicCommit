@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAccount } from 'wagmi';
-import { useGolemClient } from './useGolemClient';
-import { getUserVerifiedRole, getUserVerificationStatus } from '@/lib/golem-operations';
+import { useGolemClient } from './useArkivClient';
+import { getUserVerifiedRole, getUserVerificationStatus } from '@/lib/arkiv-operations'; 
 import { VALID_ROLES } from '@/lib/roles';
 
 export interface VerificationStatus {
@@ -16,7 +16,7 @@ export interface VerificationStatus {
 
 export const useVerificationStatus = (): VerificationStatus => {
   const { address, isConnected } = useAccount();
-  const { golemClient } = useGolemClient();
+  const { golemClient, loading: clientLoading } = useGolemClient(); // Get client loading state
   
   const [isVerified, setIsVerified] = useState(false);
   const [userRole, setUserRole] = useState('');
@@ -28,8 +28,17 @@ export const useVerificationStatus = (): VerificationStatus => {
 
   useEffect(() => {
     const checkUserVerification = async () => {
+      // FIX 1: If client is actively loading, exit
+      if (clientLoading) {
+        setIsLoading(true);
+        return;
+      }
+      
+      // FIX 2: If not connected or client is null after loading, set ready state
       if (!golemClient || !address || !isConnected) {
         setIsLoading(false);
+        setIsVerified(false);
+        setUserRole('');
         return;
       }
 
@@ -38,15 +47,21 @@ export const useVerificationStatus = (): VerificationStatus => {
         setError(null);
         console.log('Checking verification for address:', address);
         
+        // Cast client for public/reading operations
+        const client = golemClient as any; 
+
         // Get user's verified role from user_verification entities
-        const verifiedRole = await getUserVerifiedRole(golemClient, address);
+        const verifiedRole = await getUserVerifiedRole(client, address);
         
-        if (verifiedRole && VALID_ROLES[verifiedRole.toUpperCase() as keyof typeof VALID_ROLES]) {
-          // Get verification details
-          const verifications = await getUserVerificationStatus(golemClient, address);
+        if (verifiedRole) { 
+          // Get verification details (all decisions)
+          const verifications = await getUserVerificationStatus(client, address);
+          
+          // Filter for the specific verified role and check expiry
           const activeVerifications = verifications.filter(v => 
             v.metadata?.stringAnnotations?.status === 'verified' && 
-            v.metadata?.stringAnnotations?.role === verifiedRole
+            v.metadata?.stringAnnotations?.role === verifiedRole &&
+            (!v.metadata?.numericAnnotations?.expiry || v.metadata.numericAnnotations.expiry > Date.now())
           );
           
           if (activeVerifications.length > 0) {
@@ -58,14 +73,14 @@ export const useVerificationStatus = (): VerificationStatus => {
 
             setUserRole(verifiedRole.toLowerCase());
             setIsVerified(true);
-            setVerifiedAt(latestVerification.metadata?.numericAnnotations?.verified_on || Date.now());
+            setVerifiedAt(latestVerification.metadata?.numericAnnotations?.verified_on || latestVerification.metadata?.numericAnnotations?.timestamp || Date.now());
             setExpiry(latestVerification.metadata?.numericAnnotations?.expiry || 0);
             setEntityKey(latestVerification.entityKey);
             console.log('User verified with role:', verifiedRole);
           } else {
             setIsVerified(false);
             setUserRole('');
-            console.log('No active verifications found');
+            console.log('Role found but no active verifications matched criteria');
           }
         } else {
           setIsVerified(false);
@@ -83,7 +98,8 @@ export const useVerificationStatus = (): VerificationStatus => {
     };
 
     checkUserVerification();
-  }, [golemClient, address, isConnected]);
+  // Added clientLoading to dependencies
+  }, [golemClient, address, isConnected, clientLoading]); 
 
   return {
     isVerified,

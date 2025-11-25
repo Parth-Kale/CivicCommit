@@ -5,7 +5,8 @@ import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
-import { useGolemClient } from '@/hooks/useGolemClient';
+import { useGolemClient } from '@/hooks/useArkivClient';
+// FIX: Update imports to new operations file and ensure all filter functions are included
 import { 
   getProjectEntities,
   filterPendingStatements, 
@@ -13,7 +14,7 @@ import {
   filterRejectedStatements,
   createStatementVerification,
   getStatementVerificationStatus
-} from '@/lib/golem-operations';
+} from '@/lib/arkiv-operations';
 import { VALID_ROLES, isRoleValid } from '@/lib/roles';
 
 // Role labels and colors
@@ -188,11 +189,13 @@ const StatementVerifierDashboard: React.FC = () => {
   const [successMessage, setSuccessMessage] = useState('');
   const [searchAuthor, setSearchAuthor] = useState('');
   
-  const { golemClient, loading: clientLoading, error: clientError } = useGolemClient();
+  // Destructure both clients
+  const { golemClient, arkivWalletClient, loading: clientLoading, error: clientError } = useGolemClient();
 
   // Retrieve all statements with their verification status
   const retrieveData = useCallback(async () => {
-    if (!golemClient) return;
+    // Check for Public Client (golemClient) for read operations
+    if (!golemClient) return; 
 
     setLoading(true);
     setError('');
@@ -206,6 +209,7 @@ const StatementVerifierDashboard: React.FC = () => {
       // Update statements with current verification status
       const statementsWithStatus = await Promise.all(
         allStatements.map(async (statement) => {
+          // Use Public Client (golemClient) for read operation
           const verificationStatus = await getStatementVerificationStatus(golemClient, statement.entityKey);
           return {
             ...statement,
@@ -229,7 +233,7 @@ const StatementVerifierDashboard: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [golemClient]);
+  }, [golemClient]); // Dependency remains on golemClient (Public Client)
 
   // Filter statements by status and search
   const filteredStatements = useMemo(() => {
@@ -290,14 +294,15 @@ const StatementVerifierDashboard: React.FC = () => {
 
   // Handle verification confirmation - CREATE verification entity
   const handleVerificationConfirm = async (reason: string) => {
-    if (!golemClient || !selectedStatement || !modalAction) return;
+    // Use the Wallet Client (arkivWalletClient) for write operation
+    if (!arkivWalletClient || !selectedStatement || !modalAction) return; 
 
     try {
       setLoading(true);
       
       // Create a new verification entity
       await createStatementVerification(
-        golemClient,
+        arkivWalletClient, // Use Wallet Client
         selectedStatement.entityKey,
         modalAction === 'verify' ? 'verified' : 'rejected',
         reason
@@ -337,13 +342,14 @@ const StatementVerifierDashboard: React.FC = () => {
 
   // Quick verify/reject functions
   const handleQuickVerify = async (entityKey: string) => {
-    if (!golemClient) return;
+    // Use the Wallet Client (arkivWalletClient) for write operation
+    if (!arkivWalletClient) return;
 
     try {
       setLoading(true);
       
       await createStatementVerification(
-        golemClient,
+        arkivWalletClient, // Use Wallet Client
         entityKey,
         'verified',
         'Statement approved via quick verification'
@@ -371,13 +377,14 @@ const StatementVerifierDashboard: React.FC = () => {
 
 
   const handleQuickReject = async (entityKey: string) => {
-    if (!golemClient) return;
+    // Use the Wallet Client (arkivWalletClient) for write operation
+    if (!arkivWalletClient) return;
 
     try {
       setLoading(true);
       
       await createStatementVerification(
-        golemClient,
+        arkivWalletClient, // Use Wallet Client
         entityKey,
         'rejected',
         'Statement rejected via quick rejection'
@@ -405,20 +412,24 @@ const StatementVerifierDashboard: React.FC = () => {
   // Auto-refresh every 30 seconds
   useEffect(() => {
     const refreshInterval = setInterval(() => {
-      if (!loading && golemClient) {
+      // Refresh logic depends on the Public Client
+      if (!loading && golemClient) { 
         retrieveData();
       }
     }, 30000);
 
     return () => clearInterval(refreshInterval);
-  }, [loading, golemClient, retrieveData]);
+  // Dependency remains on golemClient (Public Client)
+  }, [loading, golemClient, retrieveData]); 
 
   // Initial data load
   useEffect(() => {
-    if (golemClient && !clientLoading) {
+    // Data load depends on the Public Client
+    if (golemClient && !clientLoading) { 
       retrieveData();
     }
-  }, [golemClient, clientLoading, retrieveData]);
+  // Dependency remains on golemClient (Public Client)
+  }, [golemClient, clientLoading, retrieveData]); 
 
   // Format timestamp
   const formatTimestamp = (timestamp: number) => {
@@ -435,7 +446,7 @@ const StatementVerifierDashboard: React.FC = () => {
       <Navigation />
       
       <main className="flex-1 relative overflow-hidden py-12">
-        {/* Background Animation */}
+        {/* Background Animation (omitted for brevity) */}
         <div className="absolute inset-0 z-0 overflow-hidden">
           <div className="absolute top-1/4 left-1/4 w-64 h-64 rounded-full bg-red-100 opacity-20 animate-pulse-soft"></div>
           <div className="absolute bottom-1/3 right-1/3 w-48 h-48 rounded-full bg-red-200 opacity-15 animate-pulse-soft" style={{ animationDelay: "1s" }}></div>

@@ -1,65 +1,89 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback} from "react";
 import Link from "next/link";
-import { useAccount, useConnect, useDisconnect } from 'wagmi';
+import { useAccount, useConnect, useDisconnect, useSwitchChain } from 'wagmi';
 import Button from "@/components/ui/Button";
-import { useRetrieveStatements } from '@/hooks/useRetrieveStatements';
 import { useVerificationStatus } from "@/hooks/useVerificationStatus";
+import { useGolemClient, useNetworkSwitcher } from '@/hooks/useArkivClient';
+import { getProjectEntities } from '@/lib/arkiv-operations'; // Use the generic fetch
+import { mendoza, kaolin } from '@/lib/wagmi';
 
 const Navigation: React.FC = () => {
-  const { address, isConnected } = useAccount();
+  // FIX 1: Destructure address/isConnected from useAccount
+  const { address, isConnected, chain } = useAccount(); 
+  // FIX 2: Destructure connect/connectors from useConnect
   const { connect, connectors } = useConnect();
   const { disconnect } = useDisconnect();
-  const { statements, retrieveStatements } = useRetrieveStatements();
+  const { switchChain } = useSwitchChain();
+  
+  // Get client status for safe fetching
+  const { golemClient, loading: clientLoading } = useGolemClient();
+  const { currentNetwork, isSupportedNetwork } = useNetworkSwitcher();
   
   const metaMaskConnector = connectors[0];
   const [currentStatementIndex, setCurrentStatementIndex] = useState(0);
-  const [hasAttemptedRetrieve, setHasAttemptedRetrieve] = useState(false);
+  const [showNetworkMenu, setShowNetworkMenu] = useState(false);
 
   const { isVerified, userRole } = useVerificationStatus();
 
   const isAdmin = isVerified && ['politician', 'organization', 'dev'].includes((userRole || '').toLowerCase());
-
-  // Use useMemo to prevent unnecessary recalculations and re-renders
-  const recentStatements = useMemo(() => {
-    if (statements.length === 0) return [];
-    
-    return statements
-      .sort((a, b) => (b.metadata.numericAnnotations.timestamp || 0) - (a.metadata.numericAnnotations.timestamp || 0))
-      .slice(0, 5)
-      .map(statement => {
-        if (statement.content.length > 60) {
-          return statement.content.substring(0, 57) + '...';
-        }
-        return statement.content;
-      });
-  }, [statements]); // Only recalculate when statements change
-
-  // Only retrieve statements if wallet is connected and we haven't attempted yet
+  
+  // State for the ticker statements
+  const [tickerStatements, setTickerStatements] = useState<string[]>(["Connect wallet to see commitments"]);
+  
+  // FIX: Hydration safety for ticker index
+  const [isMounted, setIsMounted] = useState(false);
   useEffect(() => {
-    if (isConnected && statements.length === 0 && !hasAttemptedRetrieve) {
-      setHasAttemptedRetrieve(true);
-      retrieveStatements().catch(error => {
-        if (!error.message.includes('Golem client not initialized')) {
-          console.error('Failed to retrieve statements:', error);
+    setIsMounted(true);
+  }, []);
+
+  // Ticker Data Fetch Logic: Light fetch of the 5 latest statements
+  const fetchTickerData = useCallback(async () => {
+    // Only fetch if client is ready and connected
+    if (!golemClient || !isConnected) return; 
+
+    try {
+        const entities = await getProjectEntities(golemClient as any, "CivicCommit", "statement");
+        
+        const recent = entities
+            .sort((a, b) => (b.metadata.numericAnnotations.timestamp || 0) - (a.metadata.numericAnnotations.timestamp || 0))
+            .slice(0, 5)
+            .map(statement => {
+                const content = statement.content;
+                return content.length > 60 ? content.substring(0, 57) + '...' : content;
+            });
+
+        if (recent.length > 0) {
+            setTickerStatements(recent);
+        } else {
+            setTickerStatements(["No recent commitments yet. Be the first to submit one!"]);
         }
-      });
+    } catch (error) {
+        console.error('Failed to retrieve ticker statements:', error);
+        setTickerStatements(["Failed to load commitments. Try refreshing."]);
     }
-  }, [isConnected, statements.length, retrieveStatements, hasAttemptedRetrieve]);
+  }, [golemClient, isConnected]);
 
-  // Rotate through statements every 8 seconds (slower)
+  // Effect to trigger fetch when client is ready/connected
   useEffect(() => {
-    if (recentStatements.length === 0) return;
+    if (golemClient && isConnected && !clientLoading) {
+      fetchTickerData();
+    }
+  }, [golemClient, isConnected, clientLoading, fetchTickerData]);
+
+  // Rotate through statements every 8 seconds
+  useEffect(() => {
+    if (tickerStatements.length <= 1) return;
     
     const interval = setInterval(() => {
       setCurrentStatementIndex((prev) => 
-        prev === recentStatements.length - 1 ? 0 : prev + 1
+        prev === tickerStatements.length - 1 ? 0 : prev + 1
       );
     }, 8000);
 
     return () => clearInterval(interval);
-  }, [recentStatements.length]);
+  }, [tickerStatements.length]);
 
   // Connection handlers with proper event handling
   const handleConnect = useCallback((e: React.MouseEvent) => {
@@ -74,16 +98,41 @@ const Navigation: React.FC = () => {
     disconnect();
   }, [disconnect]);
 
-  // Show loading or fallback if no statements
-  const displayStatements = recentStatements.length > 0 
-    ? recentStatements 
-    : ["Connect wallet to see commitments"];
+  // Network switching handlers
+  const handleSwitchNetwork = useCallback((chainId: number) => {
+    switchChain({ chainId });
+    setShowNetworkMenu(false);
+  }, [switchChain]);
 
-  // FIX for hydration error: Only render wallet address after component mounts on client
-  const [isMounted, setIsMounted] = useState(false);
-  useEffect(() => {
-    setIsMounted(true);
+  const toggleNetworkMenu = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setShowNetworkMenu(prev => !prev);
   }, []);
+
+  // Close network menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = () => {
+      setShowNetworkMenu(false);
+    };
+
+    if (showNetworkMenu) {
+      document.addEventListener('click', handleClickOutside);
+      return () => document.removeEventListener('click', handleClickOutside);
+    }
+  }, [showNetworkMenu]);
+
+  // Get network icon and color
+  const getNetworkInfo = () => {
+    if (!chain) return { icon: '🔗', color: 'text-gray-400', name: 'Unknown' };
+    
+    if (chain.id === mendoza.id) return { icon: '🟢', color: 'text-green-400', name: 'Mendoza' };
+    if (chain.id === kaolin.id) return { icon: '🔵', color: 'text-blue-400', name: 'Kaolin' };
+    
+    return { icon: '⚪', color: 'text-gray-400', name: chain.name };
+  };
+
+  const networkInfo = getNetworkInfo();
 
   return (
     <nav className="w-full bg-gradient-to-b from-black/95 to-gray-900/95 backdrop-blur-sm border-b border-gray-700/50 sticky top-0 z-50 shadow-elegant fade-in">
@@ -96,8 +145,8 @@ const Navigation: React.FC = () => {
           CivicCommit
         </Link>
 
-        {/* Recent Statements - Compact version */}
-        {displayStatements.length > 0 && (
+        {/* Recent Statements - Ticker */}
+        {isMounted && ( // Only render ticker logic once mounted
           <div className="flex-1 mx-4 hidden md:flex items-center justify-center">
             <div className="bg-gray-800/50 backdrop-blur-sm rounded-lg px-4 py-2 border border-gray-700/50 max-w-md">
               <div className="flex items-center space-x-2">
@@ -109,7 +158,7 @@ const Navigation: React.FC = () => {
                     className="text-gray-200 text-sm transition-all duration-1000 ease-in-out"
                     style={{ transform: `translateY(-${currentStatementIndex * 24}px)` }}
                   >
-                    {displayStatements.map((statement, index) => (
+                    {tickerStatements.map((statement, index) => (
                       <div 
                         key={index} 
                         className="h-6 flex items-center truncate"
@@ -126,8 +175,8 @@ const Navigation: React.FC = () => {
         )}
 
         {/* Wallet Connection */}
-        <div className="flex items-center gap-4 sm:gap-6">
-        <Link
+        <div className="flex items-center gap-3 sm:gap-4">
+          <Link
             href="/submit"
             className="text-gray-300 font-semibold hover:text-white hover:gradient-text transition-all duration-300 hover:scale-105 whitespace-nowrap text-sm sm:text-base"
           >
@@ -150,30 +199,83 @@ const Navigation: React.FC = () => {
             </Link>
           )}
           
-          {isConnected ? (
-            <>
-              {isMounted && (
+          {/* Network Switcher - Only show when connected */}
+          {isMounted && isConnected && (
+            <div className="relative">
+              <button
+                onClick={toggleNetworkMenu}
+                className={`w-8 h-8 rounded-full border-2 border-gray-600 bg-gray-800 flex items-center justify-center hover:border-gray-400 transition-all duration-200 hover:scale-110 ${networkInfo.color}`}
+                title={`Current: ${networkInfo.name}`}
+              >
+                <span className="text-sm">{networkInfo.icon}</span>
+              </button>
+              
+              {/* Network Dropdown Menu */}
+              {showNetworkMenu && (
+                <div className="absolute right-0 top-12 bg-gray-800 border border-gray-600 rounded-lg shadow-lg py-2 min-w-32 z-50">
+                  <div className="px-3 py-1 text-xs text-gray-400 border-b border-gray-700 mb-1">
+                    Switch Network
+                  </div>
+                  
+                  <button
+                    onClick={() => handleSwitchNetwork(mendoza.id)}
+                    className={`w-full px-3 py-2 text-left hover:bg-gray-700 transition-colors flex items-center gap-2 ${
+                      chain?.id === mendoza.id ? 'text-green-400' : 'text-gray-300'
+                    }`}
+                  >
+                    <span>🟢</span>
+                    <span>Mendoza</span>
+                  </button>
+                  
+                  <button
+                    onClick={() => handleSwitchNetwork(kaolin.id)}
+                    className={`w-full px-3 py-2 text-left hover:bg-gray-700 transition-colors flex items-center gap-2 ${
+                      chain?.id === kaolin.id ? 'text-blue-400' : 'text-gray-300'
+                    }`}
+                  >
+                    <span>🔵</span>
+                    <span>Kaolin</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+          
+          {/* HYDRATION FIX: Only render the wallet-dependent UI after mounting */}
+          {isMounted ? (
+            isConnected ? (
+              <>
                 <span className="text-gray-300 font-semibold hover:text-white hover:gradient-text transition-all duration-300 hover:scale-105 whitespace-nowrap text-sm sm:text-base">
                   <Link href="/profile">
                   {address?.substring(0, 6)}...{address?.substring(address.length - 4)}
                   </Link>
                 </span>
-              )}
+                <Button 
+                  size="sm" 
+                  variant="secondary"
+                  className="shadow-button-1 hover:shadow-hover bg-white text-black border-glow text-sm relative z-10"
+                  onClick={handleDisconnect}
+                >
+                  Disconnect
+                </Button>
+              </>
+            ) : (
               <Button 
                 size="sm" 
                 variant="secondary"
                 className="shadow-button-1 hover:shadow-hover bg-white text-black border-glow text-sm relative z-10"
-                onClick={handleDisconnect}
+                onClick={handleConnect}
               >
-                Disconnect
+                Connect Wallet
               </Button>
-            </>
+            )
           ) : (
+            // Placeholder button to satisfy server-client HTML matching during hydration
             <Button 
-              size="sm" 
-              variant="secondary"
-              className="shadow-button-1 hover:shadow-hover bg-white text-black border-glow text-sm relative z-10"
-              onClick={handleConnect}
+                size="sm" 
+                variant="secondary"
+                className="shadow-button-1 bg-white text-black border-glow text-sm relative z-10 opacity-0"
+                disabled
             >
               Connect Wallet
             </Button>

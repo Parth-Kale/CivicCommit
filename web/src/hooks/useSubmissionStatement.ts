@@ -1,10 +1,10 @@
 'use client';
 import { useState, useCallback } from 'react';
-import { useGolemClient } from './useGolemClient';
-import { submitStatement } from '../lib/golem-operations';
+import { useGolemClient } from './useArkivClient';
+import { submitStatement } from '../lib/arkiv-operations'; 
 
 interface SubmissionResult {
-  receipts: any[];
+  txHash: string;
   entityKey: string;
   timestamp: number;
 }
@@ -14,7 +14,7 @@ export function useStatementSubmission() {
   const [error, setError] = useState<string | null>(null);
   const [transactionHash, setTransactionHash] = useState<string | null>(null);
   const [submissionResult, setSubmissionResult] = useState<SubmissionResult | null>(null);
-  const { golemClient } = useGolemClient();
+  const { arkivWalletClient } = useGolemClient(); // Destructured WalletClient
 
   const reset = useCallback(() => {
     setIsSubmitting(false);
@@ -30,8 +30,8 @@ export function useStatementSubmission() {
     author: string,
     ipfsHash?: string
   ): Promise<SubmissionResult> => {
-    if (!golemClient) {
-      throw new Error('Golem client not initialized. Please connect your wallet.');
+    if (!arkivWalletClient) {
+      throw new Error('Arkiv wallet client not initialized. Please connect your wallet.');
     }
 
     setIsSubmitting(true);
@@ -40,8 +40,8 @@ export function useStatementSubmission() {
     setSubmissionResult(null);
 
     try {
-      const receipts = await submitStatement(
-        golemClient, 
+      const { entityKey, txHash } = await submitStatement(
+        arkivWalletClient, 
         statement, 
         role, 
         expiryDays, 
@@ -49,16 +49,13 @@ export function useStatementSubmission() {
         ipfsHash
       );
 
-      console.log(receipts);
+      console.log('Submission successful, entityKey:', entityKey, 'txHash:', txHash);
       
-      console.log('Submission successful, receipts:', receipts);
-      
-      if (receipts && receipts.length > 0) {
-        const entityKey = receipts[0].entityKey;
-        setTransactionHash(entityKey);
+      if (entityKey && txHash) {
+        setTransactionHash(txHash);
         
         const result: SubmissionResult = {
-          receipts,
+          txHash,
           entityKey,
           timestamp: Date.now()
         };
@@ -66,7 +63,7 @@ export function useStatementSubmission() {
         setSubmissionResult(result);
         return result;
       } else {
-        throw new Error('No receipts returned from transaction');
+        throw new Error('Submission failed to return entity key or transaction hash.');
       }
       
     } catch (err) {
@@ -85,7 +82,7 @@ export function useStatementSubmission() {
     error,
     transactionHash,
     submissionResult,
-    canSubmit: !!golemClient,
+    canSubmit: !!arkivWalletClient,
     reset
   };
 }

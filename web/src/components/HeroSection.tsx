@@ -42,30 +42,33 @@ const HeroSection: React.FC = () => {
         {/* Heading */}
         <div className="text-center">
           <h1 className="text-5xl md:text-6xl font-bold text-black leading-tight shadow-1 slide-up">
-            Track Political Promises with{" "}
-            <span className="gradient-text font-extrabold font-size:100px">CivicCommit</span>
+            Hold politicians to their promises -{" "}
+            <span className="gradient-text font-extrabold font-size:100px">with CivicCommit</span>
           </h1>
-          <p className="mt-6 text-lg md:text-xl text-black/70 max-w-2xl mx-auto leading-relaxed slide-up" style={{ animationDelay: "0.2s" }}>
-            A transparent, community-verified registry where political commitments are recorded, 
-            tracked, and held accountable. See what politicians promise versus what they deliver.
+          <p className="mt-6 text-lg md:text-xl text-black/70 max-w-3xl mx-auto leading-relaxed slide-up" style={{ animationDelay: "0.2s" }}>
+            Browse, verify and monitor political commitments with community-powered evidence and permanent records. No noise — just the facts you need to make informed decisions.
           </p>
-          <div className="mt-8 p-4 bg-white/50 rounded-lg backdrop-blur-sm slide-up" style={{ animationDelay: "0.3s" }}>
-            <p className="text-sm md:text-base text-black/80 italic">
-              &quot;“Under my leadership, we will seal it up and expand that wall until we have total control.&quot; - Donald Trump. See how promises like this are tracked and verified
+          {/* Quote adjusted for separation and emphasis */}
+          <div className="mt-8 p-6 bg-white/50 rounded-lg backdrop-blur-sm shadow-md slide-up" style={{ animationDelay: "0.3s" }}>
+            <p className="text-lg md:text-xl text-black font-semibold italic mb-3">
+              &quot;Under my leadership, we will seal it up and expand that wall until we have total control.&quot; - Donald Trump
+            </p>
+            <p className="text-sm md:text-base text-black/80">
+              See how promises like this are tracked and verified.
             </p>
           </div>
         </div>
 
-        {/* CTA Buttons */}
+        {/* CTA Buttons - Updated to new order and labels */}
         <div className="flex gap-6 flex-wrap justify-center slide-up" style={{ animationDelay: "0.4s" }}>
-          <Link href="#HowItWorksSection" className="shadow-hover" scroll={true}>
+          <Link href="#PublicDirectorySection" className="shadow-hover">
             <Button size="lg" variant="primary" className="shadow-button-1">
-              How It Works
+              Explore Promises
             </Button>
           </Link>
-          <Link href="#PublicDirectorySection" className="shadow-hover">
+          <Link href="#HowItWorksSection" className="shadow-hover" scroll={true}>
             <Button size="lg" variant="secondary" className="border-glow">
-              Explore Promises
+              How It Works
             </Button>
           </Link>
           <Link href="/login" className="shadow-hover">
@@ -74,6 +77,11 @@ const HeroSection: React.FC = () => {
             </Button>
           </Link>
         </div>
+        
+        {/* New text below CTAs */}
+        <p className="mt-6 text-base text-black/70 max-w-lg mx-auto leading-relaxed text-center slide-up" style={{ animationDelay: "0.5s" }}>
+          You need a wallet to browse our stored promises. Connecting a wallet lets you read, submit and verify promises – learn more about our <Link href="/how-verification-works" className="text-red-600 hover:underline font-semibold">process</Link>.
+        </p>
 
         {/* Stats Preview */}
         <div className="flex gap-8 mt-8 slide-up" style={{ animationDelay: "0.6s" }}>

@@ -5,13 +5,13 @@ import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
-import { useGolemClient } from '@/hooks/useGolemClient';
+import { useGolemClient } from '@/hooks/useArkivClient';
+
 import { 
   getVerificationQueries, 
   createUserVerification,
-  getUserVerificationStatus,
-  getUserVerifications
-} from '@/lib/golem-operations';
+  getUserVerifications // FIX: Using getUserVerifications (plural) for all entities
+} from '@/lib/arkiv-operations';
 import { VALID_ROLES, isRoleValid } from '@/lib/roles';
 import Link from 'next/link';
 
@@ -261,10 +261,12 @@ const VerifierDashboard: React.FC = () => {
   const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(true);
   const [showDuplicates, setShowDuplicates] = useState(false);
   
-  const { golemClient, loading: clientLoading, error: clientError } = useGolemClient();
+  // Destructure both clients
+  const { golemClient, arkivWalletClient, loading: clientLoading, error: clientError } = useGolemClient();
 
   // Retrieve all data function
   const retrieveData = useCallback(async () => {
+    // Check for Public Client (golemClient) for read operations
     if (!golemClient) return;
   
     setLoading(true);
@@ -273,19 +275,19 @@ const VerifierDashboard: React.FC = () => {
     try {
       console.log('🔍 DEBUG: Retrieving data for verifier dashboard...');
       
-      // Get ALL verification queries (user requests)
-      const allQueryEntities = await getVerificationQueries(golemClient);
+      // Get ALL verification queries (user requests) - Use Public Client
+      const allQueryEntities = await getVerificationQueries(golemClient); 
       console.log('📋 DEBUG: Raw verification queries:', allQueryEntities);
       setVerificationQueries(allQueryEntities);
       
-      // Get ALL user verifications to determine status - USING NEW FUNCTION
+      // Get ALL user verifications to determine status - Use Public Client
       console.log('🔄 DEBUG: Fetching user_verification entities...');
       
       let allUserVerifications: UserVerification[] = [];
       
       try {
-        // Use the new function to get user verification entities
-        allUserVerifications = await getUserVerifications(golemClient);
+        // FIX: Use getUserVerifications (plural) which takes an optional status argument (zero provided).
+        allUserVerifications = await getUserVerifications(golemClient); 
         console.log('✅ DEBUG: Found user verifications:', allUserVerifications.length);
         
         // Debug: Check what we found
@@ -315,76 +317,114 @@ const VerifierDashboard: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [golemClient]);
+  }, [golemClient]); // Dependency remains on golemClient (Public Client)
 
   // Combine verification queries with user verifications to determine status
   const processCombinedData = useCallback((): CombinedVerificationData[] => {
     console.log('🔄 DEBUG: processCombinedData START');
     
     const userLatestQueries = new Map<string, VerificationQuery>();
-    const userVerificationMap = new Map<string, UserVerification>();
+    const userLatestQueriesByWallet = new Map<string, VerificationQuery>(); // NEW: Track latest by wallet only
+    const userVerificationMap = new Map<string, UserVerification[]>();
     
-    // Group verifications by user wallet address (case-insensitive)
+    // Group verifications by user wallet address AND role (case-insensitive)
     userVerifications.forEach(verification => {
       const userWallet = verification.metadata?.stringAnnotations?.user_wallet_address;
-      if (userWallet) {
+      const role = verification.metadata?.stringAnnotations?.role;
+      
+      if (userWallet && role) {
         const normalizedWallet = userWallet.toLowerCase().trim();
-        userVerificationMap.set(normalizedWallet, verification);
-        console.log(`🗺️ DEBUG: Mapped verification for wallet "${normalizedWallet}" with status: ${verification.metadata?.stringAnnotations?.status}`);
+        const key = `${normalizedWallet}_${role}`;
+        
+        if (!userVerificationMap.has(key)) {
+          userVerificationMap.set(key, []);
+        }
+        userVerificationMap.get(key)!.push(verification);
+        console.log(`🗺️ DEBUG: Mapped verification for wallet "${normalizedWallet}", role "${role}" with status: ${verification.metadata?.stringAnnotations?.status}`);
       }
     });
     
     console.log(`🗂️ DEBUG: userVerificationMap size: ${userVerificationMap.size}`);
     
-    // Sort queries by timestamp and get latest per user
+    // Sort queries by timestamp and get latest per user+role AND latest per wallet
     const sortedQueries = [...verificationQueries].sort((a, b) => {
       const timeA = a.metadata?.numericAnnotations?.timestamp || 0;
       const timeB = b.metadata?.numericAnnotations?.timestamp || 0;
       return timeB - timeA; // Descending - newest first
     });
     
-    // Get latest query per user (case-insensitive)
+    // Get latest query per user+role (case-insensitive)
     sortedQueries.forEach(query => {
       const userWallet = query.metadata?.stringAnnotations?.wallet_address;
-      if (userWallet) {
+      const role = query.metadata?.stringAnnotations?.role;
+      
+      if (userWallet && role) {
         const normalizedWallet = userWallet.toLowerCase().trim();
-        if (!userLatestQueries.has(normalizedWallet)) {
-          userLatestQueries.set(normalizedWallet, query);
-          console.log(`⭐ DEBUG: Set latest query for wallet "${normalizedWallet}"`);
+        const key = `${normalizedWallet}_${role}`;
+        const walletOnlyKey = normalizedWallet; // NEW: Key for wallet-only tracking
+        
+        // Track latest by wallet+role (for role-specific status)
+        if (!userLatestQueries.has(key)) {
+          userLatestQueries.set(key, query);
+          console.log(`⭐ DEBUG: Set latest query for wallet "${normalizedWallet}", role "${role}"`);
+        }
+        
+        // NEW: Track latest by wallet only (for duplicate detection)
+        if (!userLatestQueriesByWallet.has(walletOnlyKey)) {
+          userLatestQueriesByWallet.set(walletOnlyKey, query);
+          console.log(`🆕 DEBUG: Set latest query for wallet "${normalizedWallet}" (any role)`);
         }
       }
     });
     
     console.log(`📈 DEBUG: userLatestQueries size: ${userLatestQueries.size}`);
+    console.log(`👤 DEBUG: userLatestQueriesByWallet size: ${userLatestQueriesByWallet.size}`);
     
     // Create combined data with enhanced matching
     const combined: CombinedVerificationData[] = verificationQueries.map(query => {
       const userWallet = query.metadata?.stringAnnotations?.wallet_address || '';
       const normalizedWallet = userWallet.toLowerCase().trim();
       const role = query.metadata?.stringAnnotations?.role || '';
-      const timestamp = query.metadata?.numericAnnotations?.timestamp || 0;
+      const queryTimestamp = query.metadata?.numericAnnotations?.timestamp || 0;
       
-      const verification = userVerificationMap.get(normalizedWallet);
-      const isLatest = userLatestQueries.get(normalizedWallet)?.entityKey === query.entityKey;
+      const key = `${normalizedWallet}_${role}`;
+      const walletOnlyKey = normalizedWallet; // NEW: Key for wallet-only
+      const verificationsForRole = userVerificationMap.get(key) || [];
+      
+      // CHANGED: Use different logic for role-specific latest vs wallet-specific latest
+      const isLatestForRole = userLatestQueries.get(key)?.entityKey === query.entityKey;
+      const isLatestForWallet = userLatestQueriesByWallet.get(walletOnlyKey)?.entityKey === query.entityKey;
+      
+      // Find the most recent verification that's NEWER than this query
+      const relevantVerification = verificationsForRole
+        .filter(verification => {
+          const verificationTimestamp = verification.metadata?.numericAnnotations?.timestamp || 0;
+          return verificationTimestamp > queryTimestamp; // Only consider verifications newer than the query
+        })
+        .sort((a, b) => {
+          const timeA = a.metadata?.numericAnnotations?.timestamp || 0;
+          const timeB = b.metadata?.numericAnnotations?.timestamp || 0;
+          return timeB - timeA; // Get the most recent verification
+        })[0]; // Take the most recent one
       
       let status: 'pending' | 'verified' | 'rejected' = 'pending';
-      if (verification) {
-        const verificationStatus = verification.metadata?.stringAnnotations?.status;
+      if (relevantVerification) {
+        const verificationStatus = relevantVerification.metadata?.stringAnnotations?.status;
         status = (verificationStatus === 'verified' || verificationStatus === 'rejected') 
           ? verificationStatus 
           : 'pending';
       }
       
-      console.log(`🔗 DEBUG Combined: wallet="${normalizedWallet}", verification_found=${!!verification}, status="${status}", isLatest=${isLatest}`);
+      console.log(`🔗 DEBUG Combined: wallet="${normalizedWallet}", role="${role}", status="${status}", isLatestForRole=${isLatestForRole}, isLatestForWallet=${isLatestForWallet}`);
       
       return {
         query,
-        verification,
+        verification: relevantVerification,
         status,
-        isLatest,
+        isLatest: isLatestForWallet, // CHANGED: Use wallet-only for duplicate detection
         userWalletAddress: userWallet,
         role,
-        timestamp
+        timestamp: queryTimestamp
       };
     });
     
@@ -505,8 +545,9 @@ const VerifierDashboard: React.FC = () => {
   };
 
   // Handle verification confirmation - CREATE user verification entity
-  const handleVerificationConfirm = async (reason: string, customStatus?: string) => {
-    if (!golemClient || !selectedQuery || !modalAction) return;
+  const handleVerificationConfirm = async (reason: string) => {
+    // Check for Wallet Client (arkivWalletClient) for write operation
+    if (!arkivWalletClient || !selectedQuery || !modalAction) return; 
   
     try {
       setLoading(true);
@@ -525,7 +566,7 @@ const VerifierDashboard: React.FC = () => {
       
       const transactionSuccessful = await handleTransaction(
         () => createUserVerification(
-          golemClient,
+          arkivWalletClient, // Use Wallet Client
           userWalletAddress,
           role,
           expectedStatus,
@@ -568,7 +609,8 @@ const VerifierDashboard: React.FC = () => {
     role: string, 
     action: 'verify' | 'reject'
   ) => {
-    if (!golemClient) return;
+    // Check for Wallet Client (arkivWalletClient) for write operation
+    if (!arkivWalletClient) return;
 
     try {
       setLoading(true);
@@ -581,7 +623,7 @@ const VerifierDashboard: React.FC = () => {
 
       const transactionSuccessful = await handleTransaction(
         () => createUserVerification(
-          golemClient,
+          arkivWalletClient, // Use Wallet Client
           userWalletAddress,
           role,
           expectedStatus,
@@ -623,6 +665,7 @@ const VerifierDashboard: React.FC = () => {
     if (!autoRefreshEnabled || !golemClient) return;
 
     const refreshInterval = setInterval(() => {
+      // Refresh logic depends on the Public Client
       if (!loading) {
         retrieveData();
       }
@@ -633,6 +676,7 @@ const VerifierDashboard: React.FC = () => {
 
   // Initial data load
   useEffect(() => {
+    // Data load depends on the Public Client
     if (golemClient && !clientLoading) {
       retrieveData();
     }
