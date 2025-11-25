@@ -19,3 +19,4 @@ web/public
 .env
 web/package-lock.json
 web/copy.env.local
+.vscode/settings.json
