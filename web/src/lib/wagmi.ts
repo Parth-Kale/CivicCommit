@@ -18,6 +18,7 @@ if (!golemNodeId || !golemHttpRpc || !golemExplorerUrl) {
   console.warn("One or more environment variables are missing");
 }
 
+
 export const mendoza = defineChain({
   id: Number(golemNodeId) || 60138453056,
   name: 'Arkiv L3 Testnet Mendoza',
@@ -74,10 +75,13 @@ export const config = createConfig({
   chains: [mendoza, kaolin], // Both networks available
   connectors: [metaMask()],
   transports: {
-    [mendoza.id]: http(golemHttpRpc || 'https://mendoza.hoodi.arkiv.network/rpc'),
-    [kaolin.id]: http(kaolinHttpRpc),
+    [mendoza.id]: http(mendoza.rpcUrls.default.http[0]),
+    [kaolin.id]: http(kaolin.rpcUrls.default.http[0]),
   },
 })
+
+// Export both chains
+
 
 // Helper function to get available networks
 export const getAvailableNetworks = () => [
