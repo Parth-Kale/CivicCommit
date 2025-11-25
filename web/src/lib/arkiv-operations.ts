@@ -550,7 +550,7 @@ export async function getVerificationQueries(
       }
     });
 
-    return processedEntities.filter(entity => entity !== null);
+    return processedEntities.filter((entity: null) => entity !== null);
   } catch (e) {
     console.error('Error querying verification queries:', e);
     throw new Error(`Failed to query verification queries: ${(e as Error).message}`);
@@ -600,7 +600,7 @@ export async function getUserVerifications(
       }
     });
 
-    return processedEntities.filter(entity => entity !== null);
+    return processedEntities.filter((entity: null) => entity !== null);
   } catch (e) {
     console.error('Error querying user verifications:', e);
     throw new Error(`Failed to query user verifications: ${(e as Error).message}`);
