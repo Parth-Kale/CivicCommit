@@ -2,24 +2,28 @@
 
 import React, { useState, useEffect, useCallback} from "react";
 import Link from "next/link";
-import { useAccount, useConnect, useDisconnect } from 'wagmi';
+import { useAccount, useConnect, useDisconnect, useSwitchChain } from 'wagmi';
 import Button from "@/components/ui/Button";
 import { useVerificationStatus } from "@/hooks/useVerificationStatus";
-import { useGolemClient } from '@/hooks/useArkivClient';
+import { useGolemClient, useNetworkSwitcher } from '@/hooks/useArkivClient';
 import { getProjectEntities } from '@/lib/arkiv-operations'; // Use the generic fetch
+import { mendoza, kaolin } from '@/lib/wagmi';
 
 const Navigation: React.FC = () => {
   // FIX 1: Destructure address/isConnected from useAccount
-  const { address, isConnected } = useAccount(); 
+  const { address, isConnected, chain } = useAccount(); 
   // FIX 2: Destructure connect/connectors from useConnect
   const { connect, connectors } = useConnect();
   const { disconnect } = useDisconnect();
+  const { switchChain } = useSwitchChain();
   
   // Get client status for safe fetching
   const { golemClient, loading: clientLoading } = useGolemClient();
+  const { currentNetwork, isSupportedNetwork } = useNetworkSwitcher();
   
   const metaMaskConnector = connectors[0];
   const [currentStatementIndex, setCurrentStatementIndex] = useState(0);
+  const [showNetworkMenu, setShowNetworkMenu] = useState(false);
 
   const { isVerified, userRole } = useVerificationStatus();
 
@@ -33,7 +37,6 @@ const Navigation: React.FC = () => {
   useEffect(() => {
     setIsMounted(true);
   }, []);
-
 
   // Ticker Data Fetch Logic: Light fetch of the 5 latest statements
   const fetchTickerData = useCallback(async () => {
@@ -69,7 +72,6 @@ const Navigation: React.FC = () => {
     }
   }, [golemClient, isConnected, clientLoading, fetchTickerData]);
 
-
   // Rotate through statements every 8 seconds
   useEffect(() => {
     if (tickerStatements.length <= 1) return;
@@ -96,6 +98,41 @@ const Navigation: React.FC = () => {
     disconnect();
   }, [disconnect]);
 
+  // Network switching handlers
+  const handleSwitchNetwork = useCallback((chainId: number) => {
+    switchChain({ chainId });
+    setShowNetworkMenu(false);
+  }, [switchChain]);
+
+  const toggleNetworkMenu = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setShowNetworkMenu(prev => !prev);
+  }, []);
+
+  // Close network menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = () => {
+      setShowNetworkMenu(false);
+    };
+
+    if (showNetworkMenu) {
+      document.addEventListener('click', handleClickOutside);
+      return () => document.removeEventListener('click', handleClickOutside);
+    }
+  }, [showNetworkMenu]);
+
+  // Get network icon and color
+  const getNetworkInfo = () => {
+    if (!chain) return { icon: '🔗', color: 'text-gray-400', name: 'Unknown' };
+    
+    if (chain.id === mendoza.id) return { icon: '🟢', color: 'text-green-400', name: 'Mendoza' };
+    if (chain.id === kaolin.id) return { icon: '🔵', color: 'text-blue-400', name: 'Kaolin' };
+    
+    return { icon: '⚪', color: 'text-gray-400', name: chain.name };
+  };
+
+  const networkInfo = getNetworkInfo();
 
   return (
     <nav className="w-full bg-gradient-to-b from-black/95 to-gray-900/95 backdrop-blur-sm border-b border-gray-700/50 sticky top-0 z-50 shadow-elegant fade-in">
@@ -138,8 +175,8 @@ const Navigation: React.FC = () => {
         )}
 
         {/* Wallet Connection */}
-        <div className="flex items-center gap-4 sm:gap-6">
-        <Link
+        <div className="flex items-center gap-3 sm:gap-4">
+          <Link
             href="/submit"
             className="text-gray-300 font-semibold hover:text-white hover:gradient-text transition-all duration-300 hover:scale-105 whitespace-nowrap text-sm sm:text-base"
           >
@@ -160,6 +197,48 @@ const Navigation: React.FC = () => {
             >
               Verification
             </Link>
+          )}
+          
+          {/* Network Switcher - Only show when connected */}
+          {isMounted && isConnected && (
+            <div className="relative">
+              <button
+                onClick={toggleNetworkMenu}
+                className={`w-8 h-8 rounded-full border-2 border-gray-600 bg-gray-800 flex items-center justify-center hover:border-gray-400 transition-all duration-200 hover:scale-110 ${networkInfo.color}`}
+                title={`Current: ${networkInfo.name}`}
+              >
+                <span className="text-sm">{networkInfo.icon}</span>
+              </button>
+              
+              {/* Network Dropdown Menu */}
+              {showNetworkMenu && (
+                <div className="absolute right-0 top-12 bg-gray-800 border border-gray-600 rounded-lg shadow-lg py-2 min-w-32 z-50">
+                  <div className="px-3 py-1 text-xs text-gray-400 border-b border-gray-700 mb-1">
+                    Switch Network
+                  </div>
+                  
+                  <button
+                    onClick={() => handleSwitchNetwork(mendoza.id)}
+                    className={`w-full px-3 py-2 text-left hover:bg-gray-700 transition-colors flex items-center gap-2 ${
+                      chain?.id === mendoza.id ? 'text-green-400' : 'text-gray-300'
+                    }`}
+                  >
+                    <span>🟢</span>
+                    <span>Mendoza</span>
+                  </button>
+                  
+                  <button
+                    onClick={() => handleSwitchNetwork(kaolin.id)}
+                    className={`w-full px-3 py-2 text-left hover:bg-gray-700 transition-colors flex items-center gap-2 ${
+                      chain?.id === kaolin.id ? 'text-blue-400' : 'text-gray-300'
+                    }`}
+                  >
+                    <span>🔵</span>
+                    <span>Kaolin</span>
+                  </button>
+                </div>
+              )}
+            </div>
           )}
           
           {/* HYDRATION FIX: Only render the wallet-dependent UI after mounting */}
