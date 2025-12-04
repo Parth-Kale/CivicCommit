@@ -261,6 +261,31 @@ const UserGuidePage = () => {
                 </div>
               </li>
             </ol>
+
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+              <p className="text-sm text-blue-900">
+                <span className="font-semibold">Note:</span> CivicCommit is built on top of the Arkiv network, which operates on a test network. 
+                You'll need test tokens to interact with the platform - you can get them for free from the{' '}
+                <a 
+                  href="https://mendoza.hoodi.arkiv.network/faucet/" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="text-blue-600 hover:text-blue-800 underline font-medium"
+                >
+                  Arkiv faucet
+                </a>
+                . Learn more at{' '}
+                <a 
+                  href="https://arkiv.network" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="text-blue-600 hover:text-blue-800 underline font-medium"
+                >
+                  arkiv.network
+                </a>
+                .
+              </p>
+            </div>
           </div>
 
           {/* Step 2.2 */}
@@ -477,7 +502,7 @@ const UserGuidePage = () => {
                 <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm font-semibold text-red-800 mb-1">Critical Reminder:</p>
-                  <p className="text-sm text-red-700">Once submitted, your statement CANNOT be edited or deleted. It will remain on the blockchain forever. Make sure everything is correct before confirming!</p>
+                  <p className="text-sm text-red-700">Once submitted, your statement CANNOT be edited or deleted.Make sure everything is correct before confirming!</p>
                 </div>
               </div>
             </div>

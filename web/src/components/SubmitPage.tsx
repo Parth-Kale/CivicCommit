@@ -106,6 +106,12 @@ const SubmitPage: React.FC = () => {
             method: 'eth_chainId'
           });
           const currentChainIdDecimal = parseInt(currentChainId, 16);
+          console.log('=== NETWORK DIAGNOSTIC ===');
+          console.log('Kaolin ID:', kaolin.id);
+          console.log('Current Chain ID:', currentChainIdDecimal);
+          console.log('Do they match?:', currentChainIdDecimal === kaolin.id);
+          console.log('========================');
+           
           setIsWrongNetwork(currentChainIdDecimal !== kaolin.id);
         } catch (error) {
           console.error('Failed to check network:', error);
