@@ -115,7 +115,7 @@ const HowItWorksSection: React.FC = () => {
             <div className="mb-16 fade-in p-8 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl shadow-elegant slide-up" style={{ animationDelay: "0.8s" }}>
               <h4 className="text-2xl font-bold text-black mb-3">Powered by Arkiv: Why we use Arkiv</h4>
               <p className="text-lg text-gray-700 leading-relaxed mb-4">
-                The <Link href="https://arkiv.network/" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline font-semibold">Arkiv network</Link> creates a permanent, tamper-proof record of every submitted promise and its evidence. That means promises and verifications can be independently checked today — without relying on any single organization.
+                The <Link href="https://arkiv.network/" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline font-semibold">Arkiv network</Link> creates a transparent, tamper-proof record of every submitted promise and its evidence. That means promises and verifications can be independently checked today - without relying on any single organization.
               </p>
               <p className="text-sm text-blue-800">
                 This immutability ensures promises and their evidence can&apos;t be silently altered, which is important so voters and journalists can verify claims years later.

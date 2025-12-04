@@ -6,7 +6,7 @@ const PoweredByArkiv: React.FC = () => {
     {
       icon: "🔗",
       title: "Immutable Records",
-      description: "Every statement is permanently stored on-chain, creating an unchangeable historical record."
+      description: "Every statement is stored on-chain, creating an unchangeable historical record."
     },
     {
       icon: "🌐",
@@ -101,7 +101,7 @@ const PoweredByArkiv: React.FC = () => {
                   </h3>
                   <p className="text-lg text-gray-700 leading-relaxed">
                     Web3 technology empowers citizens with unprecedented access to political data. 
-                    Arkiv&apos;s blockchain infrastructure creates a permanent, tamper-proof ledger where 
+                    Arkiv&apos;s blockchain infrastructure creates a tamper-proof ledger where 
                     every political commitment lives forever-accessible, verifiable, and accountable 
                     to the people it serves.
                   </p>
@@ -164,8 +164,8 @@ const PoweredByArkiv: React.FC = () => {
               <div className="text-sm md:text-base text-blue-100">Network Uptime</div>
             </div>
             <div>
-              <div className="text-4xl md:text-5xl font-bold mb-2">∞</div>
-              <div className="text-sm md:text-base text-blue-100">Data Permanence</div>
+              <div className="text-4xl md:text-5xl font-bold mb-2">🔍</div>
+              <div className="text-sm md:text-base text-blue-100">Verifiable Records</div>
             </div>
             <div>
               <div className="text-4xl md:text-5xl font-bold mb-2">100%</div>
