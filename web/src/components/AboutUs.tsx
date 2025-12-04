@@ -30,14 +30,14 @@ const AboutUsPage = () => {
   const corePrinciples = [
     {
       title: "Radical Transparency",
-      description: "Every promise, every vote, every action is recorded on the blockchain for everyone to see. No hidden agendas, no backroom deals. What politicians say today stays visible forever.",
+      description: "Every promise, every vote, every action is recorded on the blockchain for everyone to see. No hidden agendas, no backroom deals. What politicians say today is transparent and auditable.",
       icon: <Shield className="w-12 h-12" />,
       color: "from-blue-500 to-cyan-500",
       bgColor: "bg-blue-50"
     },
     {
       title: "Immutable Integrity",
-      description: "Once a statement is made, it cannot be edited, deleted, or forgotten. The blockchain ensures that promises remain permanent, creating a historical record that holds leaders accountable for their words.",
+      description: "Once a statement is made, it cannot be edited ordeleted. The blockchain ensures promises remain visible and auditable, giving citizens a clear record of leaders’ commitments",
       icon: <Lock className="w-12 h-12" />,
       color: "from-purple-500 to-pink-500",
       bgColor: "bg-purple-50"
@@ -171,8 +171,7 @@ const AboutUsPage = () => {
         <div className="max-w-4xl mx-auto px-4 text-center">
           <h2 className="text-3xl md:text-4xl font-bold text-black mb-8">Our Mission</h2>
           <p className="text-xl text-gray-700 leading-relaxed mb-6">
-            We believe democracy works best when citizens can hold their leaders accountable. CivicCommit provides a permanent, 
-            transparent record of political commitments, making it impossible for promises to disappear or be forgotten.
+          We believe democracy works best when citizens can hold their leaders accountable. CivicCommit creates a transparent, verifiable record of political commitments, helping prevent promises from being overlooked or forgotten.
           </p>
         </div>
       </section>
@@ -210,7 +209,7 @@ const AboutUsPage = () => {
           <div className="text-center mb-12">
             <h2 className="text-4xl md:text-5xl font-bold text-black mb-4">Our Vision</h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto mb-12">
-              Building a future where political accountability is automatic, transparent, and permanent
+            Building a future where political accountability is automatic, transparent, and clear - so citizens can hold leaders responsible every step of the way.
             </p>
           </div>
 

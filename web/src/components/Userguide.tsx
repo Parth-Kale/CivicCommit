@@ -16,7 +16,7 @@ const UserGuidePage = () => {
   const faqs = [
     {
       question: "Do I need to pay for MetaMask?",
-      answer: "MetaMask itself is free to download and use. However, you will need to pay blockchain transaction fees (gas fees) when submitting verification requests or statements. These fees go to the Golem Base network, not to MetaMask or CivicCommit."
+      answer: "MetaMask itself is free to download and use. However, you will need to pay blockchain transaction fees (gas fees) when submitting verification requests or statements. These fees go to the Arkiv network, not to MetaMask or CivicCommit."
     },
     {
       question: "What if I lose my MetaMask password?",
@@ -389,7 +389,7 @@ const UserGuidePage = () => {
               <li className="flex items-start gap-3">
                 <span className="w-6 h-6 bg-green-100 text-green-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">1</span>
                 <div>
-                  <p className="text-gray-700">Go to <span className="font-semibold">civiccommit.com/submit</span></p>
+                  <p className="text-gray-700">Go to <span className="font-semibold"><Link href="/submit" className="text-blue-600 hover:underline font-semibold">civiccommit.com/submit</Link></span></p>
                 </div>
               </li>
               <li className="flex items-start gap-3">
@@ -508,7 +508,7 @@ const UserGuidePage = () => {
               <li className="flex items-start gap-3">
                 <span className="w-6 h-6 bg-orange-100 text-orange-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">1</span>
                 <div>
-                  <p className="text-gray-700">Go to <span className="font-semibold">civiccommit.org/public-directory</span> or click &quot;Browse Statements&quot; in the navigation</p>
+                  <p className="text-gray-700">Go to <span className="font-semibold"><Link href="/public-directory" className="text-blue-600 hover:underline font-semibold">civiccommit.org/public-directory</Link></span> or click &quot;Browse Statements&quot; in the navigation</p>
                 </div>
               </li>
               <li className="flex items-start gap-3">
@@ -716,10 +716,10 @@ const UserGuidePage = () => {
               Our team is here to help! Reach out if you need assistance or have feedback.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <a href="mailto:civiccommit@gmail.com" className="px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors">
+              <a href="mailto:team@civiccommit.org" className="px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors">
                 Email Support
               </a>
-              <a href="/verificationinfo" className="px-6 py-3 bg-white text-blue-600 border-2 border-blue-600 rounded-lg font-semibold hover:bg-blue-50 transition-colors">
+              <a href="/how-verification-works" className="px-6 py-3 bg-white text-blue-600 border-2 border-blue-600 rounded-lg font-semibold hover:bg-blue-50 transition-colors">
                 Learn About Verification
               </a>
             </div>
