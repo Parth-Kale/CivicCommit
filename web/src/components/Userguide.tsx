@@ -265,7 +265,7 @@ const UserGuidePage = () => {
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
               <p className="text-sm text-blue-900">
                 <span className="font-semibold">Note:</span> CivicCommit is built on top of the Arkiv network, which operates on a test network. 
-                You'll need test tokens to interact with the platform - you can get them for free from the{' '}
+                You&apos;ll need test tokens to interact with the platform - you can get them for free from the{' '}
                 <a 
                   href="https://mendoza.hoodi.arkiv.network/faucet/" 
                   target="_blank" 

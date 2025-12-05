@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { useAccount } from 'wagmi';
 import { useGolemClient } from './useArkivClient';
 import { getUserVerifiedRole, getUserVerificationStatus } from '@/lib/arkiv-operations'; 
-import { VALID_ROLES } from '@/lib/roles';
 
 export interface VerificationStatus {
   isVerified: boolean;
