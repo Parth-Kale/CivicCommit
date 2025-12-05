@@ -96,12 +96,13 @@ Access the **Public Directory** to explore all political commitments:
 ### Core Directories
 
 ```
-civiccommit-web/
-├── app/                    # Next.js App Router pages (login, submit, directory)
-├── components/            # Reusable React components
-├── hooks/                 # Custom React hooks (useGolemClient, useVerificationStatus)
-├── lib/                   # Configuration & utilities (wagmi.tsx, roles.ts, arkiv-operations.ts)
-└── documentation/         # Project documentation
+web/
+├──src/
+    ├── app/                    # Next.js App Router pages (login, submit, directory)
+    ├── components/            # Reusable React components
+    ├── hooks/                 # Custom React hooks (useGolemClient, useVerificationStatus)
+    ├── lib/                   # Configuration & utilities (wagmi.tsx, roles.ts, arkiv-operations.ts)
+    └── documentation/         # Project documentation
 ```
 
 ### Blockchain Integration
