@@ -1,110 +1,185 @@
-# CivicCommit
+# CivicCommit: Decentralized Political Accountability Platform
 
-A decentralized platform for political statements built on the **Arkiv L3 Testnet Mendoza** network. CivicCommit provides a transparent web interface for citizens to submit, verify, and monitor political commitments with role-based authentication and advanced filtering.
+A decentralized platform for tracking political statements built on the **Arkiv L3 Testnet Kaolin** network. CivicCommit provides a transparent web interface for citizens to submit, verify, and monitor political commitments with role-based authentication and advanced filtering.
 
-## ✨ Features (Web Interface)
+---
 
-- **Decentralized Statement Submission**: Submit immutable, expiry-based political statements using a verified role.
-- **Role Verification**: Secure wallet connection and role-based verification (Citizen, Activist, Organization, etc.) to gate access to submission/verification features.
-- **Public Directory & Filtering**: View all on-chain commitments with advanced client-side filtering by role, status, expiry, and search.
-- **Auto-Updating Data**: Statements and verification status refresh automatically to ensure near real-time transparency.
-- **Hydration & Reliability**: Robust client-server architecture built with Next.js and Wagmi to prevent common data mismatch and connectivity errors.
-- **Type Safety**: Complete TypeScript support across all frontend components and hooks.
+## ✨ Features
 
-## 🚀 Quick Start (Web App)
+### Core Platform Principles
 
-NOTE: Make sure to run the following command inside the **web** folder.
+*   **Immutability:** All statements are permanently stored on the **Arkiv blockchain**—cannot be altered or deleted.
+*   **Transparency:** Complete audit trail of all political commitments and verification decisions.
+*   **Role-Based Verification:** Multi-tier verification system for Politicians, Activists, Organizations, Journalists, and Citizens.
+*   **Trust Token Ecosystem:** Token-based rewards for promise fulfillment and penalties for broken commitments (future roadmap).
 
-First, run the development server:
+### Web Interface Capabilities
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+*   **Decentralized Statement Submission:** Submit immutable, expiry-based political statements using verified roles.
+*   **Advanced Filtering & Search:** View all on-chain commitments with filtering by Role, Status, Expiry, and full-text search.
+*   **Real-Time Updates:** Auto-refreshing data ensures current status visibility.
+*   **Wallet Integration:** Seamless MetaMask connection via Wagmi with automatic network switching.
+*   **Hydration-Safe Architecture:** Robust Next.js implementation preventing common data mismatch errors.
+*   **Type Safety:** Complete TypeScript support across all components and blockchain interactions.
+
+---
+
+## 🚀 Quick Start for Users
+
+### Prerequisites
+
+*   Node.js 18+ and npm/yarn/pnpm/bun
+*   MetaMask browser extension
+*   Test ETH on **Arkiv L3 Testnet Kaolin** (for gas fees)
+
+### 1. Wallet Connection
+
+1.  Click **"Connect Wallet"** in the navigation bar.
+2.  MetaMask will prompt you to connect and automatically switch to the correct network.
+3.  Ensure you have test ETH for transaction fees.
+
+### 2. Role Verification
+
+To submit statements, you must verify your identity.
+
+| Role | Verification Requirements | Expiry Days |
+| :--- | :--- | :--- |
+| **Politician** | Government ID, official credentials | 30-365 days |
+| **Organization** | Registration documents, tax ID | 30-365 days |
+| **Journalist** | Press credentials, published work | 30-365 days |
+| **Activist** | Community references, campaign docs | 30-365 days |
+| **Citizen** | Basic identity verification | 30-365 days |
+| **Anonymous** | No verification required | 0-90 days |
+
+**Verification Process:**
+
+1.  Navigate to the **Connect/Verify** page.
+2.  Select your desired role and upload proof documents (stored securely on IPFS).
+3.  Submit verification request (requires blockchain transaction fee).
+4.  Wait for manual review by CivicCommit verifiers.
+
+### 3. Submitting Statements
+
+Once verified, you can submit political commitments:
+
+1.  Navigate to the **Submit Statement** page.
+2.  Enter your commitment text, author name, and set an expiry period.
+3.  Confirm and pay the blockchain transaction fee.
+
+> **Important Notes:**
+> *   All statements are **immutable**—cannot be edited or deleted.
+> *   Statements are publicly visible on the blockchain.
+> *   **Transaction Fee Policy:** You pay gas fees directly to the Arkiv network. These fees are **not returned** even if the statement is rejected during the community verification process.
+
+### 4. Viewing & Filtering Statements
+
+Access the **Public Directory** to explore all political commitments:
+
+*   **Filter Options:** By Role, Status, Expiry, Date Range, and Full-Text Search.
+*   **Sort Options:** Newest First (default), Oldest First, Expiring Soonest, Expiring Latest.
+
+---
+
+## 🏛️ Technical Architecture
+
+### Frontend Stack
+
+| Technology | Purpose |
+| :--- | :--- |
+| **Next.js 14** | React framework with App Router |
+| **TypeScript** | Type safety across entire codebase |
+| **Wagmi v2** | Ethereum wallet connection & hooks |
+| **Viem** | TypeScript interface for Ethereum |
+| **Arkiv SDK** | Blockchain interaction with Arkiv L3 |
+| **Tailwind CSS** | Utility-first styling |
+
+### Core Directories
+
+```
+web/
+├──src/
+    ├── app/                    # Next.js App Router pages (login, submit, directory)
+    ├── components/            # Reusable React components
+    ├── hooks/                 # Custom React hooks (useGolemClient, useVerificationStatus)
+    ├── lib/                   # Configuration & utilities (wagmi.tsx, roles.ts, arkiv-operations.ts)
+    └── documentation/         # Project documentation
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Blockchain Integration
 
-## 🔗 Connecting to Wallet & Verification
+The platform uses a hybrid architecture:
 
-The core function of CivicCommit requires connecting to the Golem Base Testnet.
+*   **On-chain:** Immutable statement and verification storage on **Arkiv L3**.
+*   **Off-chain:** IPFS for document storage.
 
-1.  **Connect Wallet:** Click the **Connect Wallet** button (top right or on the login page). Metamask should automatically prompt you to connect and switch to the required **Golem Base L3 Testnet Kaolin** network.
-2.  **Role Verification:** To submit statements, you must verify your role (e.g., Politician, Activist).
-    *   Go to the **Connect/Verify** page.
-    *   Select your desired role and provide supporting proof (text/link/file).
-    *   Complete the transaction to submit your verification query.
-3.  **Status:** Once your query is verified by the community, you receive a role badge allowing you to submit statements.
-
-## 📝 Submitting a Statement
-
-1.  Go to the **Submit Statement** page from the Navigation bar.
-2.  Enter the commitment text and the author's name.
-3.  Select an expiry date (this duration is restricted by your verified role).
-4.  Ensure your wallet is connected and has funds for the transaction fee (paid to the Arkiv network).
-5.  Complete the payment via Metamask.
-    *   **Note on Fees:** The transaction fee covers the cost of storing the immutable data on the Arkiv network. This fee is **not returned** if the statement is rejected during the community verification process.
-
-## 🔎 Viewing & Filtering Statements
-
-1.  Access the **Public Directory**.
-2.  Statements automatically load after your wallet connects and the Arkiv client initializes.
-3.  Use the **Search, Filter, and Sort** controls to organize statements by Role, Verification Status, Expiry Date, and content.
-
-## 🏛️ Web App Architecture & Core Technology
-
-The web application is built on a modern frontend stack designed for decentralized interactions:
-
-| Module | Description |
-| :--- | :--- |
-| **Hooks (`/hooks`)** | **Client-side logic:** Manages asynchronous state. Includes `useGolemClient` for safe Arkiv SDK initialization, `useVerificationStatus` for tracking the user's role, and `useRetrieveStatements` for fetching public directory data reliably. |
-| **Arkiv SDK Integration** | Uses the official **`@arkiv-network/sdk`** for all on-chain data submission and querying. |
-| **Wagmi Integration** | Manages wallet connection, network switching, and account status with the **Wagmi** framework. |
-| **Frontend Utilities** | Includes global constants (`/lib/roles.ts`) for all accepted political roles and client-side validation logic. |
+**Entity Types on Blockchain:** `statement`, `statement_verification`, `verification_query`, and `user_verification`.
 
 ---
 
 ## ⚙️ Configuration (for Developers)
 
-To configure the application for a different network or environment, you must use environment variables.
-
 ### Environment Variables
 
-The web application relies on the configuration defined in your `.env` file (which references `wagmi.ts`):
+Create a `.env.local` file in the root directory:
 
 ```env
-# Golem Base L3 Testnet Kaolin Configuration (Current Target Network)
+# Arkiv L3 Testnet Kaolin Configuration
 NEXT_PUBLIC_GOLEM_NODE_ID=60138453025
 NEXT_PUBLIC_GOLEM_HTTP_RPC=https://kaolin.hoodi.arkiv.network/rpc
 NEXT_PUBLIC_GOLEM_EXPLORER_URL=https://explorer.kaolin.hoodi.arkiv.network/
 
 # IPFS Configuration (for document uploads)
-NEXT_PUBLIC_IPFS_JWC=...
-NEXT_PUBLIC_IPFS_GATEWAY=...
+NEXT_PUBLIC_IPFS_JWT=your_ipfs_jwt_token
+NEXT_PUBLIC_IPFS_GATEWAY=https://your-ipfs-gateway.com
 ```
 
-### Configuration Details
+### Network Configuration
 
-| Variable | Description |
+| Parameter | Value |
 | :--- | :--- |
-| `NEXT_PUBLIC_GOLEM_HTTP_RPC` | The HTTP RPC endpoint for the Arkiv Testnet. |
-| `NEXT_PUBLIC_GOLEM_NODE_ID` | The Chain ID of the Arkiv Testnet. |s
-| `NEXT_PUBLIC_GOLEM_EXPLORER_URL` | The Block Explorer URL for the Arkiv Testnet. |
+| **Chain ID** | `60138453025` |
+| **RPC URL** | `https://kaolin.hoodi.arkiv.network/rpc` |
+| **Currency** | `ETH` (test tokens) |
 
-## 🛡️ Security Considerations
+---
 
-- Never commit your `.env` file or any private keys to version control.
-- Validate all user inputs on the frontend and strictly sanitize all data before on-chain submission.
+## 📈 Roadmap Highlights
 
-## ❤️ Support & Contributing
+*   **Real-time Notification System**
+*   **Decentralized Verifier Network**
+*   **Promise Tracking & Fulfillment**
+*   **Trust Token Ecosystem**
+*   **Mobile Application**
 
-- Check the documentation in the code comments for specific functions.
-- Open an issue on the repository for bugs or feature requests.
+---
+
+## 🔒 Security & Compliance
+
+| Warning | Description |
+| :--- | :--- |
+| **Blockchain Immutability** | All statements are permanent and cannot be deleted (**The right to be forgotten does not apply to blockchain data**). |
+| **Private Key Responsibility** | You are solely responsible for wallet security and lost private keys mean permanent account loss. |
+
+**Platform Security Measures:** Input sanitization, rate limiting, role-based access control, and immutable audit trails.
+
+---
+
+## 🤝 Development & Contributing
+
+We welcome contributions from developers, designers, and political accountability advocates.
+
+**Contribution Areas:** Frontend development (React/Next.js), Smart contract development, UI/UX design, and Testing.
+
+**Testing Commands:**
+
+```bash
+# Run all tests
+npm test
+
+# Run type checking
+npm run type-check
+```
 
 ## License
 
-Coming Soon
+This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)**. The GPL-3.0 ensures the platform remains open and transparent, with all modifications shared under the same license.
