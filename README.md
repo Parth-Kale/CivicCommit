@@ -1,6 +1,6 @@
 # CivicCommit
 
-A decentralized platform for political statements built on the **Golem Base L3 Testnet Kaolin** network. CivicCommit provides a transparent web interface for citizens to submit, verify, and monitor political commitments with role-based authentication and advanced filtering.
+A decentralized platform for political statements built on the **Arkiv L3 Testnet Mendoza** network. CivicCommit provides a transparent web interface for citizens to submit, verify, and monitor political commitments with role-based authentication and advanced filtering.
 
 ## ✨ Features (Web Interface)
 
