@@ -4,7 +4,7 @@ import { uploadFileToIPFS, getIPFSUrl } from '@/lib/ipfs';
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useAccount, useSwitchChain, useConnect } from 'wagmi';
-import { kaolin } from '@/lib/wagmi';
+import { kaolin, mendoza } from '@/lib/wagmi';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
 import Button from '@/components/ui/Button';
@@ -112,7 +112,7 @@ const SubmitPage: React.FC = () => {
           console.log('Do they match?:', currentChainIdDecimal === kaolin.id);
           console.log('========================');
            
-          setIsWrongNetwork(currentChainIdDecimal !== kaolin.id);
+          //setIsWrongNetwork(currentChainIdDecimal !== kaolin.id);
         } catch (error) {
           console.error('Failed to check network:', error);
         }
