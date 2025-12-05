@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import { FaXTwitter, FaGithub, FaDiscord } from 'react-icons/fa6';
 
 const Footer: React.FC = () => {
   const footerSections = [
@@ -28,9 +29,9 @@ const Footer: React.FC = () => {
   ];
 
   const socials = [
-    { name: "Twitter", href: "https://x.com/CivicCommit", icon: "𝕏" },
-    { name: "GitHub", href: "https://github.com/Parth-Kale/CivicCommit", icon: "🐙" }, // Updated icon to octopus (GitHub emoji)
-    { name: "Discord", href: "https://discord.gg/u5ZdhwZv5M", icon: "💬" },
+    { name: "Twitter", href: "https://x.com/CivicCommit", icon: <FaXTwitter /> },
+    { name: "GitHub", href: "https://github.com/Parth-Kale/CivicCommit", icon: <FaGithub /> }, // Updated icon to octopus (GitHub emoji)
+    { name: "Discord", href: "https://discord.gg/u5ZdhwZv5M", icon: <FaDiscord /> },
   ];
 
   return (
@@ -52,7 +53,7 @@ const Footer: React.FC = () => {
                 className="w-10 h-10 flex items-center justify-center rounded-full bg-gray-800 shadow-button-1 hover:bg-red-600 hover:text-white transition-all duration-300 shadow-hover text-lg"
                 aria-label={s.name}
               >
-                {s.icon}
+                {s.icon as React.ReactNode}
               </a >
             ))}
           </div>

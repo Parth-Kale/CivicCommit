@@ -45,11 +45,11 @@ To submit statements, you must verify your identity.
 | Role | Verification Requirements | Expiry Days |
 | :--- | :--- | :--- |
 | **Politician** | Government ID, official credentials | 30-365 days |
-| **Organization** | Registration documents, tax ID | 30-365 days |
+| **Organization** | Registration documents, tax ID | 90-365 days |
 | **Journalist** | Press credentials, published work | 30-365 days |
-| **Activist** | Community references, campaign docs | 30-365 days |
-| **Citizen** | Basic identity verification | 30-365 days |
-| **Anonymous** | No verification required | 0-90 days |
+| **Activist** | Community references, campaign docs | 7-365 days |
+| **Citizen** | Basic identity verification | 1-365 days |
+| **Anonymous** | No verification required | 14-365 days |
 
 **Verification Process:**
 

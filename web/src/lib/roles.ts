@@ -44,6 +44,12 @@ export const VALID_ROLES = {
     label: 'Citizen',
     minExpiryDays: 1,
     description: 'Everyday community members engaging in civic discourse and public dialogue'
+  },
+  JOURNALIST: {
+    id: 'journalist',
+    label: 'Journalist',
+    minExpiryDays: 30,
+    description: 'Media professionals and reporters sharing political perspectives and news'
   }
 } as const;
   
