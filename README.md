@@ -1,344 +1,185 @@
-# CivicCommit
+# CivicCommit: Decentralized Political Accountability Platform
 
-A decentralized platform for political statements built on the Golem Base network. CivicCommit allows users to submit, manage, and query political statements with role-based authentication and comprehensive filtering capabilities.
+A decentralized platform for tracking political statements built on the **Arkiv L3 Testnet Kaolin** network. CivicCommit provides a transparent web interface for citizens to submit, verify, and monitor political commitments with role-based authentication and advanced filtering.
 
-## Features
+---
 
-- **Political Statement Submission**: Submit statements with role-based authentication
-- **Advanced Filtering**: Filter statements by role, submitter, and date range
-- **Comprehensive Validation**: Robust date validation and role verification
-- **Environment Configuration**: Flexible configuration through environment variables
-- **CLI Interface**: Full-featured command-line interface for all operations
-- **Type Safety**: Complete TypeScript support with comprehensive type definitions
+## ✨ Features
 
-## Quick Start
+### Core Platform Principles
+
+*   **Immutability:** All statements are permanently stored on the **Arkiv blockchain**—cannot be altered or deleted.
+*   **Transparency:** Complete audit trail of all political commitments and verification decisions.
+*   **Role-Based Verification:** Multi-tier verification system for Politicians, Activists, Organizations, Journalists, and Citizens.
+*   **Trust Token Ecosystem:** Token-based rewards for promise fulfillment and penalties for broken commitments (future roadmap).
+
+### Web Interface Capabilities
+
+*   **Decentralized Statement Submission:** Submit immutable, expiry-based political statements using verified roles.
+*   **Advanced Filtering & Search:** View all on-chain commitments with filtering by Role, Status, Expiry, and full-text search.
+*   **Real-Time Updates:** Auto-refreshing data ensures current status visibility.
+*   **Wallet Integration:** Seamless MetaMask connection via Wagmi with automatic network switching.
+*   **Hydration-Safe Architecture:** Robust Next.js implementation preventing common data mismatch errors.
+*   **Type Safety:** Complete TypeScript support across all components and blockchain interactions.
+
+---
+
+## 🚀 Quick Start for Users
 
 ### Prerequisites
 
-- Node.js 18+ 
-- npm or yarn
-- A private key file for Golem Base authentication
+*   Node.js 18+ and npm/yarn/pnpm/bun
+*   MetaMask browser extension
+*   Test ETH on **Arkiv L3 Testnet Kaolin** (for gas fees)
 
-## Getting Started
+### 1. Wallet Connection
 
-NOTE: Make sure to run the following command inside the web folder, and not the base folder itself.
+1.  Click **"Connect Wallet"** in the navigation bar.
+2.  MetaMask will prompt you to connect and automatically switch to the correct network.
+3.  Ensure you have test ETH for transaction fees.
 
-First, run the development server inside web folder:
+### 2. Role Verification
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+To submit statements, you must verify your identity.
+
+| Role | Verification Requirements | Expiry Days |
+| :--- | :--- | :--- |
+| **Politician** | Government ID, official credentials | 30-365 days |
+| **Organization** | Registration documents, tax ID | 90-365 days |
+| **Journalist** | Press credentials, published work | 30-365 days |
+| **Activist** | Community references, campaign docs | 7-365 days |
+| **Citizen** | Basic identity verification | 1-365 days |
+| **Anonymous** | No verification required | 14-365 days |
+
+**Verification Process:**
+
+1.  Navigate to the **Connect/Verify** page.
+2.  Select your desired role and upload proof documents (stored securely on IPFS).
+3.  Submit verification request (requires blockchain transaction fee).
+4.  Wait for manual review by CivicCommit verifiers.
+
+### 3. Submitting Statements
+
+Once verified, you can submit political commitments:
+
+1.  Navigate to the **Submit Statement** page.
+2.  Enter your commitment text, author name, and set an expiry period.
+3.  Confirm and pay the blockchain transaction fee.
+
+> **Important Notes:**
+> *   All statements are **immutable**—cannot be edited or deleted.
+> *   Statements are publicly visible on the blockchain.
+> *   **Transaction Fee Policy:** You pay gas fees directly to the Arkiv network. These fees are **not returned** even if the statement is rejected during the community verification process.
+
+### 4. Viewing & Filtering Statements
+
+Access the **Public Directory** to explore all political commitments:
+
+*   **Filter Options:** By Role, Status, Expiry, Date Range, and Full-Text Search.
+*   **Sort Options:** Newest First (default), Oldest First, Expiring Soonest, Expiring Latest.
+
+---
+
+## 🏛️ Technical Architecture
+
+### Frontend Stack
+
+| Technology | Purpose |
+| :--- | :--- |
+| **Next.js 14** | React framework with App Router |
+| **TypeScript** | Type safety across entire codebase |
+| **Wagmi v2** | Ethereum wallet connection & hooks |
+| **Viem** | TypeScript interface for Ethereum |
+| **Arkiv SDK** | Blockchain interaction with Arkiv L3 |
+| **Tailwind CSS** | Utility-first styling |
+
+### Core Directories
+
+```
+web/
+├──src/
+    ├── app/                    # Next.js App Router pages (login, submit, directory)
+    ├── components/            # Reusable React components
+    ├── hooks/                 # Custom React hooks (useGolemClient, useVerificationStatus)
+    ├── lib/                   # Configuration & utilities (wagmi.tsx, roles.ts, arkiv-operations.ts)
+    └── documentation/         # Project documentation
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Blockchain Integration
 
-## Connecting to wallet
+The platform uses a hybrid architecture:
 
-Click Connect Wallet button at the top right to connect your metamask account. It should automatically take the proper chain, and show the proper wallet ID
-If facing issues with metamask installed, make sure you log in to the metamask and then refresh the page.
+*   **On-chain:** Immutable statement and verification storage on **Arkiv L3**.
+*   **Off-chain:** IPFS for document storage.
 
-## Submitting Statement
+**Entity Types on Blockchain:** `statement`, `statement_verification`, `verification_query`, and `user_verification`.
 
-Go to Submit Page from Navigation (or any other location), enter all the details, make sure wallet is connected and has funds, and then submit it. A metamask window should pop up, complete the payment and voila.
+---
 
-## Viewing Statement
-
-Access the public directory, press refresh (it has a known bug to not show everything due to issues with rate limiting implementation).
-
-You should be able to see some statements. Press on one to get additional details.
-
-## Thank You, the CLI is currently deprecated.
-
-### Installation - Deprecated Below this (Will update later)
-
-1. Clone the repository:
-```bash
-git clone <repository-url>
-cd CivicCommit
-```
-
-2. Install dependencies:
-```bash
-npm install
-```
-
-3. Set up environment configuration:
-```bash
-cp env.example .env
-# Edit .env with your configuration
-```
-
-4. Build the project:
-```bash
-npm run build
-```
-
-### Basic Usage
-
-#### Submit a Statement
-```bash
-npm run cli submit -s "I support renewable energy initiatives" -r citizen
-```
-
-#### List All Statements
-```bash
-npm run cli list
-```
-
-#### Filter Statements
-```bash
-# Filter by role
-npm run cli list -r politician
-
-# Filter by date range
-npm run cli list -b 01-01-2023 -e 31-12-2023
-
-# Sort by newest first
-npm run cli list --sort newest
-```
-
-#### Check Configuration
-```bash
-npm run cli check-key
-```
-
-## Architecture
-
-### Core Modules
-
-#### `src/core/app.ts`
-The main application logic containing:
-- **`getClient()`**: Lazy-loading Golem Base client initialization
-- **`submitStatement()`**: Political statement submission with metadata
-- **`getProjectEntities()`**: Entity retrieval and processing
-- **`filterEntitiesBy*()`**: Various filtering functions
-- **`sortEntities()`**: Entity sorting by multiple criteria
-
-#### `src/cli/cli.ts`
-Command-line interface with commands:
-- **`submit`**: Submit new political statements
-- **`list`**: List and filter statements
-- **`roles`**: List available roles
-- **`check-key`**: Verify private key configuration
-
-#### `src/config/env.ts`
-Environment configuration management:
-- **`GolemConfig`**: Configuration interface
-- **`golemConfig`**: Loaded configuration object
-- **`validateConfig()`**: Configuration validation
-
-#### `src/utils/dateValidation.ts`
-Comprehensive date validation utilities:
-- **`validateDateString()`**: Single date validation
-- **`validateDateRange()`**: Date range validation
-- **`parseDateString()`**: Date parsing with validation
-- **`formatTimestampToDate()`**: Timestamp formatting
-
-#### `src/systems/roles.ts`
-Role-based authentication system:
-- **`VALID_ROLES`**: Role definitions and configurations
-- **`isRoleValid()`**: Role validation type guard
-- **`getRoleConfig()`**: Role configuration retrieval
-
-## Configuration
+## ⚙️ Configuration (for Developers)
 
 ### Environment Variables
 
-Create a `.env` file based on `env.example`:
+Create a `.env.local` file in the root directory:
 
 ```env
-# Golem Base Configuration
-GOLEM_NODE_ID=60138453025
-GOLEM_HTTP_RPC=https://kaolin.holesky.golem-base.io/rpc
-GOLEM_WS_RPC=wss://kaolin.holesky.golem-base.io/rpc/ws
-PRIVATE_KEY_FILE=private.key
-PROJECT_NAME=CivicCommit
+# Arkiv L3 Testnet Kaolin Configuration
+NEXT_PUBLIC_GOLEM_NODE_ID=60138453025
+NEXT_PUBLIC_GOLEM_HTTP_RPC=https://kaolin.hoodi.arkiv.network/rpc
+NEXT_PUBLIC_GOLEM_EXPLORER_URL=https://explorer.kaolin.hoodi.arkiv.network/
+
+# IPFS Configuration (for document uploads)
+NEXT_PUBLIC_IPFS_JWT=your_ipfs_jwt_token
+NEXT_PUBLIC_IPFS_GATEWAY=https://your-ipfs-gateway.com
 ```
 
-### Configuration Options
+### Network Configuration
 
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `GOLEM_NODE_ID` | Golem Base node ID | `60138453025` |
-| `GOLEM_HTTP_RPC` | HTTP RPC endpoint | `https://kaolin.holesky.golem-base.io/rpc` |
-| `GOLEM_WS_RPC` | WebSocket RPC endpoint | `wss://kaolin.holesky.golem-base.io/rpc/ws` |
-| `PRIVATE_KEY_FILE` | Private key file path | `private.key` |
-| `PROJECT_NAME` | Project name for annotations | `CivicCommit` |
+| Parameter | Value |
+| :--- | :--- |
+| **Chain ID** | `60138453025` |
+| **RPC URL** | `https://kaolin.hoodi.arkiv.network/rpc` |
+| **Currency** | `ETH` (test tokens) |
 
-## API Reference
+---
 
-### Core Functions
+## 📈 Roadmap Highlights
 
-#### `submitStatement(statementText, role, expiryDays, ipfsHash?)`
-Submits a political statement to the Golem Base network.
+*   **Real-time Notification System**
+*   **Decentralized Verifier Network**
+*   **Promise Tracking & Fulfillment**
+*   **Trust Token Ecosystem**
+*   **Mobile Application**
 
-```typescript
-const receipts = await submitStatement(
-  "I support renewable energy initiatives",
-  "citizen",
-  30,
-  "QmHash123..."
-);
-```
+---
 
-#### `getProjectEntities()`
-Retrieves all project entities from the network.
+## 🔒 Security & Compliance
 
-```typescript
-const entities = await getProjectEntities();
-console.log(`Found ${entities.length} entities`);
-```
+| Warning | Description |
+| :--- | :--- |
+| **Blockchain Immutability** | All statements are permanent and cannot be deleted (**The right to be forgotten does not apply to blockchain data**). |
+| **Private Key Responsibility** | You are solely responsible for wallet security and lost private keys mean permanent account loss. |
 
-#### `filterEntitiesByDateRange(entities, beginDate, endDate)`
-Filters entities by date range with comprehensive validation.
+**Platform Security Measures:** Input sanitization, rate limiting, role-based access control, and immutable audit trails.
 
-```typescript
-const recentStatements = filterEntitiesByDateRange(
-  entities, 
-  '01-01-2023', 
-  '31-12-2023'
-);
-```
+---
 
-### Date Validation
+## 🤝 Development & Contributing
 
-#### `validateDateString(dateStr)`
-Validates a date string in dd-mm-yyyy format.
+We welcome contributions from developers, designers, and political accountability advocates.
 
-```typescript
-const result = validateDateString('25-12-2023');
-if (result.isValid) {
-  console.log('Valid date:', result.timestamp);
-} else {
-  console.log('Invalid date:', result.error);
-}
-```
+**Contribution Areas:** Frontend development (React/Next.js), Smart contract development, UI/UX design, and Testing.
 
-#### `validateDateRange(beginDate, endDate)`
-Validates a date range with begin/end date logic.
+**Testing Commands:**
 
-```typescript
-const result = validateDateRange('01-01-2023', '31-12-2023');
-if (result.isValid) {
-  console.log('Valid date range');
-} else {
-  console.log('Invalid range:', result.error);
-}
-```
-
-### Role System
-
-#### `isRoleValid(role)`
-Type guard function for role validation.
-
-```typescript
-if (isRoleValid(userRole)) {
-  const config = getRoleConfig(userRole);
-  console.log(`Min expiry: ${config.minExpiryDays} days`);
-}
-```
-
-#### `getRoleConfig(role)`
-Retrieves role configuration.
-
-```typescript
-const politicianConfig = getRoleConfig('politician');
-console.log(`Label: ${politicianConfig.label}`);
-```
-
-## CLI Commands
-
-### Submit Command
 ```bash
-npm run cli submit -s "Statement text" -r citizen -e 30
-```
+# Run all tests
+npm test
 
-**Options:**
-- `-s, --statement <text>`: Statement text (required)
-- `-r, --role <role>`: Submitter role (required)
-- `-e, --expiry <days>`: Days until expiry (default: 30)
-- `-i, --ipfs <hash>`: IPFS hash for additional data
-
-### List Command
-```bash
-npm run cli list -r citizen --sort newest -b 01-01-2023 -e 31-12-2023
-```
-
-**Options:**
-- `-j, --json`: Output as JSON
-- `-r, --role <role>`: Filter by role
-- `-s, --submitter <address>`: Filter by submitter address
-- `-o, --sort <order>`: Sort order (newest, oldest, expiry-asc, expiry-desc)
-- `-b, --begin-date <date>`: Start date (dd-mm-yyyy)
-- `-e, --end-date <date>`: End date (dd-mm-yyyy)
-
-### Roles Command
-```bash
-npm run cli roles
-```
-
-Lists all unique roles found in submitted statements.
-
-### Check Key Command
-```bash
-npm run cli check-key
-```
-
-Verifies if the private key file exists and is accessible.
-
-## Development
-
-### Building
-```bash
-npm run build
-```
-
-### Type Checking
-```bash
+# Run type checking
 npm run type-check
 ```
 
-### Running Tests
-```bash
-npm test
-```
-
-## Error Handling
-
-The application provides comprehensive error handling with clear error messages:
-
-- **Private Key Errors**: Clear guidance when private key file is missing
-- **Date Validation Errors**: Specific error messages for invalid dates
-- **Role Validation Errors**: Detailed role validation feedback
-- **Configuration Errors**: Helpful configuration troubleshooting
-
-## Security Considerations
-
-- Never commit your `.env` file to version control
-- Keep your private key file secure and restrict access
-- Use different configurations for development and production
-- Validate all user inputs before processing
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes with proper JSDoc documentation
-4. Add tests for new functionality
-5. Submit a pull request
-
 ## License
 
-Coming Soon
-
-## Support
-
-For issues and questions:
-- Check the documentation in the code comments
-- Review the JSDoc documentation for specific functions
-- Open an issue on the repository
+This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)**. The GPL-3.0 ensures the platform remains open and transparent, with all modifications shared under the same license.

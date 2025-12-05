@@ -16,7 +16,7 @@ const UserGuidePage = () => {
   const faqs = [
     {
       question: "Do I need to pay for MetaMask?",
-      answer: "MetaMask itself is free to download and use. However, you will need to pay blockchain transaction fees (gas fees) when submitting verification requests or statements. These fees go to the Golem Base network, not to MetaMask or CivicCommit."
+      answer: "MetaMask itself is free to download and use. However, you will need to pay blockchain transaction fees (gas fees) when submitting verification requests or statements. These fees go to the Arkiv network, not to MetaMask or CivicCommit."
     },
     {
       question: "What if I lose my MetaMask password?",
@@ -261,6 +261,31 @@ const UserGuidePage = () => {
                 </div>
               </li>
             </ol>
+
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+              <p className="text-sm text-blue-900">
+                <span className="font-semibold">Note:</span> CivicCommit is built on top of the Arkiv network, which operates on a test network. 
+                You&apos;ll need test tokens to interact with the platform - you can get them for free from the{' '}
+                <a 
+                  href="https://mendoza.hoodi.arkiv.network/faucet/" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="text-blue-600 hover:text-blue-800 underline font-medium"
+                >
+                  Arkiv faucet
+                </a>
+                . Learn more at{' '}
+                <a 
+                  href="https://arkiv.network" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="text-blue-600 hover:text-blue-800 underline font-medium"
+                >
+                  arkiv.network
+                </a>
+                .
+              </p>
+            </div>
           </div>
 
           {/* Step 2.2 */}
@@ -389,7 +414,7 @@ const UserGuidePage = () => {
               <li className="flex items-start gap-3">
                 <span className="w-6 h-6 bg-green-100 text-green-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">1</span>
                 <div>
-                  <p className="text-gray-700">Go to <span className="font-semibold">civiccommit.com/submit</span></p>
+                  <p className="text-gray-700">Go to <span className="font-semibold"><Link href="/submit" className="text-blue-600 hover:underline font-semibold">civiccommit.com/submit</Link></span></p>
                 </div>
               </li>
               <li className="flex items-start gap-3">
@@ -477,7 +502,7 @@ const UserGuidePage = () => {
                 <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm font-semibold text-red-800 mb-1">Critical Reminder:</p>
-                  <p className="text-sm text-red-700">Once submitted, your statement CANNOT be edited or deleted. It will remain on the blockchain forever. Make sure everything is correct before confirming!</p>
+                  <p className="text-sm text-red-700">Once submitted, your statement CANNOT be edited or deleted.Make sure everything is correct before confirming!</p>
                 </div>
               </div>
             </div>
@@ -508,7 +533,7 @@ const UserGuidePage = () => {
               <li className="flex items-start gap-3">
                 <span className="w-6 h-6 bg-orange-100 text-orange-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">1</span>
                 <div>
-                  <p className="text-gray-700">Go to <span className="font-semibold">civiccommit.org/public-directory</span> or click &quot;Browse Statements&quot; in the navigation</p>
+                  <p className="text-gray-700">Go to <span className="font-semibold"><Link href="/public-directory" className="text-blue-600 hover:underline font-semibold">civiccommit.org/public-directory</Link></span> or click &quot;Browse Statements&quot; in the navigation</p>
                 </div>
               </li>
               <li className="flex items-start gap-3">
@@ -716,10 +741,10 @@ const UserGuidePage = () => {
               Our team is here to help! Reach out if you need assistance or have feedback.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <a href="mailto:civiccommit@gmail.com" className="px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors">
+              <a href="mailto:team@civiccommit.org" className="px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors">
                 Email Support
               </a>
-              <a href="/verificationinfo" className="px-6 py-3 bg-white text-blue-600 border-2 border-blue-600 rounded-lg font-semibold hover:bg-blue-50 transition-colors">
+              <a href="/how-verification-works" className="px-6 py-3 bg-white text-blue-600 border-2 border-blue-600 rounded-lg font-semibold hover:bg-blue-50 transition-colors">
                 Learn About Verification
               </a>
             </div>

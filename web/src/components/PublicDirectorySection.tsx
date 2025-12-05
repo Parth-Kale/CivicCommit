@@ -18,7 +18,7 @@ const PublicDirectorySection: React.FC = () => {
       id: "2",
       statement: '"My administration will push for a moratorium on commercial rent increases for 24 months." - Emily Dahn',
       expiry: "03-04-2027",
-      label: "City Council",
+      label: "Journalist",
       color: "green",
       status: "In Progress",
       progress: "Legislation Drafted"
@@ -27,7 +27,7 @@ const PublicDirectorySection: React.FC = () => {
       id: "3",
       statement: '"I categorically deny the allegations made against me this week. They are baseless." - Matt Veil',
       expiry: "15-12-2026",
-      label: "Public Figure",
+      label: "Anonymous",
       color: "yellow",
       status: "Verified",
       progress: "Statement Recorded"
@@ -36,7 +36,7 @@ const PublicDirectorySection: React.FC = () => {
       id: "4",
       statement: '"I am introducing the Clean Commute Act to subsidize 75% of public transport costs." - Martin White',
       expiry: "31-01-2026",
-      label: "Legislator",
+      label: "Activist",
       color: "teal",
       status: "In Progress",
       progress: "Bill Introduced"
@@ -45,7 +45,7 @@ const PublicDirectorySection: React.FC = () => {
       id: "5",
       statement: '"In response to recent droughts, emergency funds will support agriculture to ensure food security." - Li Wei',
       expiry: "13-12-2025",
-      label: "Minister",
+      label: "Citizen",
       color: "purple",
       status: "Completed",
       progress: "Funds Allocated"

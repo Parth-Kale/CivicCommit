@@ -65,7 +65,7 @@ const WhyCivicCommitSection: React.FC = () => {
             <div className="bg-gradient-to-r from-red-50 to-orange-50 rounded-xl p-6 border border-red-200 slide-up" style={{ animationDelay: "0.6s" }}>
               <h4 className="text-xl font-bold text-black mb-3">Powered by Arkiv: The Technology Advantage</h4>
               <p className="text-gray-700 mb-4">
-                The <Link href="https://arkiv.network/" target="_blank" rel="noopener noreferrer" className="text-red-600 hover:underline font-semibold">Arkiv network</Link> guarantees promises and their evidence can&apos;t be silently altered - that&apos;s important so voters and journalists can verify claims years later.
+                The <Link href="https://arkiv.network/" target="_blank" rel="noopener noreferrer" className="text-red-600 hover:underline font-semibold">Arkiv network</Link> guarantees promises and their evidence can&apos;t be silently altered - that&apos;s important so voters and journalists can verify claims during the election period.
               </p>
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div className="flex items-center gap-2">

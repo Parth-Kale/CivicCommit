@@ -3,7 +3,7 @@
 import { uploadFileToIPFS, getIPFSUrl } from '@/lib/ipfs';
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { useAccount, useSwitchChain, useConnect } from 'wagmi';
+import { useAccount, useSwitchChain} from 'wagmi';
 import { kaolin } from '@/lib/wagmi';
 import Navigation from '@/components/Navigation';
 import Footer from '@/components/Footer';
@@ -51,7 +51,7 @@ const SubmitPage: React.FC = () => {
   const [expiryDays, setExpiryDays] = useState(30);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
-  const [isWrongNetwork, setIsWrongNetwork] = useState(false);
+  //const [isWrongNetwork] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -106,7 +106,13 @@ const SubmitPage: React.FC = () => {
             method: 'eth_chainId'
           });
           const currentChainIdDecimal = parseInt(currentChainId, 16);
-          setIsWrongNetwork(currentChainIdDecimal !== kaolin.id);
+          console.log('=== NETWORK DIAGNOSTIC ===');
+          console.log('Kaolin ID:', kaolin.id);
+          console.log('Current Chain ID:', currentChainIdDecimal);
+          console.log('Do they match?:', currentChainIdDecimal === kaolin.id);
+          console.log('========================');
+           
+          //setIsWrongNetwork(currentChainIdDecimal !== kaolin.id);
         } catch (error) {
           console.error('Failed to check network:', error);
         }
@@ -119,7 +125,7 @@ const SubmitPage: React.FC = () => {
   // Form validation
   const validationError = useMemo(() => {
     if (!isConnected || !address) return 'Please connect your wallet first';
-    if (isWrongNetwork) return 'Please switch to Arkiv network first';
+    //if (isWrongNetwork) return 'Please switch to Arkiv network first';
     // Use the WalletClient for submission availability check
     if (!arkivWalletClient) return 'Please wait for blockchain connection'; 
     if (isCheckingVerification) return 'Checking verification status...';
@@ -130,7 +136,7 @@ const SubmitPage: React.FC = () => {
     if (expiryDays < minExpiryDays) return `Minimum ${minExpiryDays} days required for ${userRole} role`;
     return null;
     // Updated dependencies to include arkivWalletClient
-  }, [isConnected, address, isWrongNetwork, arkivWalletClient, isVerified, isCheckingVerification, author, statement, userRole, expiryDays, minExpiryDays]);
+  }, [isConnected, address, arkivWalletClient, isVerified, isCheckingVerification, author, statement, userRole, expiryDays, minExpiryDays]);
 
   // Show confirmation
   const handlePreview = (e: React.FormEvent) => {
@@ -451,14 +457,14 @@ const SubmitPage: React.FC = () => {
           <div className="w-full">
             <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-8 shadow-elegant border-glow-2">
               <div className="backdrop-blur-sm rounded-2xl p-3 shadow-elegant">
-                {isWrongNetwork && (
+                {/* {isWrongNetwork && (
                   <Alert 
                     type="warning" 
                     title="Wrong Network" 
                     message="Please switch to Arkiv network." 
                     action={{ label: "Switch Network", onClick: switchToKaolinNetwork }} 
                   />
-                )}
+                )} */}
                 {!isConnected && (
                   <Alert 
                     type="info" 

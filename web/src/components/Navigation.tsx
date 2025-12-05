@@ -19,7 +19,6 @@ const Navigation: React.FC = () => {
   
   // Get client status for safe fetching
   const { golemClient, loading: clientLoading } = useGolemClient();
-  const { currentNetwork, isSupportedNetwork } = useNetworkSwitcher();
   
   const metaMaskConnector = connectors[0];
   const [currentStatementIndex, setCurrentStatementIndex] = useState(0);
