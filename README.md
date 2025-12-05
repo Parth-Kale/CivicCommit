@@ -1,29 +1,24 @@
+### `README.md`
+
+```markdown
 # CivicCommit
 
-A decentralized platform for political statements built on the Golem Base network. CivicCommit allows users to submit, manage, and query political statements with role-based authentication and comprehensive filtering capabilities.
+A decentralized platform for political statements built on the **Golem Base L3 Testnet Kaolin** network. CivicCommit provides a transparent web interface for citizens to submit, verify, and monitor political commitments with role-based authentication and advanced filtering.
 
-## Features
+## ✨ Features (Web Interface)
 
-- **Political Statement Submission**: Submit statements with role-based authentication
-- **Advanced Filtering**: Filter statements by role, submitter, and date range
-- **Comprehensive Validation**: Robust date validation and role verification
-- **Environment Configuration**: Flexible configuration through environment variables
-- **CLI Interface**: Full-featured command-line interface for all operations
-- **Type Safety**: Complete TypeScript support with comprehensive type definitions
+- **Decentralized Statement Submission**: Submit immutable, expiry-based political statements using a verified role.
+- **Role Verification**: Secure wallet connection and role-based verification (Citizen, Activist, Organization, etc.) to gate access to submission/verification features.
+- **Public Directory & Filtering**: View all on-chain commitments with advanced client-side filtering by role, status, expiry, and search.
+- **Auto-Updating Data**: Statements and verification status refresh automatically to ensure near real-time transparency.
+- **Hydration & Reliability**: Robust client-server architecture built with Next.js and Wagmi to prevent common data mismatch and connectivity errors.
+- **Type Safety**: Complete TypeScript support across all frontend components and hooks.
 
-## Quick Start
+## 🚀 Quick Start (Web App)
 
-### Prerequisites
+NOTE: Make sure to run the following command inside the **web** folder.
 
-- Node.js 18+ 
-- npm or yarn
-- A private key file for Golem Base authentication
-
-## Getting Started
-
-NOTE: Make sure to run the following command inside the web folder, and not the base folder itself.
-
-First, run the development server inside web folder:
+First, run the development server:
 
 ```bash
 npm run dev
@@ -37,308 +32,83 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-## Connecting to wallet
+## 🔗 Connecting to Wallet & Verification
 
-Click Connect Wallet button at the top right to connect your metamask account. It should automatically take the proper chain, and show the proper wallet ID
-If facing issues with metamask installed, make sure you log in to the metamask and then refresh the page.
+The core function of CivicCommit requires connecting to the Golem Base Testnet.
 
-## Submitting Statement
+1.  **Connect Wallet:** Click the **Connect Wallet** button (top right or on the login page). Metamask should automatically prompt you to connect and switch to the required **Golem Base L3 Testnet Kaolin** network.
+2.  **Role Verification:** To submit statements, you must verify your role (e.g., Politician, Activist).
+    *   Go to the **Connect/Verify** page.
+    *   Select your desired role and provide supporting proof (text/link/file).
+    *   Complete the transaction to submit your verification query.
+3.  **Status:** Once your query is verified by the community, you receive a role badge allowing you to submit statements.
 
-Go to Submit Page from Navigation (or any other location), enter all the details, make sure wallet is connected and has funds, and then submit it. A metamask window should pop up, complete the payment and voila.
+## 📝 Submitting a Statement
 
-## Viewing Statement
+1.  Go to the **Submit Statement** page from the Navigation bar.
+2.  Enter the commitment text and the author's name.
+3.  Select an expiry date (this duration is restricted by your verified role).
+4.  Ensure your wallet is connected and has funds for the transaction fee (paid to the Arkiv network).
+5.  Complete the payment via Metamask.
+    *   **Note on Fees:** The transaction fee covers the cost of storing the immutable data on the Arkiv network. This fee is **not returned** if the statement is rejected during the community verification process.
 
-Access the public directory, press refresh (it has a known bug to not show everything due to issues with rate limiting implementation).
+## 🔎 Viewing & Filtering Statements
 
-You should be able to see some statements. Press on one to get additional details.
+1.  Access the **Public Directory**.
+2.  Statements automatically load after your wallet connects and the Arkiv client initializes.
+3.  Use the **Search, Filter, and Sort** controls to organize statements by Role, Verification Status, Expiry Date, and content.
 
-## Thank You, the CLI is currently deprecated.
+## 🏛️ Web App Architecture & Core Technology
 
-### Installation - Deprecated Below this (Will update later)
+The web application is built on a modern frontend stack designed for decentralized interactions:
 
-1. Clone the repository:
-```bash
-git clone <repository-url>
-cd CivicCommit
-```
+| Module | Description |
+| :--- | :--- |
+| **Hooks (`/hooks`)** | **Client-side logic:** Manages asynchronous state. Includes `useGolemClient` for safe Arkiv SDK initialization, `useVerificationStatus` for tracking the user's role, and `useRetrieveStatements` for fetching public directory data reliably. |
+| **Arkiv SDK Integration** | Uses the official **`@arkiv-network/sdk`** for all on-chain data submission and querying. |
+| **Wagmi Integration** | Manages wallet connection, network switching, and account status with the **Wagmi** framework. |
+| **Frontend Utilities** | Includes global constants (`/lib/roles.ts`) for all accepted political roles and client-side validation logic. |
 
-2. Install dependencies:
-```bash
-npm install
-```
+---
 
-3. Set up environment configuration:
-```bash
-cp env.example .env
-# Edit .env with your configuration
-```
+## ⚙️ Configuration (for Developers)
 
-4. Build the project:
-```bash
-npm run build
-```
-
-### Basic Usage
-
-#### Submit a Statement
-```bash
-npm run cli submit -s "I support renewable energy initiatives" -r citizen
-```
-
-#### List All Statements
-```bash
-npm run cli list
-```
-
-#### Filter Statements
-```bash
-# Filter by role
-npm run cli list -r politician
-
-# Filter by date range
-npm run cli list -b 01-01-2023 -e 31-12-2023
-
-# Sort by newest first
-npm run cli list --sort newest
-```
-
-#### Check Configuration
-```bash
-npm run cli check-key
-```
-
-## Architecture
-
-### Core Modules
-
-#### `src/core/app.ts`
-The main application logic containing:
-- **`getClient()`**: Lazy-loading Golem Base client initialization
-- **`submitStatement()`**: Political statement submission with metadata
-- **`getProjectEntities()`**: Entity retrieval and processing
-- **`filterEntitiesBy*()`**: Various filtering functions
-- **`sortEntities()`**: Entity sorting by multiple criteria
-
-#### `src/cli/cli.ts`
-Command-line interface with commands:
-- **`submit`**: Submit new political statements
-- **`list`**: List and filter statements
-- **`roles`**: List available roles
-- **`check-key`**: Verify private key configuration
-
-#### `src/config/env.ts`
-Environment configuration management:
-- **`GolemConfig`**: Configuration interface
-- **`golemConfig`**: Loaded configuration object
-- **`validateConfig()`**: Configuration validation
-
-#### `src/utils/dateValidation.ts`
-Comprehensive date validation utilities:
-- **`validateDateString()`**: Single date validation
-- **`validateDateRange()`**: Date range validation
-- **`parseDateString()`**: Date parsing with validation
-- **`formatTimestampToDate()`**: Timestamp formatting
-
-#### `src/systems/roles.ts`
-Role-based authentication system:
-- **`VALID_ROLES`**: Role definitions and configurations
-- **`isRoleValid()`**: Role validation type guard
-- **`getRoleConfig()`**: Role configuration retrieval
-
-## Configuration
+To configure the application for a different network or environment, you must use environment variables.
 
 ### Environment Variables
 
-Create a `.env` file based on `env.example`:
+The web application relies on the configuration defined in your `.env` file (which references `wagmi.ts`):
 
 ```env
-# Golem Base Configuration
-GOLEM_NODE_ID=60138453025
-GOLEM_HTTP_RPC=https://kaolin.holesky.golem-base.io/rpc
-GOLEM_WS_RPC=wss://kaolin.holesky.golem-base.io/rpc/ws
-PRIVATE_KEY_FILE=private.key
-PROJECT_NAME=CivicCommit
+# Golem Base L3 Testnet Kaolin Configuration (Current Target Network)
+NEXT_PUBLIC_GOLEM_NODE_ID=60138453025
+NEXT_PUBLIC_GOLEM_HTTP_RPC=https://kaolin.hoodi.arkiv.network/rpc
+NEXT_PUBLIC_GOLEM_EXPLORER_URL=https://explorer.kaolin.hoodi.arkiv.network/
+
+# IPFS Configuration (for document uploads)
+NEXT_PUBLIC_IPFS_JWC=...
+NEXT_PUBLIC_IPFS_GATEWAY=...
 ```
 
-### Configuration Options
+### Configuration Details
 
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `GOLEM_NODE_ID` | Golem Base node ID | `60138453025` |
-| `GOLEM_HTTP_RPC` | HTTP RPC endpoint | `https://kaolin.holesky.golem-base.io/rpc` |
-| `GOLEM_WS_RPC` | WebSocket RPC endpoint | `wss://kaolin.holesky.golem-base.io/rpc/ws` |
-| `PRIVATE_KEY_FILE` | Private key file path | `private.key` |
-| `PROJECT_NAME` | Project name for annotations | `CivicCommit` |
+| Variable | Description |
+| :--- | :--- |
+| `NEXT_PUBLIC_GOLEM_HTTP_RPC` | The HTTP RPC endpoint for the Arkiv Testnet. |
+| `NEXT_PUBLIC_GOLEM_NODE_ID` | The Chain ID of the Arkiv Testnet. |s
+| `NEXT_PUBLIC_GOLEM_EXPLORER_URL` | The Block Explorer URL for the Arkiv Testnet. |
 
-## API Reference
+## 🛡️ Security Considerations
 
-### Core Functions
+- Never commit your `.env` file or any private keys to version control.
+- Validate all user inputs on the frontend and strictly sanitize all data before on-chain submission.
 
-#### `submitStatement(statementText, role, expiryDays, ipfsHash?)`
-Submits a political statement to the Golem Base network.
+## ❤️ Support & Contributing
 
-```typescript
-const receipts = await submitStatement(
-  "I support renewable energy initiatives",
-  "citizen",
-  30,
-  "QmHash123..."
-);
-```
-
-#### `getProjectEntities()`
-Retrieves all project entities from the network.
-
-```typescript
-const entities = await getProjectEntities();
-console.log(`Found ${entities.length} entities`);
-```
-
-#### `filterEntitiesByDateRange(entities, beginDate, endDate)`
-Filters entities by date range with comprehensive validation.
-
-```typescript
-const recentStatements = filterEntitiesByDateRange(
-  entities, 
-  '01-01-2023', 
-  '31-12-2023'
-);
-```
-
-### Date Validation
-
-#### `validateDateString(dateStr)`
-Validates a date string in dd-mm-yyyy format.
-
-```typescript
-const result = validateDateString('25-12-2023');
-if (result.isValid) {
-  console.log('Valid date:', result.timestamp);
-} else {
-  console.log('Invalid date:', result.error);
-}
-```
-
-#### `validateDateRange(beginDate, endDate)`
-Validates a date range with begin/end date logic.
-
-```typescript
-const result = validateDateRange('01-01-2023', '31-12-2023');
-if (result.isValid) {
-  console.log('Valid date range');
-} else {
-  console.log('Invalid range:', result.error);
-}
-```
-
-### Role System
-
-#### `isRoleValid(role)`
-Type guard function for role validation.
-
-```typescript
-if (isRoleValid(userRole)) {
-  const config = getRoleConfig(userRole);
-  console.log(`Min expiry: ${config.minExpiryDays} days`);
-}
-```
-
-#### `getRoleConfig(role)`
-Retrieves role configuration.
-
-```typescript
-const politicianConfig = getRoleConfig('politician');
-console.log(`Label: ${politicianConfig.label}`);
-```
-
-## CLI Commands
-
-### Submit Command
-```bash
-npm run cli submit -s "Statement text" -r citizen -e 30
-```
-
-**Options:**
-- `-s, --statement <text>`: Statement text (required)
-- `-r, --role <role>`: Submitter role (required)
-- `-e, --expiry <days>`: Days until expiry (default: 30)
-- `-i, --ipfs <hash>`: IPFS hash for additional data
-
-### List Command
-```bash
-npm run cli list -r citizen --sort newest -b 01-01-2023 -e 31-12-2023
-```
-
-**Options:**
-- `-j, --json`: Output as JSON
-- `-r, --role <role>`: Filter by role
-- `-s, --submitter <address>`: Filter by submitter address
-- `-o, --sort <order>`: Sort order (newest, oldest, expiry-asc, expiry-desc)
-- `-b, --begin-date <date>`: Start date (dd-mm-yyyy)
-- `-e, --end-date <date>`: End date (dd-mm-yyyy)
-
-### Roles Command
-```bash
-npm run cli roles
-```
-
-Lists all unique roles found in submitted statements.
-
-### Check Key Command
-```bash
-npm run cli check-key
-```
-
-Verifies if the private key file exists and is accessible.
-
-## Development
-
-### Building
-```bash
-npm run build
-```
-
-### Type Checking
-```bash
-npm run type-check
-```
-
-### Running Tests
-```bash
-npm test
-```
-
-## Error Handling
-
-The application provides comprehensive error handling with clear error messages:
-
-- **Private Key Errors**: Clear guidance when private key file is missing
-- **Date Validation Errors**: Specific error messages for invalid dates
-- **Role Validation Errors**: Detailed role validation feedback
-- **Configuration Errors**: Helpful configuration troubleshooting
-
-## Security Considerations
-
-- Never commit your `.env` file to version control
-- Keep your private key file secure and restrict access
-- Use different configurations for development and production
-- Validate all user inputs before processing
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes with proper JSDoc documentation
-4. Add tests for new functionality
-5. Submit a pull request
+- Check the documentation in the code comments for specific functions.
+- Open an issue on the repository for bugs or feature requests.
 
 ## License
 
 Coming Soon
-
-## Support
-
-For issues and questions:
-- Check the documentation in the code comments
-- Review the JSDoc documentation for specific functions
-- Open an issue on the repository
+```
