@@ -1,6 +1,3 @@
-### `README.md`
-
-```markdown
 # CivicCommit
 
 A decentralized platform for political statements built on the **Golem Base L3 Testnet Kaolin** network. CivicCommit provides a transparent web interface for citizens to submit, verify, and monitor political commitments with role-based authentication and advanced filtering.
@@ -111,4 +108,3 @@ NEXT_PUBLIC_IPFS_GATEWAY=...
 ## License
 
 Coming Soon
-```
