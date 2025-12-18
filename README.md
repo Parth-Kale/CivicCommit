@@ -168,16 +168,22 @@ NEXT_PUBLIC_IPFS_GATEWAY=https://your-ipfs-gateway.com
 
 We welcome contributions from developers, designers, and political accountability advocates.
 
-**Contribution Areas:** Frontend development (React/Next.js), Smart contract development, UI/UX design, and Testing.
+**Contribution Areas:** Frontend development (React/Next.js), Smart contract development, UI/UX design.
 
-**Testing Commands:**
+**Installation Commands:**
 
 ```bash
-# Run all tests
-npm test
+# Go to web folder
+cd web
 
-# Run type checking
-npm run type-check
+# Install Dependencies
+npm i
+
+# Run a Local Dev Build
+npm run dev
+
+# Build Production Version
+npm run build
 ```
 
 ## License
