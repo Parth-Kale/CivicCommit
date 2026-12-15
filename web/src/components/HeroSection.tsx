@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
+import FloatingParticles from "@/components/ui/FloatingParticles";
 
 const HeroSection: React.FC = () => {
   return (
@@ -24,18 +25,7 @@ const HeroSection: React.FC = () => {
         </div>
         
         {/* Floating particles */}
-        {[...Array(15)].map((_, i) => (
-          <div
-            key={i}
-            className="absolute w-2 h-2 bg-red-400 rounded-full opacity-30"
-            style={{
-              top: `${Math.random() * 100}%`,
-              left: `${Math.random() * 100}%`,
-              animation: `float 20s infinite ease-in-out`,
-              animationDelay: `${Math.random() * 5}s`,
-            }}
-          ></div>
-        ))}
+        <FloatingParticles count={15} colorClass="bg-red-400" />
       </div>
 
       <div className="w-full max-w-5xl flex flex-col justify-start items-center gap-12 fade-in relative z-10">
@@ -43,7 +33,7 @@ const HeroSection: React.FC = () => {
         <div className="text-center">
           <h1 className="text-5xl md:text-6xl font-bold text-black leading-tight shadow-1 slide-up">
             Hold politicians to their promises {" "}
-            <span className="gradient-text font-extrabold font-size:100px">with CivicCommit</span>
+            <span className="gradient-text font-extrabold">with CivicCommit</span>
           </h1>
           <p className="mt-6 text-lg md:text-xl text-black/70 max-w-3xl mx-auto leading-relaxed slide-up" style={{ animationDelay: "0.2s" }}>
             Browse, verify and monitor political commitments with community-powered evidence and permanent records. No noise - just the facts you need to make informed decisions.
@@ -80,7 +70,7 @@ const HeroSection: React.FC = () => {
         
         {/* New text below CTAs */}
         <p className="mt-6 text-base text-black/70 max-w-lg mx-auto leading-relaxed text-center slide-up" style={{ animationDelay: "0.5s" }}>
-          You need a wallet to browse our stored promises. Connecting a wallet lets you read, submit and verify promises – learn more about our <Link href="/how-verification-works" className="text-red-600 hover:underline font-semibold">process</Link>.
+          Anyone can browse the Public Directory. Connecting a wallet lets you verify your role, submit promises, and participate in verification – learn more about our <Link href="/how-verification-works" className="text-red-600 hover:underline font-semibold">process</Link>.
         </p>
 
         {/* Stats Preview */}
@@ -99,38 +89,6 @@ const HeroSection: React.FC = () => {
           </div>
         </div>
       </div>
-
-      <style jsx>{`
-        @keyframes float {
-          0%, 100% {
-            transform: translateY(0) translateX(0);
-          }
-          25% {
-            transform: translateY(-20px) translateX(10px);
-          }
-          50% {
-            transform: translateY(-10px) translateX(20px);
-          }
-          75% {
-            transform: translateY(10px) translateX(10px);
-          }
-        }
-        
-        @keyframes pulse-soft {
-          0%, 100% {
-            transform: scale(1);
-            opacity: 0.2;
-          }
-          50% {
-            transform: scale(1.05);
-            opacity: 0.25;
-          }
-        }
-        
-        .animate-pulse-soft {
-          animation: pulse-soft 8s infinite ease-in-out;
-        }
-      `}</style>
     </section>
   );
 };

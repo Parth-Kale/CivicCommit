@@ -4,12 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "npm rebuild && next build",
-    "start": "npm rebuild && next start",
+    "build": "next build",
+    "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
-    "@arkiv-network/sdk": "0.5.3",
+    "@arkiv-network/sdk": "^1.0.1",
     "@tanstack/react-query": "^5.85.6",
     "clsx": "^2.1.1",
     "dompurify": "^3.2.7",
@@ -26,7 +26,6 @@
     "wagmi": "^2.16.9"
   },
   "devDependencies": {
-    "@arkiv-network/sdk": "0.5.3",
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4.1.12",
     "@types/node": "^20",

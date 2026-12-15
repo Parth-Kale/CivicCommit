@@ -264,10 +264,10 @@ const UserGuidePage = () => {
 
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
               <p className="text-sm text-blue-900">
-                <span className="font-semibold">Note:</span> CivicCommit is built on top of the Arkiv network, which operates on a test network. 
-                You&apos;ll need test tokens to interact with the platform - you can get them for free from the{' '}
+                <span className="font-semibold">Note:</span> CivicCommit is built on top of the Arkiv Rabdi test network. 
+                You&apos;ll need testnet tGLM tokens to pay for transactions - you can get them for free from the{' '}
                 <a 
-                  href="https://mendoza.hoodi.arkiv.network/faucet/" 
+                  href="https://hub.arkiv.network/faucet" 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="text-blue-600 hover:text-blue-800 underline font-medium"
@@ -303,10 +303,11 @@ const UserGuidePage = () => {
                   <ul className="text-sm text-gray-600 ml-4 space-y-1">
                     <li>• Citizen (1+ days commitment)</li>
                     <li>• Politician (30+ days commitment)</li>
+                    <li>• Journalist (30+ days commitment)</li>
                     <li>• Activist (7+ days commitment)</li>
                     <li>• Organization (90+ days commitment)</li>
                     <li>• Anonymous (14+ days commitment)</li>
-                    <li>• Developer (0+ days - for testing)</li>
+                    <li>• Developer (1+ days - for testing)</li>
                   </ul>
                 </div>
               </li>
@@ -330,7 +331,7 @@ const UserGuidePage = () => {
               <li className="flex items-start gap-3">
                 <span className="w-6 h-6 bg-purple-100 text-purple-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">4</span>
                 <div>
-                  <p className="text-gray-700">Set verification duration (30-365 days using the slider)</p>
+                  <p className="text-gray-700">Set verification duration (30-182 days using the slider)</p>
                 </div>
               </li>
               <li className="flex items-start gap-3">
@@ -502,7 +503,7 @@ const UserGuidePage = () => {
                 <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm font-semibold text-red-800 mb-1">Critical Reminder:</p>
-                  <p className="text-sm text-red-700">Once submitted, your statement CANNOT be edited or deleted.Make sure everything is correct before confirming!</p>
+                  <p className="text-sm text-red-700">Once submitted, your statement CANNOT be edited or deleted. Make sure everything is correct before confirming!</p>
                 </div>
               </div>
             </div>
@@ -539,7 +540,7 @@ const UserGuidePage = () => {
               <li className="flex items-start gap-3">
                 <span className="w-6 h-6 bg-orange-100 text-orange-700 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0">2</span>
                 <div>
-                  <p className="text-gray-700">Wallet connection required to see the statements!</p>
+                  <p className="text-gray-700">No wallet connection is required to browse statements (connect a wallet to submit or verify)</p>
                 </div>
               </li>
               <li className="flex items-start gap-3">
@@ -741,12 +742,12 @@ const UserGuidePage = () => {
               Our team is here to help! Reach out if you need assistance or have feedback.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <a href="mailto:team@civiccommit.org" className="px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors">
+              <a href="mailto:civiccommit@gmail.com" className="px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors">
                 Email Support
               </a>
-              <a href="/how-verification-works" className="px-6 py-3 bg-white text-blue-600 border-2 border-blue-600 rounded-lg font-semibold hover:bg-blue-50 transition-colors">
+              <Link href="/how-verification-works" className="px-6 py-3 bg-white text-blue-600 border-2 border-blue-600 rounded-lg font-semibold hover:bg-blue-50 transition-colors">
                 Learn About Verification
-              </a>
+              </Link>
             </div>
           </div>
         </div>
@@ -770,7 +771,7 @@ const UserGuidePage = () => {
               Connect Wallet
             </button>
             </Link>
-            <Link href="public-directory">
+            <Link href="/public-directory">
             <button className="bg-white/20 text-white px-8 py-4 rounded-xl font-bold text-lg backdrop-blur-sm border-2 border-white/30 hover:bg-white/30 transition-all duration-300">
               View Directory
             </button>

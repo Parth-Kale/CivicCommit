@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
+import FloatingParticles from "@/components/ui/FloatingParticles";
 
 const CTASection: React.FC = () => {
   return (
@@ -21,18 +22,7 @@ const CTASection: React.FC = () => {
         </div>
         
         {/* Floating particles */}
-        {[...Array(12)].map((_, i) => (
-          <div
-            key={i}
-            className="absolute w-2 h-2 bg-red-400 rounded-full opacity-20"
-            style={{
-              top: `${Math.random() * 100}%`,
-              left: `${Math.random() * 100}%`,
-              animation: `float 15s infinite ease-in-out`,
-              animationDelay: `${Math.random() * 3}s`,
-            }}
-          ></div>
-        ))}
+        <FloatingParticles count={12} colorClass="bg-red-400" opacityClass="opacity-20" durationSec={15} />
       </div>
 
       <div className="relative z-10 max-w-4xl mx-auto">
@@ -54,7 +44,7 @@ const CTASection: React.FC = () => {
               Submit Statement →
             </Button>
           </Link>
-          <Link href="/login" className="shadow-hover">
+          <Link href="/statement-verification" className="shadow-hover">
             <Button size="lg" variant="secondary" className="border-glow shadow-button-1 hover:shadow-hover transform hover:scale-105 transition-all duration-300">
               Verify Statements →
             </Button>

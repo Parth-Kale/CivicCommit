@@ -1,6 +1,6 @@
 # CivicCommit: Decentralized Political Accountability Platform
 
-A decentralized platform for tracking political statements built on the **Arkiv L3 Testnet Kaolin** network. CivicCommit provides a transparent web interface for citizens to submit, verify, and monitor political commitments with role-based authentication and advanced filtering.
+A decentralized platform for tracking political statements built on the **Arkiv Rabdi Testnet** (`Chain ID: 7794095`). CivicCommit provides a transparent web interface for citizens to submit, verify, and monitor political commitments with role-based authentication and advanced filtering.
 
 ---
 
@@ -30,7 +30,7 @@ A decentralized platform for tracking political statements built on the **Arkiv 
 
 *   Node.js 18+ and npm/yarn/pnpm/bun
 *   MetaMask browser extension
-*   Test ETH on **Arkiv L3 Testnet Kaolin** (for gas fees)
+*   Testnet `tGLM` on **Arkiv Rabdi Testnet** (for gas fees, available from [hub.arkiv.network/faucet](https://hub.arkiv.network/faucet))
 
 ### 1. Wallet Connection
 
@@ -44,12 +44,12 @@ To submit statements, you must verify your identity.
 
 | Role | Verification Requirements | Expiry Days |
 | :--- | :--- | :--- |
-| **Politician** | Government ID, official credentials | 30-365 days |
-| **Organization** | Registration documents, tax ID | 90-365 days |
-| **Journalist** | Press credentials, published work | 30-365 days |
-| **Activist** | Community references, campaign docs | 7-365 days |
-| **Citizen** | Basic identity verification | 1-365 days |
-| **Anonymous** | No verification required | 14-365 days |
+| **Politician** | Government ID, official credentials | 30-182 days |
+| **Organization** | Registration documents, tax ID | 90-182 days |
+| **Journalist** | Press credentials, published work | 30-182 days |
+| **Activist** | Community references, campaign docs | 7-182 days |
+| **Citizen** | Basic identity verification | 1-182 days |
+| **Anonymous** | No verification required | 14-182 days |
 
 **Verification Process:**
 
@@ -120,26 +120,30 @@ The platform uses a hybrid architecture:
 
 ### Environment Variables
 
-Create a `.env.local` file in the root directory:
+Create a `.env.local` file in `web/`:
 
 ```env
-# Arkiv L3 Testnet Kaolin Configuration
-NEXT_PUBLIC_GOLEM_NODE_ID=60138453025
-NEXT_PUBLIC_GOLEM_HTTP_RPC=https://kaolin.hoodi.arkiv.network/rpc
-NEXT_PUBLIC_GOLEM_EXPLORER_URL=https://explorer.kaolin.hoodi.arkiv.network/
+# Arkiv Rabdi Testnet (Chain ID: 7794095)
+# Free access key from https://hub.arkiv.network/access-keys (leave blank for public rate-limited RPC)
+NEXT_PUBLIC_ARKIV_ACCESS_KEY=
 
-# IPFS Configuration (for document uploads)
-NEXT_PUBLIC_IPFS_JWT=your_ipfs_jwt_token
-NEXT_PUBLIC_IPFS_GATEWAY=https://your-ipfs-gateway.com
+# IPFS Configuration (PINATA_JWT is server-only, never expose with NEXT_PUBLIC_)
+PINATA_JWT=your_pinata_jwt_here
+NEXT_PUBLIC_IPFS_GATEWAY=gateway.pinata.cloud
+
+# Authorized root verifier wallets (comma-separated)
+NEXT_PUBLIC_AUTHORIZED_VERIFIERS=0x0000000000000000000000000000000000000000
 ```
 
 ### Network Configuration
 
 | Parameter | Value |
 | :--- | :--- |
-| **Chain ID** | `60138453025` |
-| **RPC URL** | `https://kaolin.hoodi.arkiv.network/rpc` |
-| **Currency** | `ETH` (test tokens) |
+| **Chain ID (Rabdi)** | `7794095` |
+| **RPC URL** | `https://rpc.rabdi.db-chain.testnet.arkiv.network` |
+| **Block Explorer** | `https://rabdi.explorer.arkiv.network` |
+| **Currency** | `tGLM` (testnet GLM) |
+| **Max Entity Lifetime** | `182` days (`7,884,000` blocks) |
 
 ---
 

@@ -1,7 +1,12 @@
 'use client';
 
-import UserManagementPage from "@/components/userPage";
+import UserManagementPage from '@/components/userPage';
+import { ProtectedRoute } from '@/hooks/ProtectedRoute';
 
 export default function Users() {
-  return <UserManagementPage />;
+  return (
+    <ProtectedRoute>
+      <UserManagementPage />
+    </ProtectedRoute>
+  );
 }

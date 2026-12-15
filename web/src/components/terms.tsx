@@ -16,15 +16,15 @@ const TermsOfServicePage = () => {
   const termsSections = [
     {
       title: "1. Introduction and Acceptance",
-      content: `CivicCommit is a student research project based in Poland that enables users to submit and view political statements stored on the Golem Base blockchain network. By accessing or using CivicCommit, you agree to be bound by these Terms of Service. You must be at least 16 years of age to use CivicCommit.`
+      content: `CivicCommit is a student research project based in Poland that enables users to submit and view political statements stored on the Arkiv blockchain network. By accessing or using CivicCommit, you agree to be bound by these Terms of Service. You must be at least 16 years of age to use CivicCommit.`
     },
     {
       title: "2. Understanding Blockchain Technology",
-      content: `All statements you submit to CivicCommit are stored on the Golem Base blockchain. This means your statements are immutable, public, and cannot be deleted even if your account is banned or you stop using the Service. We have no ability to remove or modify blockchain data once submitted.`
+      content: `All statements you submit to CivicCommit are stored on the Arkiv blockchain. This means your statements are immutable, public, and cannot be deleted even if your account is banned or you stop using the Service. We have no ability to remove or modify blockchain data once submitted.`
     },
     {
       title: "3. User Accounts and MetaMask Integration",
-      content: `To use CivicCommit, you must have a MetaMask wallet connected to the Golem Base network. You are solely responsible for securing your MetaMask wallet and private keys. We are not responsible for lost, stolen, or compromised private keys. If you lose your private keys, your account is permanently inaccessible.`
+      content: `To use CivicCommit, you must have a MetaMask wallet connected to the Arkiv network. You are solely responsible for securing your MetaMask wallet and private keys. We are not responsible for lost, stolen, or compromised private keys. If you lose your private keys, your account is permanently inaccessible.`
     },
     {
       title: "4. Transaction Costs and Fees",
@@ -79,8 +79,8 @@ const TermsOfServicePage = () => {
   const keyPoints = [
     {
       icon: <Globe className="w-6 h-6" />,
-      title: "Public  Records",
-      description: "All statements are stored publically on blockchain and cannot be deleted"
+      title: "Public Records",
+      description: "All statements are stored publicly on blockchain and cannot be deleted"
     },
     {
       icon: <Shield className="w-6 h-6" />,
@@ -127,7 +127,7 @@ const TermsOfServicePage = () => {
 
           <div className="mt-8 inline-flex items-center gap-2 bg-yellow-50 border border-yellow-200 px-4 py-3 rounded-lg">
             <AlertCircle className="w-5 h-5 text-yellow-600" />
-            <span className="text-sm font-semibold text-yellow-800">Last Updated: [Date]</span>
+            <span className="text-sm font-semibold text-yellow-800">Last Updated: December 2025</span>
           </div>
         </div>
       </section>

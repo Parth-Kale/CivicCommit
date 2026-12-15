@@ -1,5 +1,5 @@
 import React from "react";
-import Link from "next/link";
+import FloatingParticles from "@/components/ui/FloatingParticles";
 
 const PoweredByArkiv: React.FC = () => {
   const features = [
@@ -44,18 +44,7 @@ const PoweredByArkiv: React.FC = () => {
         <div className="absolute bottom-20 right-10 w-80 h-80 bg-purple-200 rounded-full opacity-20 blur-3xl animate-pulse-soft" style={{ animationDelay: "2s" }}></div>
         
         {/* Floating particles */}
-        {[...Array(12)].map((_, i) => (
-          <div
-            key={i}
-            className="absolute w-1 h-1 bg-blue-500 rounded-full opacity-30"
-            style={{
-              top: `${Math.random() * 100}%`,
-              left: `${Math.random() * 100}%`,
-              animation: `float ${12 + Math.random() * 8}s infinite ease-in-out`,
-              animationDelay: `${Math.random() * 5}s`,
-            }}
-          />
-        ))}
+        <FloatingParticles count={12} colorClass="bg-blue-500" sizeClass="w-1 h-1" durationSec={12} />
       </div>
 
       <div className="max-w-7xl mx-auto px-4 relative z-10">
@@ -193,71 +182,19 @@ const PoweredByArkiv: React.FC = () => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
                 </svg>
               </a>
-              <Link href="https://arkiv.network/docs">
-              <button className="inline-flex items-center gap-3 px-8 py-4 bg-white text-gray-800 font-semibold rounded-xl border-2 border-gray-300 hover:border-blue-600 shadow-md hover:shadow-lg transform hover:scale-105 transition-all duration-300">
+              <a
+                href="https://arkiv.network/docs"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-3 px-8 py-4 bg-white text-gray-800 font-semibold rounded-xl border-2 border-gray-300 hover:border-blue-600 shadow-md hover:shadow-lg transform hover:scale-105 transition-all duration-300"
+              >
                 <span className="text-2xl">📖</span>
                 View Documentation
-              </button>
-              </Link>
+              </a>
             </div>
           </div>
         </div>
       </div>
-
-      <style jsx>{`
-        @keyframes float {
-          0%, 100% { 
-            transform: translateY(0) translateX(0); 
-          }
-          50% { 
-            transform: translateY(-20px) translateX(10px); 
-          }
-        }
-        
-        @keyframes pulse-soft {
-          0%, 100% { opacity: 0.2; transform: scale(1); }
-          50% { opacity: 0.3; transform: scale(1.05); }
-        }
-        
-        @keyframes gridSlide {
-          0% { transform: translateY(0); }
-          100% { transform: translateY(80px); }
-        }
-        
-        .animate-pulse-soft {
-          animation: pulse-soft 6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-        }
-        
-        .slide-up {
-          animation: slideUp 0.6s ease-out backwards;
-        }
-        
-        @keyframes slideUp {
-          from { opacity: 0; transform: translateY(30px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        
-        .fade-in {
-          animation: fadeIn 0.8s ease-out;
-        }
-        
-        @keyframes fadeIn {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-        
-        .shadow-elegant {
-          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.05);
-        }
-        
-        .shadow-2xl {
-          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-        }
-        
-        .shadow-3xl {
-          box-shadow: 0 35px 60px -15px rgba(0, 0, 0, 0.3);
-        }
-      `}</style>
     </section>
   );
 };

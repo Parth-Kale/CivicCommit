@@ -1,9 +1,7 @@
-const config = {
-  plugins: ["@tailwindcss/postcss"],
-};
-
-export default {
+const postcssConfig = {
   plugins: {
     '@tailwindcss/postcss': {},
   },
-}
+};
+
+export default postcssConfig;

@@ -1,6 +1,12 @@
+'use client';
+
 import { useState, useEffect } from 'react';
 import { useGolemClient } from './useArkivClient';
-import { getProjectEntities } from '@/lib/arkiv-operations'; 
+import {
+  ArkivEntity,
+  getProjectEntities,
+  getUserVerifications,
+} from '@/lib/arkiv-operations';
 
 export interface PlatformUser {
   walletAddress: string;
@@ -12,14 +18,15 @@ export interface PlatformUser {
 }
 
 export const useAllUsers = () => {
-  const { golemClient } = useGolemClient(); 
+  const { golemClient } = useGolemClient();
   const [users, setUsers] = useState<PlatformUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+
     const fetchAllUsers = async () => {
-      // Client is now ArkivClient, used for querying
       if (!golemClient) {
         setLoading(false);
         return;
@@ -29,75 +36,99 @@ export const useAllUsers = () => {
         setLoading(true);
         setError(null);
 
-        // Get all user verification *decisions* (user_verification)
-        const verificationEntities = await getProjectEntities(
-          golemClient as any, 
-          "CivicCommit",
-          "user_verification" // Changed to user_verification to filter decisions
-        );
+        const [verificationEntities, statementEntities] = await Promise.all([
+          getUserVerifications(golemClient, undefined, true),
+          getProjectEntities(golemClient, 'CivicCommit', 'statement'),
+        ]);
 
-        // Get all statements to count submissions per user
-        const statementEntities = await getProjectEntities(
-          golemClient as any, 
-          "CivicCommit",
-          "statement"
-        );
-        
-        const verificationMap = new Map<string, any>(); // Map to store the LATEST verification per wallet+role
+        if (cancelled) return;
 
-        // Process all verification decisions to get the *latest* active one for each user+role
-        verificationEntities.forEach((entity: any) => {
-            const walletAddress = entity.metadata?.stringAnnotations?.user_wallet_address?.toLowerCase();
-            const role = entity.metadata?.stringAnnotations?.role;
-            const status = entity.metadata?.stringAnnotations?.status;
-            const timestamp = entity.metadata?.numericAnnotations?.timestamp || 0;
-            const expiry = entity.metadata?.numericAnnotations?.expiry || 0;
-            
-            const isVerified = status === "verified";
-            const isActive = isVerified && (!expiry || expiry > Date.now());
+        // Deduplicate by wallet+role FIRST (including rejections so revocations are respected)
+        const latestDecisionMap = new Map<string, ArkivEntity>();
 
-            if (walletAddress && role && isActive) {
-                const key = `${walletAddress}_${role}`;
-                const existing = verificationMap.get(key);
-                
-                // Keep only the LATEST verified entity for this user+role
-                if (!existing || timestamp > (existing.metadata?.numericAnnotations?.timestamp || 0)) {
-                    verificationMap.set(key, entity);
-                }
-            }
+        verificationEntities.forEach((entity) => {
+          const walletAddress =
+            entity.metadata?.stringAnnotations?.user_wallet_address
+              ?.toLowerCase()
+              .trim();
+          const role = entity.metadata?.stringAnnotations?.role;
+          const timestamp = entity.metadata?.numericAnnotations?.timestamp || 0;
+
+          if (!walletAddress || !role) return;
+
+          const key = `${walletAddress}_${role}`;
+          const existing = latestDecisionMap.get(key);
+          const existingTimestamp =
+            existing?.metadata?.numericAnnotations?.timestamp || 0;
+
+          if (!existing || timestamp > existingTimestamp) {
+            latestDecisionMap.set(key, entity);
+          }
         });
 
-        // Convert map values to list of users
-        const activeVerifiedUsers = Array.from(verificationMap.values()).map((entity: any) => {
-            const walletAddress = entity.metadata?.stringAnnotations?.user_wallet_address;
-            const role = entity.metadata?.stringAnnotations?.role;
-            
-            // Count submissions for this user (using 'submitter_addr' key from statement entity)
-            const submissionCount = statementEntities.filter((stmt: any) => 
-              stmt.metadata?.stringAnnotations?.submitter_addr?.toLowerCase() === walletAddress?.toLowerCase()
-            ).length;
+        // Count submissions once per submitter address
+        const submissionCountByWallet = new Map<string, number>();
+        statementEntities.forEach((stmt) => {
+          const addr = stmt.metadata?.stringAnnotations?.submitter_addr
+            ?.toLowerCase()
+            .trim();
+          if (addr) {
+            submissionCountByWallet.set(
+              addr,
+              (submissionCountByWallet.get(addr) || 0) + 1
+            );
+          }
+        });
 
-            return {
+        const now = Date.now();
+        const activeVerifiedUsers: PlatformUser[] = [];
+
+        latestDecisionMap.forEach((entity) => {
+          const walletAddress =
+            entity.metadata?.stringAnnotations?.user_wallet_address;
+          const role = entity.metadata?.stringAnnotations?.role;
+          const status = entity.metadata?.stringAnnotations?.status;
+          const expiry = entity.metadata?.numericAnnotations?.expiry || 0;
+
+          const isVerified =
+            status === 'verified' ||
+            Boolean(status && status.startsWith('verified_'));
+          const isActive = isVerified && (!expiry || expiry > now);
+
+          if (walletAddress && role && isActive) {
+            activeVerifiedUsers.push({
               walletAddress,
               role,
               verificationEntityKey: entity.entityKey,
-              verifiedAt: entity.metadata?.numericAnnotations?.verified_on || 0,
-              expiry: entity.metadata?.numericAnnotations?.expiry || 0,
-              submissionCount
-            };
-          })
-          .filter((user: any) => user.walletAddress && user.role); // Final sanity check
+              verifiedAt:
+                entity.metadata?.numericAnnotations?.verified_on ||
+                entity.metadata?.numericAnnotations?.timestamp ||
+                0,
+              expiry,
+              submissionCount:
+                submissionCountByWallet.get(walletAddress.toLowerCase().trim()) || 0,
+            });
+          }
+        });
 
         setUsers(activeVerifiedUsers);
       } catch (err) {
         console.error('Error fetching users:', err);
-        setError(err instanceof Error ? err.message : 'Failed to fetch users');
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Failed to fetch users');
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
 
     fetchAllUsers();
+
+    return () => {
+      cancelled = true;
+    };
   }, [golemClient]);
 
   return { users, loading, error };

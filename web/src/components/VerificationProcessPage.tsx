@@ -467,7 +467,7 @@ const VerificationProcessPage = () => {
           </div>
           
           <p className="mt-8 text-gray-400">
-            Questions? Email us at <a href="mailto:team@civiccommit.org" className="text-red-400 hover:text-red-300 underline">team@civiccommit.org</a>
+            Questions? Email us at <a href="mailto:civiccommit@gmail.com" className="text-red-400 hover:text-red-300 underline">civiccommit@gmail.com</a>
           </p>
         </div>
       </section>

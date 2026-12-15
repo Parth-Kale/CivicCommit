@@ -37,7 +37,7 @@ const AboutUsPage = () => {
     },
     {
       title: "Immutable Integrity",
-      description: "Once a statement is made, it cannot be edited ordeleted. The blockchain ensures promises remain visible and auditable, giving citizens a clear record of leaders’ commitments",
+      description: "Once a statement is made, it cannot be edited or deleted. The blockchain ensures promises remain visible and auditable, giving citizens a clear record of leaders’ commitments",
       icon: <Lock className="w-12 h-12" />,
       color: "from-purple-500 to-pink-500",
       bgColor: "bg-purple-50"
@@ -67,7 +67,7 @@ const AboutUsPage = () => {
     {
       date: "September 2025",
       title: "Verification System",
-      description: "Successfully implemeneted the verification system.",
+      description: "Successfully implemented the verification system.",
       status: "completed"
     },
     {
@@ -267,7 +267,7 @@ const AboutUsPage = () => {
                 When politicians know their words are permanent, they think twice before making empty promises.
               </p>
               <p className="text-gray-700 leading-relaxed font-semibold">
-                CivicCommit isn&apos;t just a platform,it&apos;s a movement toward a more honest, accountable democracy.
+                CivicCommit isn&apos;t just a platform, it&apos;s a movement toward a more honest, accountable democracy.
               </p>
             </div>
           </div>
@@ -393,7 +393,7 @@ const AboutUsPage = () => {
             <p className="text-gray-600">
               Want to contribute or collaborate? Reach out to us at{' '}
               <a href="mailto:civiccommit@gmail.com" className="text-red-600 hover:text-red-700 underline font-semibold">
-                team@civiccommit.org
+                civiccommit@gmail.com
               </a>
             </p>
           </div>

@@ -8,6 +8,8 @@
  * Configuration object defining all valid roles in the system.
  * Each role has an ID, display label, and minimum expiry days requirement.
  */
+export const MAX_EXPIRY_DAYS = 182;
+
 export const VALID_ROLES = {
   POLITICIAN: {
     id: 'politician',
@@ -36,7 +38,7 @@ export const VALID_ROLES = {
   DEV: {
     id: 'dev',
     label: 'Developer',
-    minExpiryDays: 0,
+    minExpiryDays: 1,
     description: 'Technical contributors building and maintaining the CivicCommit platform infrastructure'
   },
   CITIZEN: {
@@ -131,17 +133,54 @@ export function getRoleConfig(role: string) {
   return found;
 }
 
+export const ROLE_LABELS: Record<string, string> = Object.fromEntries(
+  Object.values(VALID_ROLES).map(r => [r.id, r.label])
+);
+
+export const ROLE_COLORS = {
+  politician: 'purple',
+  organization: 'teal',
+  dev: 'green',
+  citizen: 'yellow',
+  activist: 'gray',
+  journalist: 'blue',
+  ngo: 'orange',
+  anonymous: 'red',
+} as const;
+
+export type RoleBadgeColor = (typeof ROLE_COLORS)[keyof typeof ROLE_COLORS];
+
+export function getRoleLabel(role?: string | null): string {
+  if (!role) return 'Unknown';
+  const normalized = role.toLowerCase();
+  return ROLE_LABELS[normalized] || role;
+}
+
+export function getRoleColor(role?: string | null): RoleBadgeColor | 'gray' {
+  if (!role) return 'gray';
+  const normalized = role.toLowerCase();
+  return (ROLE_COLORS as Record<string, RoleBadgeColor>)[normalized] || 'gray';
+}
+
 //creating a function to validate the statement input instead of having in the app.ts file to have better usability in api endpoints.
 export function validateStatementInput(role: string, expiryDays: number): void {
   // Role validation using the isRoleValid function
   if (!isRoleValid(role)) {
     throw new Error(`Invalid role: ${role}. Valid roles are: ${VALID_ROLE_IDS.join(', ')}`);
   }
-  
+
+  if (!Number.isFinite(expiryDays)) {
+    throw new Error('Expiry days must be a finite number');
+  }
+
   // Expiry days validation
   const roleConfig = getRoleConfig(role);
-  if (expiryDays < roleConfig.minExpiryDays) {
-    throw new Error(`Expiry days (${expiryDays}) must be at least ${roleConfig.minExpiryDays} for role '${role}' (${roleConfig.label})`);
+  const minDays = Math.max(1, roleConfig.minExpiryDays);
+  if (expiryDays < minDays) {
+    throw new Error(`Expiry days (${expiryDays}) must be at least ${minDays} for role '${role}' (${roleConfig.label})`);
+  }
+  if (expiryDays > MAX_EXPIRY_DAYS) {
+    throw new Error(`Expiry days (${expiryDays}) cannot exceed ${MAX_EXPIRY_DAYS} days on Arkiv Rabdi`);
   }
 }
 
