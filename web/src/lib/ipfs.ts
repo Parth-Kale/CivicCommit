@@ -1,38 +1,76 @@
-// lib/ipfs.ts - Safe client-side IPFS helpers (uploads routed through /api/ipfs/upload)
+// lib/ipfs.ts - Wallet-authenticated client IPFS helpers (uploads routed through /api/ipfs/upload)
 
-const DEFAULT_GATEWAY = 'gateway.pinata.cloud';
-export const MAX_IPFS_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+import {
+  MAX_IPFS_FILE_SIZE_BYTES,
+  buildIpfsUploadAuthMessage,
+} from "./file-validation";
+
+export { MAX_IPFS_FILE_SIZE_BYTES };
+
+const DEFAULT_GATEWAY = "gateway.pinata.cloud";
 
 function normalizeGateway(raw?: string): string {
   if (!raw) return DEFAULT_GATEWAY;
-  const cleaned = raw.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+  const cleaned = raw
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/+$/, "");
   return cleaned || DEFAULT_GATEWAY;
 }
 
 const IPFS_GATEWAY = normalizeGateway(process.env.NEXT_PUBLIC_IPFS_GATEWAY);
 
+export interface UploadSigner {
+  address: `0x${string}`;
+  signMessage: (args: { message: string }) => Promise<`0x${string}`>;
+}
+
+async function computeSha256Hex(file: Blob): Promise<string> {
+  const buffer = await file.arrayBuffer();
+  const digest = await crypto.subtle.digest("SHA-256", buffer);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 /**
- * Upload a file to IPFS via the server-side /api/ipfs/upload endpoint.
+ * Upload a file to IPFS via the wallet-authenticated server-side /api/ipfs/upload endpoint.
  */
-export async function uploadFileToIPFS(file: File | Blob): Promise<string> {
+export async function uploadFileToIPFS(
+  file: File | Blob,
+  signer: UploadSigner
+): Promise<string> {
+  if (file.size <= 0) {
+    throw new Error("Selected file cannot be empty.");
+  }
   if (file.size > MAX_IPFS_FILE_SIZE_BYTES) {
-    throw new Error('File size exceeds the 10 MB maximum limit.');
+    throw new Error("File size exceeds the 10 MB maximum limit.");
   }
 
-  let uploadFile: File;
-  if (file instanceof File) {
-    uploadFile = file;
-  } else {
-    uploadFile = new File([file], 'uploaded-file', {
-      type: file.type || 'application/octet-stream',
-    });
-  }
+  const uploadFile =
+    file instanceof File
+      ? file
+      : new File([file], "uploaded-file.txt", {
+          type: file.type || "application/octet-stream",
+        });
+
+  const sha256Hex = await computeSha256Hex(uploadFile);
+  const timestamp = Date.now();
+  const message = buildIpfsUploadAuthMessage(
+    signer.address,
+    sha256Hex,
+    timestamp
+  );
+  const signature = await signer.signMessage({ message });
 
   const formData = new FormData();
-  formData.append('file', uploadFile);
+  formData.append("file", uploadFile);
+  formData.append("address", signer.address);
+  formData.append("timestamp", String(timestamp));
+  formData.append("signature", signature);
 
-  const response = await fetch('/api/ipfs/upload', {
-    method: 'POST',
+  const response = await fetch("/api/ipfs/upload", {
+    method: "POST",
     body: formData,
   });
 
@@ -40,7 +78,7 @@ export async function uploadFileToIPFS(file: File | Blob): Promise<string> {
   try {
     payload = await response.json();
   } catch {
-    // Non-JSON error response handled below
+    // Non-JSON response handled below
   }
 
   if (!response.ok || !payload.cid) {
@@ -53,78 +91,52 @@ export async function uploadFileToIPFS(file: File | Blob): Promise<string> {
 }
 
 /**
- * Get a public IPFS gateway URL for a CID.
+ * Validates and normalizes an IPFS CID string. Returns null if malformed.
  */
-export function getIPFSUrl(cid: string, filename?: string): string {
-  const cleanCid = cid.trim();
-  const baseUrl = `https://${IPFS_GATEWAY}/ipfs/${encodeURIComponent(cleanCid)}`;
-  return filename ? `${baseUrl}?filename=${encodeURIComponent(filename)}` : baseUrl;
+export function normalizeCid(raw?: string | null): string | null {
+  if (!raw) return null;
+  let cleaned = raw.trim();
+  if (!cleaned) return null;
+  if (cleaned.startsWith("ipfs://")) {
+    cleaned = cleaned.slice("ipfs://".length).replace(/^ipfs\//i, "");
+  }
+  if (/^https?:\/\//i.test(cleaned)) {
+    return null;
+  }
+  if (/\s/.test(cleaned)) {
+    return null;
+  }
+  // CIDv0 (Qm...) or CIDv1 (b...) safe character check
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{10,}$/.test(cleaned)) {
+    return null;
+  }
+  return cleaned;
 }
 
 /**
- * Alternative gateway URLs for redundancy.
+ * Get a public IPFS gateway URL for a valid CID. Returns empty string if invalid.
  */
+export function getIPFSUrl(cid: string, filename?: string): string {
+  const cleanCid = normalizeCid(cid);
+  if (!cleanCid) return "";
+  const baseUrl = `https://${IPFS_GATEWAY}/ipfs/${encodeURIComponent(cleanCid)}`;
+  return filename
+    ? `${baseUrl}?filename=${encodeURIComponent(filename)}`
+    : baseUrl;
+}
+
 export function getAlternativeIPFSUrls(cid: string): string[] {
-  const cleanCid = encodeURIComponent(cid.trim());
+  const cleanCid = normalizeCid(cid);
+  if (!cleanCid) return [];
+  const encoded = encodeURIComponent(cleanCid);
   return [
-    `https://${IPFS_GATEWAY}/ipfs/${cleanCid}`,
-    `https://ipfs.io/ipfs/${cleanCid}`,
-    `https://gateway.pinata.cloud/ipfs/${cleanCid}`,
-    `https://dweb.link/ipfs/${cleanCid}`,
+    `https://${IPFS_GATEWAY}/ipfs/${encoded}`,
+    `https://ipfs.io/ipfs/${encoded}`,
+    `https://gateway.pinata.cloud/ipfs/${encoded}`,
+    `https://dweb.link/ipfs/${encoded}`,
   ];
 }
 
-/**
- * Retrieve file data from IPFS using the configured gateway.
- */
-export async function getFileFromIPFS(cid: string): Promise<Response> {
-  const url = getIPFSUrl(cid);
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Failed to retrieve file from IPFS (HTTP ${response.status})`);
-  }
-  return response;
-}
-
-/**
- * Convert CID to gateway URL.
- */
-export async function convertCIDToUrl(cid: string): Promise<string> {
-  return getIPFSUrl(cid);
-}
-
-/**
- * Check if a public IPFS gateway is configured.
- */
 export function isPinataConfigured(): boolean {
   return Boolean(IPFS_GATEWAY);
-}
-
-/**
- * Upload with metadata (delegates to server-side upload route).
- */
-export async function uploadFileWithMetadata(
-  file: File | Blob,
-  metadata: { name?: string; description?: string; [key: string]: unknown }
-): Promise<{ cid: string; uploadData: { cid: string; url: string } }> {
-  let uploadFile: File;
-  if (file instanceof File) {
-    uploadFile = metadata.name
-      ? new File([file], metadata.name, { type: file.type })
-      : file;
-  } else {
-    const fileName = metadata.name || 'uploaded-file';
-    uploadFile = new File([file], fileName, {
-      type: file.type || 'application/octet-stream',
-    });
-  }
-
-  const cid = await uploadFileToIPFS(uploadFile);
-  return {
-    cid,
-    uploadData: {
-      cid,
-      url: getIPFSUrl(cid),
-    },
-  };
 }

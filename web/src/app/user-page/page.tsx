@@ -1,12 +1,17 @@
-'use client';
+import type { Metadata } from "next";
+import { ProtectedRoute } from "@/hooks/ProtectedRoute";
+import UsersPage from "@/components/userPage";
 
-import UserManagementPage from '@/components/userPage';
-import { ProtectedRoute } from '@/hooks/ProtectedRoute';
+export const metadata: Metadata = {
+  title: "Verified Users — CivicCommit",
+  description:
+    "Audit active, expiring, expired, and revoked role verifications on Arkiv Rabdi.",
+};
 
-export default function Users() {
+export default function UsersRoute() {
   return (
-    <ProtectedRoute>
-      <UserManagementPage />
+    <ProtectedRoute requiredLevel="verifier">
+      <UsersPage />
     </ProtectedRoute>
   );
 }

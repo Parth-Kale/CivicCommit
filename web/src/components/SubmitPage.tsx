@@ -1,170 +1,102 @@
 'use client';
 
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useAccount, useSignMessage, useSwitchChain } from "wagmi";
+import { GitBranch, Trash2 } from "lucide-react";
+import Navigation from "@/components/Navigation";
+import Footer from "@/components/Footer";
+import Button from "@/components/ui/Button";
+import Badge from "@/components/ui/Badge";
+import Alert from "@/components/ui/Alert";
+import Modal from "@/components/ui/Modal";
+import TxReceiptCard from "@/components/ui/TxReceiptCard";
+import { useArkivClient } from "@/hooks/useArkivClient";
+import { useInvalidateArkiv } from "@/hooks/useArkivQueries";
+import { useVerificationStatus } from "@/hooks/useVerificationStatus";
 import {
-  uploadFileToIPFS,
-  getIPFSUrl,
-  MAX_IPFS_FILE_SIZE_BYTES,
-} from '@/lib/ipfs';
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useAccount, useSwitchChain } from 'wagmi';
-import { rabdi } from '@/lib/wagmi';
-import Navigation from '@/components/Navigation';
-import Footer from '@/components/Footer';
-import Button from '@/components/ui/Button';
-import Badge from '@/components/ui/Badge';
-import FloatingParticles from '@/components/ui/FloatingParticles';
-import { useGolemClient } from '@/hooks/useArkivClient';
-import { submitStatement } from '@/lib/arkiv-operations';
+  submitStatement,
+  utf8ByteLength,
+} from "@/lib/arkiv-operations";
+import { MAX_IPFS_FILE_SIZE_BYTES, uploadFileToIPFS } from "@/lib/ipfs";
 import {
   MAX_EXPIRY_DAYS,
-  VALID_ROLES,
-  getRoleConfig,
+  STATEMENT_CATEGORIES,
+  getCategoryLabel,
   getRoleColor,
+  getRoleConfig,
   getRoleLabel,
-} from '@/lib/roles';
-import { useVerificationStatus } from '@/hooks/useVerificationStatus';
+} from "@/lib/roles";
+import { rabdi } from "@/lib/wagmi";
 
-interface AlertProps {
-  type: 'warning' | 'info' | 'success' | 'error';
-  title: string;
-  message: string;
-  action?: { label: string; onClick: () => void };
-  secondaryAction?: { label: string; onClick: () => void };
-}
+const DRAFT_KEY = "civiccommit-statement-draft-v2";
 
-const Alert: React.FC<AlertProps> = ({
-  type,
-  title,
-  message,
-  action,
-  secondaryAction,
-}) => {
-  const styles = {
-    warning: {
-      bg: 'bg-orange-50',
-      border: 'border-orange-200',
-      text: 'text-orange-800',
-      icon: 'text-orange-400',
-    },
-    info: {
-      bg: 'bg-blue-50',
-      border: 'border-blue-200',
-      text: 'text-blue-800',
-      icon: 'text-blue-400',
-    },
-    success: {
-      bg: 'bg-green-50',
-      border: 'border-green-200',
-      text: 'text-green-800',
-      icon: 'text-green-400',
-    },
-    error: {
-      bg: 'bg-red-50',
-      border: 'border-red-200',
-      text: 'text-red-800',
-      icon: 'text-red-400',
-    },
-  };
-  const style = styles[type];
+function SubmitPageInner() {
+  const searchParams = useSearchParams();
+  const amendKey = searchParams.get("amend") || "";
 
-  const icons = {
-    warning:
-      'M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z',
-    info: 'M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z',
-    success:
-      'M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z',
-    error:
-      'M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z',
-  };
-
-  return (
-    <div className={`mt-4 p-4 ${style.bg} border ${style.border} rounded-lg`}>
-      <div className="flex">
-        <div className="flex-shrink-0">
-          <svg
-            className={`h-5 w-5 ${style.icon}`}
-            viewBox="0 0 20 20"
-            fill="currentColor"
-          >
-            <path fillRule="evenodd" d={icons[type]} clipRule="evenodd" />
-          </svg>
-        </div>
-        <div className="ml-3 flex-1">
-          <p className={`text-sm font-medium ${style.text} mb-2`}>{title}</p>
-          <p className={`text-sm ${style.text}`}>{message}</p>
-          {(action || secondaryAction) && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {action && (
-                <Button onClick={action.onClick} variant="secondary" size="sm">
-                  {action.label}
-                </Button>
-              )}
-              {secondaryAction && (
-                <Button
-                  onClick={secondaryAction.onClick}
-                  variant="outline"
-                  size="sm"
-                >
-                  {secondaryAction.label}
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const SubmitPage: React.FC = () => {
-  const router = useRouter();
   const { address, isConnected } = useAccount();
   const { switchChain } = useSwitchChain();
-  const {
-    arkivWalletClient,
-    loading: clientLoading,
-    error: clientError,
-    isWrongNetwork,
-  } = useGolemClient();
+  const { signMessageAsync } = useSignMessage();
+  const { walletClient, isWrongNetwork } = useArkivClient();
+  const invalidateArkiv = useInvalidateArkiv();
+  const { isVerified, userRole, isLoading: checkingRole } =
+    useVerificationStatus();
 
-  const {
-    isVerified,
-    userRole,
-    isLoading: isCheckingVerification,
-  } = useVerificationStatus();
-
-  const [statement, setStatement] = useState('');
-  const [author, setAuthor] = useState('');
+  const [statement, setStatement] = useState("");
+  const [author, setAuthor] = useState("");
+  const [category, setCategory] = useState("general");
+  const [jurisdiction, setJurisdiction] = useState("");
   const [expiryDays, setExpiryDays] = useState(30);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [showConfirmation, setShowConfirmation] = useState(false);
-  const [showSuccess, setShowSuccess] = useState(false);
-  const [showError, setShowError] = useState(false);
+  const [draftLoaded, setDraftLoaded] = useState(false);
+
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [receipt, setReceipt] = useState<{
+    txHash: string;
+    entityKey: string;
+  } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Restore saved draft once on mount
   useEffect(() => {
-    return () => {
-      if (redirectTimerRef.current) {
-        clearTimeout(redirectTimerRef.current);
+    try {
+      const raw = window.localStorage.getItem(DRAFT_KEY);
+      if (raw) {
+        const draft = JSON.parse(raw) as {
+          statement?: string;
+          author?: string;
+          category?: string;
+          jurisdiction?: string;
+        };
+        if (draft.statement) setStatement(draft.statement);
+        if (draft.author) setAuthor(draft.author);
+        if (draft.category) setCategory(draft.category);
+        if (draft.jurisdiction) setJurisdiction(draft.jurisdiction);
+        setDraftLoaded(Boolean(draft.statement || draft.author));
       }
-    };
+    } catch {
+      // Ignore invalid local draft
+    }
   }, []);
 
-  const roleOptions = useMemo(
-    () =>
-      Object.values(VALID_ROLES).map((role) => ({
-        value: role.id,
-        label: role.label,
-        minDays: Math.max(1, role.minExpiryDays),
-      })),
-    []
-  );
+  // Persist draft automatically
+  useEffect(() => {
+    if (receipt) return;
+    try {
+      if (statement || author || jurisdiction) {
+        window.localStorage.setItem(
+          DRAFT_KEY,
+          JSON.stringify({ statement, author, category, jurisdiction })
+        );
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [statement, author, category, jurisdiction, receipt]);
 
   const minExpiryDays = useMemo(() => {
     if (!userRole) return 1;
@@ -181,569 +113,462 @@ const SubmitPage: React.FC = () => {
     }
   }, [userRole, minExpiryDays, expiryDays]);
 
-  const switchToNetwork = async (chainId: number) => {
+  const contentBytes = useMemo(() => utf8ByteLength(statement), [statement]);
+  const authorBytes = useMemo(() => utf8ByteLength(author), [author]);
+
+  const validationError = useMemo(() => {
+    if (!isConnected || !address) return "Connect your wallet first.";
+    if (isWrongNetwork) return "Switch your wallet to Arkiv Rabdi Testnet.";
+    if (!walletClient) return "Initializing wallet signer…";
+    if (checkingRole) return "Checking verification status…";
+    if (!isVerified || !userRole)
+      return "Complete role verification before submitting statements.";
+    if (!author.trim()) return "Enter the author or organization name.";
+    if (authorBytes > 128) return "Author name exceeds Arkiv's 128-byte limit.";
+    if (!statement.trim()) return "Enter your commitment statement.";
+    if (contentBytes > 131072)
+      return "Statement exceeds Arkiv's 128 KiB limit.";
+    if (expiryDays < minExpiryDays)
+      return `Minimum ${minExpiryDays} days required for ${getRoleLabel(userRole)}.`;
+    if (expiryDays > MAX_EXPIRY_DAYS)
+      return `Maximum ${MAX_EXPIRY_DAYS} days allowed on Arkiv Rabdi.`;
+    return null;
+  }, [
+    isConnected,
+    address,
+    isWrongNetwork,
+    walletClient,
+    checkingRole,
+    isVerified,
+    userRole,
+    author,
+    authorBytes,
+    statement,
+    contentBytes,
+    expiryDays,
+    minExpiryDays,
+  ]);
+
+  const clearDraft = () => {
+    setStatement("");
+    setAuthor("");
+    setCategory("general");
+    setJurisdiction("");
+    setDraftLoaded(false);
     try {
-      await switchChain({ chainId });
-    } catch (error) {
-      console.error('Failed to switch network:', error);
+      window.localStorage.removeItem(DRAFT_KEY);
+    } catch {
+      // Ignore
     }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] || null;
     if (file && file.size > MAX_IPFS_FILE_SIZE_BYTES) {
-      setSubmitError('Selected file exceeds the 10 MB maximum limit.');
+      setSubmitError("Selected file exceeds the 10 MB limit.");
       setSelectedFile(null);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
+      if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
-    setSubmitError('');
+    setSubmitError("");
     setSelectedFile(file);
   };
 
-  const validationError = useMemo(() => {
-    if (!isConnected || !address) return 'Please connect your wallet first';
-    if (isWrongNetwork)
-      return 'Please switch your wallet to Arkiv Rabdi Testnet first';
-    if (!arkivWalletClient) return 'Please wait for blockchain connection';
-    if (isCheckingVerification) return 'Checking verification status...';
-    if (!isVerified)
-      return 'You need to be verified to submit statements. Please complete verification first.';
-    if (!author.trim()) return 'Please enter author name';
-    if (!statement.trim()) return 'Please enter a statement';
-    if (!userRole) return 'Unable to determine your verified role';
-    if (expiryDays < minExpiryDays)
-      return `Minimum ${minExpiryDays} days required for ${userRole} role`;
-    if (expiryDays > MAX_EXPIRY_DAYS)
-      return `Maximum ${MAX_EXPIRY_DAYS} days allowed on Arkiv Rabdi`;
-    return null;
-  }, [
-    isConnected,
-    address,
-    isWrongNetwork,
-    arkivWalletClient,
-    isVerified,
-    isCheckingVerification,
-    author,
-    statement,
-    userRole,
-    expiryDays,
-    minExpiryDays,
-  ]);
-
-  const handlePreview = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitError('');
-
-    if (!validationError) {
-      setShowConfirmation(true);
-    } else {
-      setSubmitError(validationError);
-    }
-  };
-
   const handleSubmit = async () => {
-    if (!arkivWalletClient || isWrongNetwork) {
-      setShowConfirmation(false);
-      setSubmitError('Please connect to Arkiv Rabdi Testnet before submitting.');
-      setShowError(true);
-      return;
-    }
-
-    setSubmitError('');
+    if (!walletClient || !address || isWrongNetwork || !userRole) return;
     setIsSubmitting(true);
+    setSubmitError("");
 
     try {
-      let ipfsHash: string | undefined = undefined;
+      let ipfsHash: string | undefined;
       if (selectedFile) {
-        ipfsHash = await uploadFileToIPFS(selectedFile);
+        ipfsHash = await uploadFileToIPFS(selectedFile, {
+          address,
+          signMessage: ({ message }) => signMessageAsync({ message }),
+        });
       }
 
-      setShowConfirmation(false);
-
-      await submitStatement(
-        arkivWalletClient,
-        statement.trim(),
-        userRole,
+      setShowConfirm(false);
+      const res = await submitStatement(walletClient, {
+        content: statement,
+        role: userRole,
         expiryDays,
-        author.trim(),
-        ipfsHash
-      );
+        author,
+        category,
+        jurisdiction,
+        ipfsHash,
+        amendmentOf: amendKey || undefined,
+      });
 
-      if (ipfsHash) {
-        console.log('File available at:', getIPFSUrl(ipfsHash, selectedFile?.name));
-      }
-
-      setShowSuccess(true);
-      setStatement('');
-      setAuthor('');
-      setExpiryDays(minExpiryDays);
+      setReceipt({ txHash: res.txHash, entityKey: res.entityKey });
+      clearDraft();
       setSelectedFile(null);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
-
-      redirectTimerRef.current = setTimeout(() => {
-        setShowSuccess(false);
-        router.push('/public-directory');
-      }, 2500);
-    } catch (error) {
-      setShowConfirmation(false);
-      console.error('Submit error:', error);
-      const errorMsg =
-        error instanceof Error ? error.message : 'Failed to submit statement';
-      setSubmitError(errorMsg);
-      setShowError(true);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      await invalidateArkiv();
+    } catch (err) {
+      setShowConfirm(false);
+      setSubmitError(
+        err instanceof Error ? err.message : "Failed to submit statement."
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  if (clientLoading || isCheckingVerification) {
-    return (
-      <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#F6F6F6] to-white">
-        <Navigation />
-        <main className="flex-1 flex items-center justify-center">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-600 mx-auto mb-4"></div>
-            <p className="text-gray-600">
-              {isCheckingVerification
-                ? 'Checking verification status...'
-                : 'Connecting to blockchain...'}
-            </p>
-          </div>
-        </main>
-      </div>
-    );
-  }
-
-  if (clientError) {
-    return (
-      <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#F6F6F6] to-white">
-        <Navigation />
-        <main className="flex-1 flex items-center justify-center">
-          <div className="text-center text-red-600 max-w-md mx-auto p-6">
-            <h2 className="text-xl font-semibold mb-2">Connection Error</h2>
-            <p className="mb-4">Error connecting to blockchain: {clientError}</p>
-            <p className="text-sm">
-              Please refresh the page and ensure MetaMask is connected
-            </p>
-          </div>
-        </main>
-      </div>
-    );
-  }
-
-  const expiryPreviewDate = new Date();
-  expiryPreviewDate.setDate(expiryPreviewDate.getDate() + expiryDays);
-  const userRoleConfig = roleOptions.find((opt) => opt.value === userRole);
+  const expiryDatePreview = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + expiryDays);
+    return d.toLocaleDateString();
+  }, [expiryDays]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#F6F6F6] to-white">
+    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--fg)] overflow-x-clip">
       <Navigation />
 
-      <main className="flex-1 flex items-center justify-center relative overflow-hidden py-12">
-        <div className="absolute inset-0 z-0 overflow-hidden">
-          <div className="absolute top-1/4 left-1/4 w-64 h-64 rounded-full bg-red-100 opacity-20 animate-pulse-soft"></div>
-          <div
-            className="absolute bottom-1/3 right-1/3 w-48 h-48 rounded-full bg-red-200 opacity-15 animate-pulse-soft"
-            style={{ animationDelay: '1s' }}
-          ></div>
-          <div
-            className="absolute top-1/3 right-1/4 w-32 h-32 rounded-full bg-red-300 opacity-10 animate-pulse-soft"
-            style={{ animationDelay: '2s' }}
-          ></div>
+      <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14">
+        <div className="mb-8">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)] dark:text-[var(--signal)] mb-1.5">
+            Step 2 · Publish On-Chain
+          </p>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
+            {amendKey ? "Publish Amendment" : "Submit a Commitment"}
+          </h1>
+          <p className="mt-2 text-base text-[var(--fg-muted)] leading-relaxed">
+            Entries are written read-only to Arkiv Rabdi with{" "}
+            <code className="font-mono text-xs bg-[var(--surface-2)] px-1.5 py-0.5 rounded">
+              permissionlessExtension
+            </code>{" "}
+            enabled so anyone can preserve them beyond 182 days.
+          </p>
+        </div>
 
-          <div
-            className="absolute inset-0 opacity-[0.2]"
-            style={{
-              backgroundImage: `linear-gradient(to right, gray 1px, transparent 1px),
-                                linear-gradient(to bottom, gray 1px, transparent 1px)`,
-              backgroundSize: '50px 50px',
-            }}
+        {amendKey && (
+          <Alert
+            type="info"
+            title="Linking as Amendment"
+            message={
+              <span className="inline-flex items-center gap-1.5 flex-wrap">
+                <GitBranch className="h-4 w-4" aria-hidden="true" />
+                This new statement will reference original entity{" "}
+                <code className="font-mono text-xs">{amendKey}</code> without
+                altering it.
+              </span>
+            }
+            className="mb-6"
           />
+        )}
 
-          <FloatingParticles count={15} colorClass="bg-red-400" />
-        </div>
-
-        <div className="flex items-center justify-center p-8 relative z-10 w-full max-w-2xl">
-          <div className="w-full">
-            <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-8 shadow-elegant border-glow-2">
-              <div className="backdrop-blur-sm rounded-2xl p-3 shadow-elegant mb-6">
-                {isWrongNetwork && (
-                  <Alert
-                    type="warning"
-                    title="Unsupported Network"
-                    message="Your wallet is connected to an unsupported network. Switch to Arkiv Rabdi Testnet to submit statements."
-                    action={{
-                      label: 'Switch to Rabdi',
-                      onClick: () => switchToNetwork(rabdi.id),
-                    }}
-                  />
-                )}
-                {!isConnected && (
-                  <Alert
-                    type="info"
-                    title="Wallet Disconnected"
-                    message="Connect your wallet to submit statements."
-                  />
-                )}
-                {isConnected && !isVerified && !isCheckingVerification && (
-                  <Alert
-                    type="warning"
-                    title="Verification Required"
-                    message="You need to be verified before submitting statements. Please complete the verification process first."
-                    action={{
-                      label: 'Get Verified',
-                      onClick: () => router.push('/login'),
-                    }}
-                  />
-                )}
-                {isVerified && userRole && (
-                  <Alert
-                    type="success"
-                    title="Verified User"
-                    message={`You are verified as: ${getRoleLabel(userRole)}`}
-                  />
-                )}
-              </div>
-
-              <div className="text-center mb-8">
-                <h1 className="text-3xl md:text-4xl font-bold text-black mb-2">
-                  Submit a Statement
-                </h1>
-                <div className="pt-6 border-t border-gray-200">
-                  <p className="text-sm text-gray-600 text-center">
-                    Add your commitment to the decentralized registry for political
-                    transparency.
-                  </p>
-                  <p className="text-sm text-gray-600 text-center mt-1">
-                    Submitted statements appear immediately in the Public Directory
-                    with a Pending status until reviewed by community verifiers.
-                  </p>
-                </div>
-              </div>
-
-              <form onSubmit={handlePreview} className="space-y-6">
-                <div>
-                  <label
-                    htmlFor="statement"
-                    className="block text-sm font-medium text-gray-700 mb-2"
-                  >
-                    Your Statement
-                  </label>
-                  <textarea
-                    id="statement"
-                    rows={4}
-                    className="text-gray-600 w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200 resize-none"
-                    placeholder="Enter your political commitment or statement here..."
-                    value={statement}
-                    onChange={(e) => setStatement(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="mb-6">
-                  <label
-                    htmlFor="document"
-                    className="block text-sm font-medium text-gray-700 mb-2"
-                  >
-                    Supporting Document (Optional, max 10 MB)
-                  </label>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    id="document"
-                    accept=".pdf,.txt,.doc,.docx,.png,.jpg,.jpeg"
-                    className="w-full text-gray-600 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
-                    onChange={handleFileChange}
-                  />
-                  {selectedFile && (
-                    <p className="text-sm text-gray-600 mt-2">
-                      Selected: {selectedFile.name} (
-                      {(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
-                    </p>
-                  )}
-                </div>
-
-                <div className="mb-8">
-                  <div className="text-gray-600">
-                    <label
-                      htmlFor="author"
-                      className="block text-sm font-medium text-gray-700 mb-2"
-                    >
-                      Author Name
-                    </label>
-                    <input
-                      id="author"
-                      type="text"
-                      className="text-gray-600 w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
-                      placeholder="Enter the author's name"
-                      maxLength={120}
-                      value={author}
-                      onChange={(e) => setAuthor(e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
-
-                {userRole && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Your Verified Role
-                    </label>
-                    <div className="flex items-center gap-3 p-3 bg-green-50 border border-green-200 rounded-lg">
-                      <Badge color={getRoleColor(userRole)} className="text-sm">
-                        {getRoleLabel(userRole)}
-                      </Badge>
-                      <span className="text-green-600 text-sm font-medium">
-                        ✓ Verified
-                      </span>
-                    </div>
-                    <p className="text-xs text-gray-500 mt-1">
-                      Your role is fixed based on your verification status and
-                      cannot be changed.
-                    </p>
-                  </div>
-                )}
-
-                <div>
-                  <label
-                    htmlFor="expiry"
-                    className="block text-sm font-medium text-gray-700 mb-2"
-                  >
-                    Expiry Period (Days){' '}
-                    {minExpiryDays > 1 && (
-                      <span className="text-red-600">- Min: {minExpiryDays}</span>
-                    )}
-                  </label>
-                  <div className="flex items-center">
-                    <input
-                      type="range"
-                      id="expiry"
-                      min={minExpiryDays}
-                      max={MAX_EXPIRY_DAYS}
-                      value={expiryDays}
-                      onChange={(e) => setExpiryDays(parseInt(e.target.value, 10))}
-                      className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-red-600"
-                    />
-                    <span className="ml-4 text-lg font-semibold text-gray-800 min-w-[3rem]">
-                      {expiryDays}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-xs text-gray-500 mt-1">
-                    <span>
-                      {minExpiryDays} day{minExpiryDays !== 1 ? 's' : ''}
-                    </span>
-                    <span>{MAX_EXPIRY_DAYS} days (max)</span>
-                  </div>
-                </div>
-
-                <Button
-                  type="submit"
-                  size="lg"
-                  variant="primary"
-                  className="w-full justify-center py-4 text-lg"
-                  disabled={isSubmitting || !!validationError}
+        {receipt ? (
+          <TxReceiptCard
+            title="Commitment Published On-Chain"
+            description="Your statement is now live in the Public Directory with Pending status until reviewed by an independent verifier."
+            txHash={receipt.txHash}
+            entityKey={receipt.entityKey}
+            primaryHref={`/statement/${receipt.entityKey}`}
+            primaryLabel="Open Full Record & QR"
+            secondaryHref="/public-directory"
+            secondaryLabel="Browse Directory"
+            onReset={() => setReceipt(null)}
+            resetLabel="Publish Another"
+          />
+        ) : (
+          <div className="card-elevated rounded-xl p-6 sm:p-8 space-y-6">
+            {isWrongNetwork && (
+              <Alert
+                type="warning"
+                title="Wrong Network"
+                message="Switch your wallet to Arkiv Rabdi Testnet before publishing."
+                action={{
+                  label: "Switch to Rabdi",
+                  onClick: () => switchChain({ chainId: rabdi.id }),
+                }}
+              />
+            )}
+            {!isConnected && (
+              <Alert
+                type="info"
+                title="Wallet not connected"
+                message="Connect your wallet and verify your role to publish commitments."
+                action={{ label: "Connect & Verify", href: "/login" }}
+              />
+            )}
+            {isConnected && !checkingRole && !isVerified && (
+              <Alert
+                type="warning"
+                title="Verification required"
+                message="Only wallets with an active on-chain role verification can publish statements."
+                action={{ label: "Get Verified", href: "/login" }}
+              />
+            )}
+            {draftLoaded && (
+              <div className="flex items-center justify-between gap-2 text-xs text-[var(--fg-muted)] bg-[var(--bg-subtle)] rounded-lg border border-[var(--border)] px-3.5 py-2">
+                <span>Draft automatically restored from local browser storage.</span>
+                <button
+                  type="button"
+                  onClick={clearDraft}
+                  className="inline-flex items-center gap-1 font-semibold text-[var(--accent)] hover:underline cursor-pointer"
                 >
-                  {!isConnected
-                    ? 'Connect Wallet First'
-                    : isWrongNetwork
-                    ? 'Switch to Arkiv Network'
-                    : isCheckingVerification
-                    ? 'Checking Verification...'
-                    : !isVerified
-                    ? 'Verification Required'
-                    : clientLoading
-                    ? 'Initializing...'
-                    : isSubmitting
-                    ? 'Processing...'
-                    : 'Preview & Submit'}
-                </Button>
+                  <Trash2 className="h-3 w-3" aria-hidden="true" />
+                  Discard
+                </button>
+              </div>
+            )}
 
-                {submitError && (
-                  <Alert
-                    type="error"
-                    title="Submission Error"
-                    message={submitError}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (validationError) setSubmitError(validationError);
+                else {
+                  setSubmitError("");
+                  setShowConfirm(true);
+                }
+              }}
+              className="space-y-5"
+            >
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label
+                    htmlFor="stmt-content"
+                    className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)]"
+                  >
+                    Statement / Commitment *
+                  </label>
+                  <span className="font-mono text-[11px] text-[var(--fg-subtle)]">
+                    {contentBytes.toLocaleString()} / 131,072 B
+                  </span>
+                </div>
+                <textarea
+                  id="stmt-content"
+                  rows={5}
+                  value={statement}
+                  onChange={(e) => setStatement(e.target.value)}
+                  placeholder="Write a clear, specific, and verifiable civic commitment…"
+                  required
+                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3.5 text-sm sm:text-base text-[var(--fg)] leading-relaxed"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label
+                      htmlFor="stmt-author"
+                      className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)]"
+                    >
+                      Author / Organization *
+                    </label>
+                    <span className="font-mono text-[11px] text-[var(--fg-subtle)]">
+                      {authorBytes}/128 B
+                    </span>
+                  </div>
+                  <input
+                    id="stmt-author"
+                    type="text"
+                    value={author}
+                    onChange={(e) => setAuthor(e.target.value)}
+                    placeholder="Display name"
+                    required
+                    className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
                   />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="stmt-category"
+                    className="block text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)] mb-1.5"
+                  >
+                    Policy Category
+                  </label>
+                  <select
+                    id="stmt-category"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
+                  >
+                    {STATEMENT_CATEGORIES.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="stmt-jurisdiction"
+                  className="block text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)] mb-1.5"
+                >
+                  Jurisdiction / Region (Optional)
+                </label>
+                <input
+                  id="stmt-jurisdiction"
+                  type="text"
+                  value={jurisdiction}
+                  onChange={(e) => setJurisdiction(e.target.value)}
+                  placeholder="e.g., Global, European Union, California, District 4"
+                  maxLength={100}
+                  className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="stmt-file"
+                  className="block text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)] mb-1.5"
+                >
+                  Supporting Evidence File (Optional · max 10 MB)
+                </label>
+                <input
+                  ref={fileInputRef}
+                  id="stmt-file"
+                  type="file"
+                  accept=".pdf,.txt,.doc,.docx,.png,.jpg,.jpeg"
+                  onChange={handleFileChange}
+                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--fg)] file:mr-3 file:rounded-md file:border-0 file:bg-[var(--surface-2)] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[var(--fg)]"
+                />
+                {selectedFile && (
+                  <p className="mt-1.5 text-xs text-[var(--fg-muted)]">
+                    Selected: {selectedFile.name} (
+                    {(selectedFile.size / 1024 / 1024).toFixed(2)} MB) — requires
+                    wallet signature on upload.
+                  </p>
                 )}
+              </div>
 
-                <div className="pt-6 border-t border-gray-200">
-                  <p className="text-xs text-gray-500 text-center">
-                    By submitting a statement, you agree to our{' '}
-                    <Link href="/terms" className="text-red-600 hover:underline">
-                      Terms of Service
-                    </Link>{' '}
-                    and confirm that your statement is truthful and verifiable.
-                  </p>
+              {userRole && (
+                <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5 flex items-center justify-between gap-3">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">
+                    Publishing As
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Badge color={getRoleColor(userRole)}>
+                      {getRoleLabel(userRole)}
+                    </Badge>
+                    <Badge color="green">Verified Role</Badge>
+                  </div>
                 </div>
+              )}
 
-                <div className="pt-6 border-t border-gray-200">
-                  <p className="text-xs text-gray-500 text-center">
-                    Note: Statements have an expiration time and are not stored
-                    forever. Once submitted, they are tamper-proof until they
-                    expire.
-                  </p>
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label
+                    htmlFor="stmt-expiry"
+                    className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)]"
+                  >
+                    Initial Expiry Period (Est. {expiryDatePreview})
+                  </label>
+                  <span className="font-mono text-sm font-semibold text-[var(--fg)]">
+                    {expiryDays} days
+                  </span>
                 </div>
-              </form>
-            </div>
+                <input
+                  id="stmt-expiry"
+                  type="range"
+                  min={minExpiryDays}
+                  max={MAX_EXPIRY_DAYS}
+                  value={expiryDays}
+                  onChange={(e) => setExpiryDays(Number(e.target.value))}
+                  className="w-full accent-[var(--accent)]"
+                />
+                <div className="flex justify-between text-xs font-mono text-[var(--fg-subtle)] mt-1">
+                  <span>{minExpiryDays}d min</span>
+                  <span>{MAX_EXPIRY_DAYS}d max (community-extensible)</span>
+                </div>
+              </div>
+
+              {submitError && (
+                <Alert type="error" title="Cannot submit" message={submitError} />
+              )}
+
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                className="w-full"
+                disabled={Boolean(validationError) || isSubmitting}
+              >
+                Preview & Publish
+              </Button>
+            </form>
           </div>
-        </div>
+        )}
       </main>
 
       <Footer />
 
-      {/* Confirmation Modal */}
-      {showConfirmation && (
-        <div className="fixed inset-0 backdrop-blur-3xl flex items-center justify-center z-50 p-4">
-          <div className="max-w-2xl w-full max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-elegant p-6 border-glow-2">
-            <div className="flex justify-between items-start mb-6">
-              <h2 className="text-2xl md:text-3xl font-bold text-black">
-                Confirm Statement Submission
-              </h2>
-              <button
-                type="button"
-                onClick={() => !isSubmitting && setShowConfirmation(false)}
-                className="text-gray-500 hover:text-gray-700 text-2xl transition-colors duration-200"
-                disabled={isSubmitting}
-              >
-                &times;
-              </button>
-            </div>
-
-            <div className="space-y-6">
-              <div>
-                <h3 className="text-sm font-medium text-gray-500 mb-2">
-                  Statement
-                </h3>
-                <p className="text-gray-800 text-lg bg-gray-50 p-4 rounded-lg">
-                  {statement}
-                </p>
-              </div>
-
-              <div>
-                <h3 className="text-sm font-medium text-gray-500 mb-2">
-                  Author
-                </h3>
-                <p className="text-gray-800 text-lg bg-gray-50 p-4 rounded-lg">
-                  {author}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500 mb-2">
-                    Your Verified Role
-                  </h3>
-                  <div className="flex items-center gap-2">
-                    <Badge color={getRoleColor(userRole)} className="text-xs">
-                      {userRoleConfig?.label || getRoleLabel(userRole)}
-                    </Badge>
-                    <span className="text-green-600 text-sm">✓ Verified</span>
-                  </div>
-                </div>
-
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500 mb-2">
-                    Expiry Date
-                  </h3>
-                  <p className="text-gray-800 bg-gray-50 p-3 rounded-lg">
-                    {expiryPreviewDate.toLocaleDateString()} ({expiryDays} days)
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500 mb-2">
-                    Submitter Address
-                  </h3>
-                  <p className="text-gray-800 font-mono text-sm break-all bg-gray-50 p-3 rounded-lg">
-                    {address}
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500 mb-2">
-                    Network
-                  </h3>
-                  <p className="text-gray-800 bg-gray-50 p-3 rounded-lg">
-                    Arkiv Rabdi Testnet
-                  </p>
-                </div>
-              </div>
-
-              <div className="pt-6 border-t border-gray-200 flex flex-col sm:flex-row gap-3">
-                <Button
-                  onClick={() => setShowConfirmation(false)}
-                  variant="outline"
-                  className="flex-1"
-                  disabled={isSubmitting}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  onClick={handleSubmit}
-                  disabled={isSubmitting}
-                  variant="primary"
-                  className="flex-1"
-                >
-                  {isSubmitting ? 'Processing...' : 'Confirm & Submit'}
-                </Button>
-              </div>
-            </div>
+      <Modal
+        isOpen={showConfirm}
+        onClose={() => !isSubmitting && setShowConfirm(false)}
+        preventClose={isSubmitting}
+        title="Confirm On-Chain Publication"
+        subtitle="Content is locked read-only once mined on Arkiv Rabdi."
+        maxWidthClass="max-w-lg"
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              disabled={isSubmitting}
+              onClick={() => setShowConfirm(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              loading={isSubmitting}
+              onClick={handleSubmit}
+            >
+              {selectedFile ? "Sign Upload & Publish" : "Sign & Publish"}
+            </Button>
           </div>
+        }
+      >
+        <div className="space-y-4 text-sm">
+          <blockquote className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-4 text-[var(--fg)] whitespace-pre-wrap">
+            {statement}
+          </blockquote>
+          <dl className="grid grid-cols-2 gap-3 text-xs">
+            <div>
+              <dt className="text-[var(--fg-subtle)]">Author</dt>
+              <dd className="font-semibold mt-0.5">{author}</dd>
+            </div>
+            <div>
+              <dt className="text-[var(--fg-subtle)]">Category</dt>
+              <dd className="font-semibold mt-0.5">
+                {getCategoryLabel(category)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[var(--fg-subtle)]">Initial Expiry</dt>
+              <dd className="font-mono mt-0.5">
+                {expiryDays} days ({expiryDatePreview})
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[var(--fg-subtle)]">Flags</dt>
+              <dd className="font-mono mt-0.5">readonly + extensible</dd>
+            </div>
+          </dl>
         </div>
-      )}
-
-      {/* Result Overlay */}
-      {(showSuccess || showError) && (
-        <div className="fixed inset-0 backdrop-blur-3xl flex items-center justify-center z-50 p-4">
-          <div className="max-w-md w-full bg-white rounded-2xl shadow-elegant p-8 text-center border-glow-2">
-            {showSuccess ? (
-              <>
-                <div className="text-6xl mb-6">✅</div>
-                <h2 className="text-2xl md:text-3xl font-bold text-black mb-4">
-                  Submission Successful!
-                </h2>
-                <p className="text-gray-600 mb-6">
-                  Your statement has been successfully submitted to the
-                  blockchain.
-                </p>
-                <div className="animate-pulse text-sm text-gray-500 mb-4">
-                  Redirecting to Public Directory...
-                </div>
-                <Button
-                  onClick={() => {
-                    if (redirectTimerRef.current) {
-                      clearTimeout(redirectTimerRef.current);
-                    }
-                    setShowSuccess(false);
-                    router.push('/public-directory');
-                  }}
-                  variant="primary"
-                >
-                  View Public Directory
-                </Button>
-              </>
-            ) : (
-              <>
-                <div className="text-6xl mb-6">❌</div>
-                <h2 className="text-2xl md:text-3xl font-bold text-black mb-4">
-                  Submission Failed
-                </h2>
-                <p className="text-gray-600 mb-4">{submitError}</p>
-                <Button onClick={() => setShowError(false)} variant="primary">
-                  Try Again
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
-      )}
+      </Modal>
     </div>
   );
-};
+}
 
-export default SubmitPage;
+export default function SubmitPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--fg)]">
+          <Navigation />
+          <main className="flex-1 max-w-3xl w-full mx-auto px-4 py-16 text-sm text-[var(--fg-muted)]">
+            Loading submission form…
+          </main>
+          <Footer />
+        </div>
+      }
+    >
+      <SubmitPageInner />
+    </Suspense>
+  );
+}

@@ -1,396 +1,455 @@
 'use client';
 
-import React, { useRef, useState, useEffect } from 'react';
-import Button from '@/components/ui/Button';
-import Badge from '@/components/ui/Badge';
-import { getIPFSUrl } from '@/lib/ipfs';
-import { useGolemClient } from '@/hooks/useArkivClient';
-import { ArkivEntity, getStatementVerifications } from '@/lib/arkiv-operations';
-import { getRoleColor, getRoleLabel } from '@/lib/roles';
-
-const statusColors = {
-  verified: 'green',
-  rejected: 'red',
-  pending: 'yellow',
-} as const;
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  Clock,
+  Download,
+  ExternalLink,
+  GitBranch,
+  History,
+  Lock,
+  RefreshCw,
+  ShieldCheck,
+  TrendingUp,
+} from "lucide-react";
+import { useAccount } from "wagmi";
+import Modal from "@/components/ui/Modal";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import Alert from "@/components/ui/Alert";
+import AddressChip from "@/components/ui/AddressChip";
+import { useArkivClient } from "@/hooks/useArkivClient";
+import {
+  useInvalidateArkiv,
+  useStatementDetailQuery,
+} from "@/hooks/useArkivQueries";
+import {
+  extendRecordExpiry,
+  type StatementRecord,
+} from "@/lib/arkiv-operations";
+import { getIPFSUrl } from "@/lib/ipfs";
+import {
+  MAX_EXPIRY_DAYS,
+  getCategoryLabel,
+  getOutcomeConfig,
+  getRoleColor,
+  getRoleLabel,
+} from "@/lib/roles";
 
 interface StatementModalProps {
-  statement: ArkivEntity | null;
+  statement: StatementRecord | null;
   isOpen: boolean;
   onClose: () => void;
 }
 
-type CopiedField = 'content' | 'address' | 'ipfs' | 'entityKey' | null;
+const STATUS_META = {
+  verified: { label: "Verified", color: "green" },
+  pending: { label: "Pending Review", color: "yellow" },
+  rejected: { label: "Rejected", color: "red" },
+} as const;
 
-const StatementModal: React.FC<StatementModalProps> = ({
+export default function StatementModal({
   statement,
   isOpen,
   onClose,
-}) => {
-  const [copiedField, setCopiedField] = useState<CopiedField>(null);
-  const [verifications, setVerifications] = useState<ArkivEntity[]>([]);
-  const [loadingVerifications, setLoadingVerifications] = useState(false);
-  const modalRef = useRef<HTMLDivElement>(null);
-  const { golemClient } = useGolemClient();
+}: StatementModalProps) {
+  const { isConnected } = useAccount();
+  const { walletClient, isWrongNetwork } = useArkivClient();
+  const invalidateArkiv = useInvalidateArkiv();
+  const detailQuery = useStatementDetailQuery(
+    isOpen && statement ? statement.entityKey : undefined
+  );
 
-  useEffect(() => {
-    let cancelled = false;
-    setVerifications([]);
+  const [extending, setExtending] = useState(false);
+  const [extendMsg, setExtendMsg] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
 
-    const loadVerifications = async () => {
-      if (isOpen && statement?.entityKey && golemClient) {
-        setLoadingVerifications(true);
-        try {
-          const statementVerifications = await getStatementVerifications(
-            golemClient,
-            statement.entityKey
-          );
-          if (!cancelled) {
-            setVerifications(statementVerifications);
-          }
-        } catch (error) {
-          console.error('Error loading verifications:', error);
-        } finally {
-          if (!cancelled) {
-            setLoadingVerifications(false);
-          }
-        }
-      }
-    };
+  const liveStatement = detailQuery.data?.statement || statement;
+  const verifications = useMemo(
+    () => detailQuery.data?.verifications || [],
+    [detailQuery.data?.verifications]
+  );
+  const outcomes = useMemo(
+    () => detailQuery.data?.outcomes || [],
+    [detailQuery.data?.outcomes]
+  );
 
-    loadVerifications();
+  if (!isOpen || !liveStatement) return null;
 
-    return () => {
-      cancelled = true;
-    };
-  }, [isOpen, statement?.entityKey, golemClient]);
+  const statusMeta = STATUS_META[liveStatement.verificationStatus];
+  const latestOutcome = liveStatement.latestOutcome
+    ? getOutcomeConfig(liveStatement.latestOutcome.outcome)
+    : null;
+  const ipfsUrl = liveStatement.ipfsHash
+    ? getIPFSUrl(liveStatement.ipfsHash)
+    : "";
+  const isExpired =
+    liveStatement.expiresAtMs !== undefined &&
+    liveStatement.expiresAtMs <= Date.now();
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen || !statement) return null;
-
-  const exportAsJSON = () => {
-    const dataStr = JSON.stringify(statement, null, 2);
-    const dataUri = `data:application/json;charset=utf-8,${encodeURIComponent(dataStr)}`;
-    const exportFileDefaultName = `statement-${statement.entityKey || Date.now()}.json`;
-
-    const linkElement = document.createElement('a');
-    linkElement.setAttribute('href', dataUri);
-    linkElement.setAttribute('download', exportFileDefaultName);
-    linkElement.click();
-  };
-
-  const copyToClipboard = async (text: string, field: Exclude<CopiedField, null>) => {
+  const handleExtend = async () => {
+    if (!walletClient || isWrongNetwork) return;
+    setExtending(true);
+    setExtendMsg(null);
     try {
-      await navigator.clipboard.writeText(text);
-      setCopiedField(field);
-      setTimeout(() => {
-        setCopiedField((prev) => (prev === field ? null : prev));
-      }, 2000);
-    } catch (err) {
-      console.error('Failed to copy text:', err);
-    }
-  };
-
-  const handleBackdropClick = (e: React.MouseEvent) => {
-    if (modalRef.current && !modalRef.current.contains(e.target as Node)) {
-      onClose();
-    }
-  };
-
-  const getCurrentVerificationStatus = (): 'verified' | 'rejected' | 'pending' => {
-    if (verifications.length > 0) {
-      const latestVerification = verifications.reduce((latest, current) => {
-        const currentTime = current.metadata?.numericAnnotations?.timestamp || 0;
-        const latestTime = latest.metadata?.numericAnnotations?.timestamp || 0;
-        return currentTime > latestTime ? current : latest;
+      const res = await extendRecordExpiry(
+        walletClient,
+        liveStatement.entityKey,
+        MAX_EXPIRY_DAYS
+      );
+      setExtendMsg({
+        type: "success",
+        text: `Extended through block ${res.expiresAt.toLocaleString()}.`,
       });
-
-      const status = latestVerification.metadata?.stringAnnotations?.status;
-      if (status === 'verified' || status === 'rejected') return status;
-      return 'pending';
+      await invalidateArkiv();
+    } catch (err) {
+      setExtendMsg({
+        type: "error",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Failed to extend entity expiry.",
+      });
+    } finally {
+      setExtending(false);
     }
-
-    const fallbackStatus = statement.metadata?.stringAnnotations?.verification_status;
-    if (fallbackStatus === 'verified' || fallbackStatus === 'rejected') {
-      return fallbackStatus;
-    }
-    return 'pending';
   };
 
-  const currentStatus = getCurrentVerificationStatus();
-  const role = statement.metadata?.stringAnnotations?.role;
-  const ipfsHash = statement.metadata?.stringAnnotations?.ipfs_hash;
-  const submitterAddr =
-    statement.metadata?.stringAnnotations?.submitter_addr ||
-    statement.metadata?.owner ||
-    'N/A';
+  const handleExportJson = () => {
+    const payload = {
+      statement: {
+        entityKey: liveStatement.entityKey,
+        owner: liveStatement.owner,
+        creator: liveStatement.creator,
+        createdAtBlock: liveStatement.createdAtBlock.toString(),
+        expiresAtBlock: liveStatement.expiresAtBlock.toString(),
+        creationFlags: liveStatement.creationFlags,
+        author: liveStatement.author,
+        submitterAddr: liveStatement.submitterAddr,
+        role: liveStatement.role,
+        category: liveStatement.category,
+        jurisdiction: liveStatement.jurisdiction,
+        ipfsHash: liveStatement.ipfsHash,
+        amendmentOf: liveStatement.amendmentOf,
+        timestamp: liveStatement.timestamp,
+        content: liveStatement.content,
+        verificationStatus: liveStatement.verificationStatus,
+      },
+      verifications: verifications.map((v) => ({
+        ...v,
+        expiresAtBlock: v.expiresAtBlock.toString(),
+      })),
+      outcomes: outcomes.map((o) => ({
+        ...o,
+        expiresAtBlock: o.expiresAtBlock.toString(),
+      })),
+      exportedAt: new Date().toISOString(),
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `civiccommit-${liveStatement.entityKey.slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
 
   return (
-    <div
-      className="fixed inset-0 backdrop-blur-3xl flex items-center justify-center z-50 p-4"
-      onClick={handleBackdropClick}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Statement Details"
-    >
-      <div
-        className="max-w-4xl w-full max-h-[90vh] border-glow-2 rounded-2xl"
-        ref={modalRef}
-      >
-        <div className="modal-content overflow-y-auto max-h-[88vh] bg-white rounded-2xl shadow-elegant">
-          <div className="p-6">
-            <div className="flex justify-between items-start mb-6">
-              <h2 className="text-2xl md:text-3xl font-bold text-black">
-                Statement Details
-              </h2>
-              <button
-                type="button"
-                onClick={onClose}
-                className="text-gray-500 hover:text-gray-700 text-2xl transition-colors duration-200"
-                aria-label="Close modal"
-              >
-                &times;
-              </button>
-            </div>
-
-            <div className="space-y-6">
-              <div>
-                <div className="flex justify-between items-center mb-2">
-                  <h3 className="text-sm font-medium text-gray-500">Statement</h3>
-                  <button
-                    type="button"
-                    onClick={() => copyToClipboard(statement.content, 'content')}
-                    className="text-xs text-blue-600 hover:text-blue-800 flex items-center"
-                  >
-                    {copiedField === 'content' ? 'Copied!' : 'Copy Text'}
-                  </button>
-                </div>
-                <div className="max-h-40 overflow-y-auto bg-gray-50 p-4 rounded-lg">
-                  <p className="text-gray-800 text-lg whitespace-pre-wrap">
-                    {statement.content}
-                  </p>
-                </div>
-              </div>
-
-              <div>
-                <p className="text-gray-800 text-base text-right px-10 italic">
-                  - {statement.metadata?.stringAnnotations?.author || 'Anonymous'}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500 mb-2">Role</h3>
-                  <Badge color={getRoleColor(role)} className="text-xs">
-                    {getRoleLabel(role)}
-                  </Badge>
-                </div>
-
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500 mb-2">
-                    Expiry Date
-                  </h3>
-                  <p className="text-gray-800">
-                    {statement.metadata?.numericAnnotations?.expiry
-                      ? new Date(
-                          statement.metadata.numericAnnotations.expiry
-                        ).toLocaleDateString(undefined, {
-                          year: 'numeric',
-                          month: 'long',
-                          day: 'numeric',
-                        })
-                      : 'No expiry'}
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500 mb-2">
-                    Submitted On
-                  </h3>
-                  <p className="text-gray-800">
-                    {statement.metadata?.numericAnnotations?.timestamp
-                      ? new Date(
-                          statement.metadata.numericAnnotations.timestamp
-                        ).toLocaleDateString(undefined, {
-                          year: 'numeric',
-                          month: 'long',
-                          day: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })
-                      : 'N/A'}
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500 mb-2">
-                    Verification Status
-                  </h3>
-                  <Badge color={statusColors[currentStatus]} className="text-xs">
-                    {currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1)}
-                  </Badge>
-                </div>
-              </div>
-
-              {(loadingVerifications || verifications.length > 0) && (
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500 mb-2">
-                    Verification History
-                  </h3>
-                  <div className="bg-gray-50 rounded-lg p-4 max-h-32 overflow-y-auto">
-                    {loadingVerifications ? (
-                      <p className="text-gray-600 text-sm">
-                        Loading verification history...
-                      </p>
-                    ) : (
-                      verifications.map((verification) => {
-                        const vStatus =
-                          (verification.metadata?.stringAnnotations?.status as
-                            | 'verified'
-                            | 'rejected'
-                            | 'pending') || 'pending';
-                        return (
-                          <div
-                            key={verification.entityKey}
-                            className="mb-2 last:mb-0 pb-2 last:pb-0 border-b last:border-b-0 border-gray-200"
-                          >
-                            <div className="flex justify-between items-start">
-                              <div>
-                                <Badge
-                                  color={statusColors[vStatus] || 'yellow'}
-                                  className="text-xs mr-2"
-                                >
-                                  {vStatus}
-                                </Badge>
-                                <span className="text-xs text-gray-600">
-                                  by{' '}
-                                  {verification.metadata?.stringAnnotations?.verifier_addr?.substring(
-                                    0,
-                                    8
-                                  )}
-                                  ...
-                                </span>
-                              </div>
-                              <span className="text-xs text-gray-500">
-                                {verification.metadata?.numericAnnotations?.timestamp
-                                  ? new Date(
-                                      verification.metadata.numericAnnotations.timestamp
-                                    ).toLocaleDateString()
-                                  : 'N/A'}
-                              </span>
-                            </div>
-                            {verification.metadata?.stringAnnotations
-                              ?.verification_reason && (
-                              <p className="text-xs text-gray-700 mt-1">
-                                {
-                                  verification.metadata.stringAnnotations
-                                    .verification_reason
-                                }
-                              </p>
-                            )}
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <h3 className="text-sm font-medium text-gray-500 mb-2">
-                  Submitter Address
-                </h3>
-                <div className="flex items-center gap-2">
-                  <p className="text-gray-800 font-mono text-sm break-all bg-gray-50 p-3 rounded-lg flex-1">
-                    {submitterAddr}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => copyToClipboard(submitterAddr, 'address')}
-                    className="p-2 text-gray-500 hover:text-gray-700 text-sm"
-                    aria-label="Copy address"
-                  >
-                    {copiedField === 'address' ? '✓' : '⎘'}
-                  </button>
-                </div>
-              </div>
-
-              {ipfsHash && (
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500 mb-2">
-                    Supporting Document (IPFS)
-                  </h3>
-                  <div className="flex items-center gap-2">
-                    <p className="text-gray-800 font-mono text-sm break-all bg-gray-50 p-3 rounded-lg flex-1">
-                      {ipfsHash}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => copyToClipboard(ipfsHash, 'ipfs')}
-                      className="p-2 text-gray-500 hover:text-gray-700 text-sm"
-                      aria-label="Copy IPFS hash"
-                    >
-                      {copiedField === 'ipfs' ? '✓' : '⎘'}
-                    </button>
-                    <a
-                      href={getIPFSUrl(ipfsHash)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3 py-2 text-xs font-medium text-blue-600 hover:text-blue-800 bg-blue-50 rounded-lg border border-blue-200 whitespace-nowrap"
-                    >
-                      Open ↗
-                    </a>
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <h3 className="text-sm font-medium text-gray-500 mb-2">
-                  Entity Key
-                </h3>
-                <div className="flex items-center gap-2">
-                  <p className="text-gray-800 font-mono text-sm break-all bg-gray-50 p-3 rounded-lg flex-1">
-                    {statement.entityKey}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => copyToClipboard(statement.entityKey, 'entityKey')}
-                    className="p-2 text-gray-500 hover:text-gray-700 text-sm"
-                    aria-label="Copy entity key"
-                  >
-                    {copiedField === 'entityKey' ? '✓' : '⎘'}
-                  </button>
-                </div>
-              </div>
-
-              <div className="pt-6 border-t border-gray-200 flex flex-col sm:flex-row gap-3">
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      preventClose={extending}
+      title="Commitment Record"
+      subtitle={
+        <div className="flex flex-wrap items-center gap-2 mt-1">
+          <Badge color={getRoleColor(liveStatement.role)}>
+            {getRoleLabel(liveStatement.role)}
+          </Badge>
+          <Badge color={statusMeta.color}>{statusMeta.label}</Badge>
+          {latestOutcome && (
+            <Badge color={latestOutcome.color}>{latestOutcome.label}</Badge>
+          )}
+          <span className="text-xs font-medium text-[var(--fg-subtle)]">
+            {getCategoryLabel(liveStatement.category)}
+          </span>
+        </div>
+      }
+      maxWidthClass="max-w-3xl"
+      footer={
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportJson}
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              Export JSON
+            </Button>
+            {isConnected &&
+              !isWrongNetwork &&
+              liveStatement.creationFlags.permissionlessExtension && (
                 <Button
-                  onClick={exportAsJSON}
-                  variant="outline"
-                  className="flex-1 sm:flex-none"
+                  variant="signal"
+                  size="sm"
+                  loading={extending}
+                  onClick={handleExtend}
                 >
-                  Export as JSON
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  Extend +182d
                 </Button>
-                <Button onClick={onClose} variant="primary" className="flex-1">
-                  Close
-                </Button>
-              </div>
-            </div>
+              )}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              href={`/statement/${liveStatement.entityKey}`}
+              variant="primary"
+              size="sm"
+              onClick={onClose}
+            >
+              Open Full Record & QR →
+            </Button>
+            <Button variant="ghost" size="sm" onClick={onClose}>
+              Close
+            </Button>
           </div>
         </div>
-      </div>
-    </div>
-  );
-};
+      }
+    >
+      <div className="space-y-6">
+        {extendMsg && (
+          <Alert
+            type={extendMsg.type}
+            title={
+              extendMsg.type === "success"
+                ? "Expiry extended on-chain"
+                : "Extension failed"
+            }
+            message={extendMsg.text}
+          />
+        )}
 
-export default StatementModal;
+        {/* Statement Content */}
+        <section>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)] mb-2">
+            Statement
+          </h3>
+          <blockquote className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-4 sm:p-5 text-base sm:text-lg leading-relaxed text-[var(--fg)] whitespace-pre-wrap">
+            {liveStatement.content}
+          </blockquote>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--fg-muted)]">
+            <span>
+              By{" "}
+              <strong className="text-[var(--fg)]">
+                {liveStatement.author}
+              </strong>
+            </span>
+            {liveStatement.jurisdiction && (
+              <span>Jurisdiction: {liveStatement.jurisdiction}</span>
+            )}
+            <span>
+              Submitted {new Date(liveStatement.timestamp).toLocaleString()}
+            </span>
+          </div>
+          {liveStatement.amendmentOf && (
+            <div className="mt-3 inline-flex items-center gap-2 text-xs text-[var(--fg-muted)] bg-[var(--surface-2)] border border-[var(--border)] rounded-md px-3 py-1.5">
+              <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
+              Amends{" "}
+              <Link
+                href={`/statement/${liveStatement.amendmentOf}`}
+                onClick={onClose}
+                className="font-mono text-[var(--accent)] dark:text-[var(--signal)] hover:underline"
+              >
+                {liveStatement.amendmentOf.slice(0, 12)}…
+              </Link>
+            </div>
+          )}
+        </section>
+
+        {/* Supporting Document */}
+        {ipfsUrl && (
+          <section className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">
+                Attached IPFS Evidence
+              </h3>
+              <p className="font-mono text-xs text-[var(--fg)] mt-1 break-all">
+                {liveStatement.ipfsHash}
+              </p>
+            </div>
+            <Button href={ipfsUrl} external variant="outline" size="sm">
+              View Document
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </Button>
+          </section>
+        )}
+
+        {/* Verification History */}
+        <section>
+          <div className="flex items-center gap-2 mb-3">
+            <ShieldCheck
+              className="h-4 w-4 text-[var(--signal)]"
+              aria-hidden="true"
+            />
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">
+              Verification History ({verifications.length})
+            </h3>
+          </div>
+          {detailQuery.isLoading ? (
+            <p className="text-sm text-[var(--fg-muted)]">
+              Loading verification history…
+            </p>
+          ) : detailQuery.error ? (
+            <Alert
+              type="warning"
+              title="Could not load verification history"
+              message="Showing cached statement metadata."
+            />
+          ) : verifications.length === 0 ? (
+            <p className="text-sm text-[var(--fg-muted)] rounded-lg border border-dashed border-[var(--border)] p-4">
+              No trusted verification decisions recorded yet.
+            </p>
+          ) : (
+            <div className="space-y-2.5">
+              {verifications.map((v) => (
+                <div
+                  key={v.entityKey}
+                  className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <div className="flex items-center gap-2">
+                      <Badge color={v.status === "verified" ? "green" : "red"}>
+                        {v.status === "verified" ? "Verified" : "Rejected"}
+                      </Badge>
+                      <AddressChip
+                        value={v.verifierAddr}
+                        linkToProfile
+                        showExplorer={false}
+                      />
+                    </div>
+                    <span className="text-xs font-mono text-[var(--fg-subtle)]">
+                      {new Date(v.timestamp).toLocaleString()}
+                    </span>
+                  </div>
+                  <p className="text-sm text-[var(--fg-muted)]">{v.reason}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Promise Outcome Timeline */}
+        {outcomes.length > 0 && (
+          <section>
+            <div className="flex items-center gap-2 mb-3">
+              <TrendingUp
+                className="h-4 w-4 text-[var(--accent)] dark:text-[var(--signal)]"
+                aria-hidden="true"
+              />
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">
+                Promise Outcome Updates ({outcomes.length})
+              </h3>
+            </div>
+            <div className="space-y-2.5">
+              {outcomes.map((o) => {
+                const cfg = getOutcomeConfig(o.outcome);
+                return (
+                  <div
+                    key={o.entityKey}
+                    className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                      <Badge color={cfg?.color || "blue"}>
+                        {cfg?.label || o.outcome}
+                      </Badge>
+                      <span className="text-xs font-mono text-[var(--fg-subtle)]">
+                        {new Date(o.timestamp).toLocaleString()}
+                      </span>
+                    </div>
+                    <p className="text-sm text-[var(--fg)]">{o.evidenceNote}</p>
+                    {o.evidenceUrl && (
+                      <a
+                        href={o.evidenceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)] dark:text-[var(--signal)] hover:underline"
+                      >
+                        Source Evidence
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      </a>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* On-Chain Proof Inspector */}
+        <section className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-4 space-y-3">
+          <div className="flex items-center gap-2">
+            <History className="h-4 w-4 text-[var(--fg-subtle)]" aria-hidden="true" />
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">
+              On-Chain Provenance (Arkiv Rabdi)
+            </h3>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <span className="block text-[var(--fg-subtle)] mb-1">
+                Submitter Wallet
+              </span>
+              <AddressChip
+                value={liveStatement.submitterAddr}
+                linkToProfile
+              />
+            </div>
+            <div>
+              <span className="block text-[var(--fg-subtle)] mb-1">
+                Entity Key
+              </span>
+              <AddressChip value={liveStatement.entityKey} type="entity" />
+            </div>
+            <div>
+              <span className="block text-[var(--fg-subtle)] mb-1">
+                Estimated Expiry
+              </span>
+              <span className="inline-flex items-center gap-1 font-mono text-[var(--fg)]">
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                {liveStatement.expiresAtMs
+                  ? `${new Date(liveStatement.expiresAtMs).toLocaleDateString()}${
+                      isExpired ? " (Expired)" : ""
+                    }`
+                  : `Block ${liveStatement.expiresAtBlock.toLocaleString()}`}
+              </span>
+            </div>
+            <div>
+              <span className="block text-[var(--fg-subtle)] mb-1">
+                Entity Flags
+              </span>
+              <span className="inline-flex flex-wrap items-center gap-1.5 font-mono text-[var(--fg)]">
+                {liveStatement.creationFlags.readonly && (
+                  <span className="inline-flex items-center gap-1 rounded bg-[var(--surface)] border border-[var(--border)] px-1.5 py-0.5">
+                    <Lock className="h-3 w-3" aria-hidden="true" />
+                    readonly
+                  </span>
+                )}
+                {liveStatement.creationFlags.permissionlessExtension && (
+                  <span className="inline-flex items-center gap-1 rounded bg-[var(--signal-soft)] text-[var(--signal)] border border-[var(--signal-line)] px-1.5 py-0.5">
+                    permissionlessExtension
+                  </span>
+                )}
+              </span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </Modal>
+  );
+}

@@ -1,88 +1,136 @@
 'use client';
 
-import React, { useEffect } from 'react';
-import { useAccount } from 'wagmi';
-import { useVerificationStatus } from '@/hooks/useVerificationStatus';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import Button from '@/components/ui/Button';
-import Navigation from '@/components/Navigation';
-import Footer from '@/components/Footer';
-import { canAccessVerifierDashboard } from '@/lib/permissions';
+import React, { useEffect, useState } from "react";
+import { useAccount } from "wagmi";
+import { useRouter } from "next/navigation";
+import { ShieldAlert, Loader2 } from "lucide-react";
+import { useVerificationStatus } from "@/hooks/useVerificationStatus";
+import Button from "@/components/ui/Button";
+import Navigation from "@/components/Navigation";
+import Footer from "@/components/Footer";
+import {
+  canAccessRoleVerificationDashboard,
+  canAccessStatementVerificationDashboard,
+} from "@/lib/permissions";
+import { getRoleLabel } from "@/lib/roles";
 
-const AccessDeniedFallback: React.FC<{ reason: string }> = ({ reason }) => {
+interface ProtectedRouteProps {
+  children: React.ReactNode;
+  requiredLevel?: "root" | "verifier";
+}
+
+function AccessDeniedFallback({
+  title,
+  reason,
+  hint,
+}: {
+  title: string;
+  reason: string;
+  hint?: string;
+}) {
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#F6F6F6] to-white">
+    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--fg)]">
       <Navigation />
-      <main className="flex-1 flex items-center justify-center text-center p-8">
-        <div className="max-w-md w-full bg-white/90 backdrop-blur-sm rounded-2xl p-8 shadow-elegant border-glow-2">
-          <div className="text-6xl mb-4">🚫</div>
-          <h2 className="text-2xl font-bold text-red-700 mb-3">Access Denied</h2>
-          <p className="text-gray-600 mb-6">{reason}</p>
-
-          <div className="space-y-3">
-            <Link href="/login" className="block">
-              <Button variant="primary" className="w-full justify-center">
-                Connect / Verify Wallet
-              </Button>
-            </Link>
-            <Link href="/" className="block">
-              <Button variant="outline" className="w-full justify-center">
-                Go to Homepage
-              </Button>
-            </Link>
+      <main className="flex-1 flex items-center justify-center px-4 py-16">
+        <div className="max-w-lg w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl p-8 text-center shadow-sm">
+          <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-red-500/10 text-[var(--accent)]">
+            <ShieldAlert className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <h1 className="font-display text-3xl font-semibold tracking-tight mb-3">
+            {title}
+          </h1>
+          <p className="text-[var(--fg-muted)] leading-relaxed mb-4">{reason}</p>
+          {hint && (
+            <p className="text-sm text-[var(--fg-subtle)] bg-[var(--surface-2)] border border-[var(--border)] rounded-lg px-4 py-3 mb-6">
+              {hint}
+            </p>
+          )}
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <Button href="/login" variant="primary">
+              Role Verification
+            </Button>
+            <Button href="/public-directory" variant="outline">
+              Browse Directory
+            </Button>
           </div>
         </div>
       </main>
       <Footer />
     </div>
   );
-};
+}
 
-export const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({
+export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   children,
+  requiredLevel = "verifier",
 }) => {
   const { address, isConnected } = useAccount();
-  const { isVerified, userRole, isLoading: isVerifying } =
+  const { isVerified, isRootVerifier, userRole, isLoading } =
     useVerificationStatus();
   const router = useRouter();
-
-  const isWalletConnected = isConnected && !!address;
-  const isAccessAllowed = canAccessVerifierDashboard(
-    address,
-    isVerified,
-    userRole
-  );
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    if (isVerifying) return;
+    setMounted(true);
+  }, []);
 
+  const isWalletConnected = mounted && isConnected && Boolean(address);
+  const isAllowed =
+    requiredLevel === "root"
+      ? canAccessRoleVerificationDashboard(address)
+      : canAccessStatementVerificationDashboard(address, isVerified, userRole);
+
+  useEffect(() => {
+    if (!mounted || isLoading) return;
     if (!isWalletConnected) {
-      router.replace('/login');
-      return;
+      router.replace("/login");
     }
+  }, [mounted, isLoading, isWalletConnected, router]);
 
-    if (!isAccessAllowed) {
-      console.log(`Access denied. User role: ${userRole || 'unverified'}`);
-    }
-  }, [isVerifying, isWalletConnected, isAccessAllowed, userRole, router]);
-
-  if (isVerifying || !isWalletConnected) {
+  if (!mounted || isLoading || !isWalletConnected) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-600 mb-4"></div>
-        <p className="text-gray-600">Checking access rights...</p>
+      <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--fg)]">
+        <Navigation />
+        <main className="flex-1 flex flex-col items-center justify-center px-4 py-16">
+          <Loader2
+            className="h-8 w-8 animate-spin text-[var(--accent)] mb-3"
+            aria-hidden="true"
+          />
+          <p className="text-sm text-[var(--fg-muted)]">
+            Checking on-chain permissions…
+          </p>
+        </main>
+        <Footer />
       </div>
     );
   }
 
-  if (!isAccessAllowed) {
-    const reason =
-      isVerified && userRole
-        ? `Your verified role (${userRole.toUpperCase()}) does not have permission to access the Verifier Dashboard.`
-        : 'Your wallet is not verified with a verifier role. Please complete verification to request access.';
+  if (!isAllowed) {
+    if (requiredLevel === "root") {
+      return (
+        <AccessDeniedFallback
+          title="Root Verifier Only"
+          reason="Only Authorized Root Verifiers configured in NEXT_PUBLIC_AUTHORIZED_VERIFIERS can issue or revoke role verification credentials."
+          hint={
+            isVerified && userRole
+              ? `You are verified as ${getRoleLabel(userRole)}. You can still review statements in the Statement Verification Queue if your role has verifier permissions.`
+              : "Connect a root verifier wallet or request access from the platform operator."
+          }
+        />
+      );
+    }
 
-    return <AccessDeniedFallback reason={reason} />;
+    const reason =
+      isVerified && userRole && !isRootVerifier
+        ? `Your verified role (${getRoleLabel(userRole)}) does not have verifier privileges. Statement verification requires a verified Developer, Community Activist, Non-Profit Organization, or Root Verifier wallet.`
+        : "Your wallet is not verified with a verifier role. Complete role verification to access the verifier dashboards.";
+
+    return (
+      <AccessDeniedFallback
+        title="Verifier Access Required"
+        reason={reason}
+      />
+    );
   }
 
   return <>{children}</>;

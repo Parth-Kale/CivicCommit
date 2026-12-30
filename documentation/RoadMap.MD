@@ -1,7 +1,9 @@
 # CivicCommit - Product Roadmap
 
 ## Overview
-CivicCommit is a Web3-based political accountability platform powered by Arkhiv blockchain, enabling immutable tracking of political statements and commitments. This roadmap outlines planned features and improvements to enhance security, usability, and platform capabilities.
+CivicCommit is a Web3-based political accountability platform powered by the Arkiv Rabdi L3 database chain, enabling verifiable tracking of political statements and commitments. This roadmap tracks shipped v2 capabilities and planned future improvements.
+
+> **v2 Status (December 2026):** Shipped `civiccommit.v2.*` schemas, wallet-signed & rate-limited `/api/ipfs/upload` with magic-byte sniffing, public-by-design proof disclosures, multi-wallet support, TanStack Query cache + Arkiv live event sync, permissionless 182-day TTL extension (`extendEntity`), batch verification (`executeBatch`), promise outcome tracking, linked amendments, shareable `/statement/[key]` QR proof pages, public dossiers (`/profile/[address]`), and root-verifier revocation.
 
 ---
 
@@ -261,7 +263,7 @@ CivicCommit is a Web3-based political accountability platform powered by Arkhiv 
 
 - **Implementation Architecture**
   - **Hybrid On-Chain/Off-Chain Model** (Recommended)
-    - Token balances stored in Golem Base DB for scalability
+    - Token balances stored in Arkiv DB entities for scalability
     - Merkle root committed to blockchain for verification
     - Smart contracts verify off-chain data integrity
     - Reduces gas fees while maintaining transparency
@@ -658,7 +660,7 @@ CivicCommit is a Web3-based political accountability platform powered by Arkhiv 
 
 - **L2 Scaling Solution**
   - Migrate to Optimism/Arbitrum/zkSync for lower fees
-  - Maintain Arkhiv as settlement layer
+  - Maintain Arkiv Rabdi as settlement & database layer
   - Cross-chain bridge for interoperability
   - Reduce gas costs by 90%+
 
@@ -734,6 +736,10 @@ CivicCommit is a Web3-based political accountability platform powered by Arkhiv 
 
 ## Phase 9: Community & Governance
 
+- Multi-sig Root Verifier governance (replacing `NEXT_PUBLIC_AUTHORIZED_VERIFIERS` env list)
+- Dispute & appeals workflow for rejected or revoked role credentials
+- Automated archival snapshots before Arkiv's 182-day entity TTL cap
+
 ---
 
 ## Security & Compliance (Ongoing)
@@ -763,7 +769,7 @@ CivicCommit is a Web3-based political accountability platform powered by Arkhiv 
 
 **2. Implementation Architecture**
 - [ ] **Hybrid Model** (recommended)
-  - Off-chain storage in Golem Base DB
+  - Off-chain storage coordinated with Arkiv DB entities
   - Periodic Merkle root commitment to blockchain
   - Lower gas fees, higher scalability
 - [ ] **Fully On-Chain**
@@ -903,5 +909,5 @@ We welcome community feedback and contributions!
 
 ---
 
-*Last Updated: November 2024*  
+*Last Updated: December 2026*  
 *Document Version: 1.0*

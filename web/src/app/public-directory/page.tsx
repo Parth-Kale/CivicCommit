@@ -1,11 +1,12 @@
-import Footer from '@/components/Footer';
-import DirectoryPage from '@/components/public-directory';
+import type { Metadata } from "next";
+import DirectoryPage from "@/components/public-directory";
 
-export default function Directory() {
-  return (
-  <div className="min-h-screen bg-zinc-100 overflow-hidden">
-  <DirectoryPage/>
-  <Footer />
-  </div>
-  ); 
+export const metadata: Metadata = {
+  title: "Public Directory — CivicCommit",
+  description:
+    "Search, filter, and audit on-chain political commitments, verification provenance, and promise outcomes.",
+};
+
+export default function PublicDirectoryRoute() {
+  return <DirectoryPage />;
 }

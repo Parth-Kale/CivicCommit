@@ -1,284 +1,170 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
-import Button from '@/components/ui/Button';
-import Badge from '@/components/ui/Badge';
-import { useGolemClient } from '@/hooks/useArkivClient';
+import React, { useState } from "react";
+import Link from "next/link";
+import { ArrowRight, Calendar, FileCheck2 } from "lucide-react";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import Alert from "@/components/ui/Alert";
+import { Skeleton } from "@/components/ui/Skeleton";
+import StatementModal from "@/components/StatementModal";
+import { useEnrichedStatementsQuery } from "@/hooks/useArkivQueries";
 import {
-  ArkivEntity,
-  buildStatementVerificationStatusMap,
-  getAllStatementVerifications,
-  getAuthorizedStatementVerifiers,
-  getProjectEntities,
-} from '@/lib/arkiv-operations';
-import { getRoleColor, getRoleLabel } from '@/lib/roles';
+  getCategoryLabel,
+  getOutcomeConfig,
+  getRoleColor,
+  getRoleLabel,
+} from "@/lib/roles";
+import type { StatementRecord } from "@/lib/arkiv-operations";
 
-interface DirectoryPreviewEntry extends ArkivEntity {
-  verificationStatus: 'verified' | 'rejected' | 'pending';
-}
+const STATUS_BADGE = {
+  verified: { color: "green", label: "Verified" },
+  pending: { color: "yellow", label: "Pending" },
+  rejected: { color: "red", label: "Rejected" },
+} as const;
 
 const PublicDirectorySection: React.FC = () => {
-  const { golemClient } = useGolemClient();
-  const [recentStatements, setRecentStatements] = useState<DirectoryPreviewEntry[]>([]);
-  const [stats, setStats] = useState({
-    total: 0,
-    verified: 0,
-    pending: 0,
-    rejected: 0,
-  });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data, isLoading, error, refetch } = useEnrichedStatementsQuery();
+  const [selected, setSelected] = useState<StatementRecord | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadPreview = async () => {
-      if (!golemClient) {
-        setLoading(false);
-        return;
-      }
-
-      try {
-        setLoading(true);
-        setError(null);
-
-        const [rawStatements, allVerifications, allowedVerifiers] =
-          await Promise.all([
-            getProjectEntities(golemClient, 'CivicCommit', 'statement'),
-            getAllStatementVerifications(golemClient),
-            getAuthorizedStatementVerifiers(golemClient),
-          ]);
-
-        if (cancelled) return;
-
-        const statusMap = buildStatementVerificationStatusMap(
-          allVerifications,
-          allowedVerifiers
-        );
-
-        const enriched: DirectoryPreviewEntry[] = rawStatements
-          .map((stmt) => ({
-            ...stmt,
-            verificationStatus: statusMap.get(stmt.entityKey) || 'pending',
-          }))
-          .sort(
-            (a, b) =>
-              (b.metadata?.numericAnnotations?.timestamp || 0) -
-              (a.metadata?.numericAnnotations?.timestamp || 0)
-          );
-
-        const verified = enriched.filter(
-          (s) => s.verificationStatus === 'verified'
-        ).length;
-        const pending = enriched.filter(
-          (s) => s.verificationStatus === 'pending'
-        ).length;
-        const rejected = enriched.filter(
-          (s) => s.verificationStatus === 'rejected'
-        ).length;
-
-        setStats({
-          total: enriched.length,
-          verified,
-          pending,
-          rejected,
-        });
-        setRecentStatements(enriched.slice(0, 5));
-      } catch (err) {
-        console.error('Failed to load live commitments:', err);
-        if (!cancelled) {
-          setError('Unable to reach the Arkiv network right now.');
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadPreview();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [golemClient]);
+  const recent = (data?.statements || []).slice(0, 5);
+  const total = data?.statements.length || 0;
 
   return (
     <section
-      className="w-full py-20 bg-gradient-to-b from-[#EEEEEE] to-gray-100 shadow-inset-1"
-      id="PublicDirectorySection"
+      id="recent-commitments"
+      className="py-16 sm:py-20 border-b border-[var(--border)] bg-[var(--bg-subtle)]"
     >
-      <div className="max-w-7xl mx-auto px-4">
-        <div className="text-center mb-16 fade-in">
-          <h2 className="text-4xl md:text-5xl font-bold text-black">
-            Live Commitments from the CivicCommit Network
-          </h2>
-          <p className="text-lg text-gray-600 mt-4 max-w-3xl mx-auto">
-            Browse real on-chain political commitments directly from the Arkiv network. Anyone can read the public directory; connect your wallet to submit statements or participate in verification.
-          </p>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)] dark:text-[var(--signal)] mb-2">
+              Live Ledger
+            </p>
+            <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[var(--fg)]">
+              Recent Commitments
+            </h2>
+            <p className="mt-2 text-base text-[var(--fg-muted)] max-w-xl">
+              Inspect the latest entries submitted to Arkiv Rabdi. Click any
+              record to verify its provenance, history, and outcome status.
+            </p>
+          </div>
+          <Button href="/public-directory" variant="outline" size="md">
+            View all {total > 0 ? `(${total})` : ""}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Button>
         </div>
 
-        {/* Live Stats Overview */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-12 fade-in">
-          <div className="bg-white rounded-xl p-6 text-center shadow-elegant border-glow">
-            <div className="text-2xl md:text-3xl font-bold text-black">
-              {loading ? '—' : stats.total}
-            </div>
-            <div className="text-sm text-gray-600 mt-2">Total Promises</div>
+        {error && !data ? (
+          <Alert
+            type="error"
+            title="Could not load commitments"
+            message={
+              error instanceof Error
+                ? error.message
+                : "Failed to connect to Arkiv Rabdi RPC."
+            }
+            action={{ label: "Retry", onClick: () => refetch() }}
+          />
+        ) : isLoading && !data ? (
+          <div className="grid gap-4">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-28 w-full rounded-xl" />
+            ))}
           </div>
-          <div className="bg-white rounded-xl p-6 text-center shadow-elegant border-glow">
-            <div className="text-2xl md:text-3xl font-bold text-green-600">
-              {loading ? '—' : stats.verified}
-            </div>
-            <div className="text-sm text-gray-600 mt-2">Verified</div>
-          </div>
-          <div className="bg-white rounded-xl p-6 text-center shadow-elegant border-glow">
-            <div className="text-2xl md:text-3xl font-bold text-yellow-600">
-              {loading ? '—' : stats.pending}
-            </div>
-            <div className="text-sm text-gray-600 mt-2">Pending</div>
-          </div>
-          <div className="bg-white rounded-xl p-6 text-center shadow-elegant border-glow">
-            <div className="text-2xl md:text-3xl font-bold text-red-600">
-              {loading ? '—' : stats.rejected}
-            </div>
-            <div className="text-sm text-gray-600 mt-2">Rejected</div>
-          </div>
-        </div>
-
-        {/* Live Directory List */}
-        <div className="bg-white rounded-2xl shadow-elegant p-8 space-y-6 border-glow mb-8">
-          <div className="flex justify-between items-center mb-6">
-            <h3 className="text-2xl font-bold text-black">
-              Recently Added Promises
+        ) : recent.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)] p-10 text-center">
+            <FileCheck2
+              className="h-8 w-8 mx-auto text-[var(--fg-subtle)] mb-3"
+              aria-hidden="true"
+            />
+            <h3 className="font-display text-xl font-semibold text-[var(--fg)]">
+              No commitments on v2 yet
             </h3>
-            <div className="text-sm text-gray-600">
-              {loading
-                ? 'Syncing with Arkiv...'
-                : `Showing ${recentStatements.length} of ${stats.total} promises`}
-            </div>
+            <p className="mt-1 text-sm text-[var(--fg-muted)] mb-5">
+              Be the first verified contributor to publish a commitment on Arkiv
+              Rabdi.
+            </p>
+            <Button href="/submit" variant="primary" size="sm">
+              Submit Statement
+            </Button>
           </div>
-
-          {loading ? (
-            <div className="space-y-4">
-              {[1, 2, 3].map((item) => (
-                <div
-                  key={item}
-                  className="h-24 bg-gray-100 rounded-xl animate-pulse"
-                />
-              ))}
-            </div>
-          ) : error ? (
-            <div className="text-center py-8 text-gray-600">
-              <p className="mb-2">{error}</p>
-              <Link
-                href="/public-directory"
-                className="text-red-600 hover:underline font-medium"
-              >
-                Open Public Directory →
-              </Link>
-            </div>
-          ) : recentStatements.length === 0 ? (
-            <div className="text-center py-8 text-gray-600">
-              <p className="mb-4">No commitments recorded on this network yet.</p>
-              <Link href="/submit">
-                <Button variant="primary" size="sm">
-                  Submit the First Statement
-                </Button>
-              </Link>
-            </div>
-          ) : (
-            recentStatements.map((entry, index) => {
-              const role = entry.metadata?.stringAnnotations?.role;
-              const author =
-                entry.metadata?.stringAnnotations?.author || 'Anonymous';
-              const expiry = entry.metadata?.numericAnnotations?.expiry;
-
+        ) : (
+          <div className="grid gap-4">
+            {recent.map((stmt) => {
+              const st = STATUS_BADGE[stmt.verificationStatus];
+              const outcome = stmt.latestOutcome
+                ? getOutcomeConfig(stmt.latestOutcome.outcome)
+                : null;
               return (
-                <div
-                  key={entry.entityKey}
-                  className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-xl border border-gray-100 transition-all duration-300 slide-up"
-                  style={{ animationDelay: `${index * 0.1}s` }}
+                <article
+                  key={stmt.entityKey}
+                  className="card-elevated rounded-xl p-5 sm:p-6 hover:border-[var(--border-strong)] dark:hover:border-[var(--signal-line)] transition-colors"
                 >
-                  <div className="flex-1">
-                    <p className="text-lg text-black flex-1 mb-2">
-                      &ldquo;{entry.content}&rdquo; — {author}
-                    </p>
-                    <div className="flex items-center gap-4 flex-wrap">
-                      <span
-                        className={`text-sm px-3 py-1 rounded-full capitalize ${
-                          entry.verificationStatus === 'verified'
-                            ? 'bg-green-100 text-green-800'
-                            : entry.verificationStatus === 'rejected'
-                            ? 'bg-red-100 text-red-800'
-                            : 'bg-yellow-100 text-yellow-800'
-                        }`}
-                      >
-                        {entry.verificationStatus}
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge color={getRoleColor(stmt.role)}>
+                        {getRoleLabel(stmt.role)}
+                      </Badge>
+                      <Badge color={st.color}>{st.label}</Badge>
+                      {outcome && (
+                        <Badge color={outcome.color}>{outcome.label}</Badge>
+                      )}
+                      <span className="text-xs font-medium text-[var(--fg-subtle)]">
+                        {getCategoryLabel(stmt.category)}
                       </span>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <Badge
-                      color={getRoleColor(role)}
-                      className="transition-transform duration-300"
-                    >
-                      {getRoleLabel(role)}
-                    </Badge>
-                    <span className="text-sm text-gray-600 bg-gray-50 px-3 py-1 rounded-full">
-                      {expiry
-                        ? `Due: ${new Date(expiry).toLocaleDateString()}`
-                        : 'No expiry'}
+                    <span className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--fg-subtle)]">
+                      <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                      {new Date(stmt.timestamp).toLocaleDateString()}
                     </span>
                   </div>
-                </div>
+
+                  <p className="text-base text-[var(--fg)] leading-relaxed line-clamp-2 mb-4">
+                    {stmt.content}
+                  </p>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border)]">
+                    <div className="text-sm text-[var(--fg-muted)]">
+                      By{" "}
+                      <span className="font-semibold text-[var(--fg)]">
+                        {stmt.author}
+                      </span>
+                      {stmt.jurisdiction && (
+                        <span className="text-[var(--fg-subtle)]">
+                          {" "}
+                          · {stmt.jurisdiction}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setSelected(stmt)}
+                        className="text-sm font-semibold text-[var(--accent)] dark:text-[var(--signal)] hover:underline cursor-pointer"
+                      >
+                        Quick Inspect
+                      </button>
+                      <Link
+                        href={`/statement/${stmt.entityKey}`}
+                        className="text-sm font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
+                      >
+                        Full Record →
+                      </Link>
+                    </div>
+                  </div>
+                </article>
               );
-            })
-          )}
-        </div>
-
-        {/* Info Box */}
-        <div className="bg-blue-50 border border-blue-200 rounded-xl p-6 mb-8 fade-in">
-          <div className="flex items-start gap-4">
-            <div className="text-2xl">💡</div>
-            <div>
-              <h4 className="font-semibold text-black mb-2">
-                Want to explore or contribute?
-              </h4>
-              <p className="text-gray-700">
-                Browse the full public directory anytime, or connect your wallet to
-                verify your role, submit new promises, and participate in
-                community verification.
-              </p>
-            </div>
+            })}
           </div>
-        </div>
-
-        <div
-          className="flex justify-center gap-6 flex-wrap fade-in"
-          style={{ animationDelay: '0.4s' }}
-        >
-          <Link href="/public-directory">
-            <Button
-              size="lg"
-              variant="primary"
-              className="shadow-button-1 hover:shadow-hover transform hover:scale-105 transition-all duration-300"
-            >
-              View Full Directory
-            </Button>
-          </Link>
-          <Link href="/login">
-            <Button
-              size="lg"
-              variant="secondary"
-              className="border-glow hover:shadow-hover transform hover:scale-105 transition-all duration-300"
-            >
-              Connect Wallet to Submit
-            </Button>
-          </Link>
-        </div>
+        )}
       </div>
+
+      <StatementModal
+        statement={selected}
+        isOpen={Boolean(selected)}
+        onClose={() => setSelected(null)}
+      />
     </section>
   );
 };

@@ -1,18 +1,18 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
-import { useAccount } from 'wagmi';
-import { createPublicClient, createWalletClient } from '@arkiv-network/sdk';
-import { http, custom } from 'viem';
-import { rabdi, isSupportedChainId } from '@/lib/wagmi';
-import {
+import { useState, useEffect, useMemo } from "react";
+import { useAccount } from "wagmi";
+import { createPublicClient, createWalletClient } from "@arkiv-network/sdk";
+import { http, custom } from "viem";
+import { rabdi, isSupportedChainId } from "@/lib/wagmi";
+import type {
   ArkivPublicClient,
   ArkivWalletClient,
-} from '@/lib/arkiv-operations';
+} from "@/lib/arkiv-operations";
 
 let cachedPublicClient: ArkivPublicClient | null = null;
 
-function getPublicClient(): ArkivPublicClient {
+export function getArkivPublicClient(): ArkivPublicClient {
   if (cachedPublicClient) return cachedPublicClient;
 
   cachedPublicClient = createPublicClient({
@@ -29,23 +29,23 @@ export function useArkivClient() {
   const isSupportedNetwork =
     !isConnected || !chain ? true : isSupportedChainId(chain.id);
   const isWrongNetwork =
-    status === 'connected' && !!chain && !isSupportedChainId(chain.id);
+    status === "connected" && !!chain && !isSupportedChainId(chain.id);
 
   // Read-only public client for Rabdi is ALWAYS available, even without a wallet
-  const publicClient = useMemo(() => getPublicClient(), []);
+  const publicClient = useMemo(() => getArkivPublicClient(), []);
 
   const [walletClient, setWalletClient] = useState<ArkivWalletClient | null>(
     null
   );
-  const [loading, setLoading] = useState(false);
+  const [walletLoading, setWalletLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
-    if (status !== 'connected' || !address || !connector || !chain) {
+    if (status !== "connected" || !address || !connector || !chain) {
       setWalletClient(null);
-      setLoading(status === 'connecting');
+      setWalletLoading(status === "connecting");
       setError(null);
       return () => {
         cancelled = true;
@@ -54,7 +54,7 @@ export function useArkivClient() {
 
     if (!isSupportedChainId(chain.id)) {
       setWalletClient(null);
-      setLoading(false);
+      setWalletLoading(false);
       setError(null);
       return () => {
         cancelled = true;
@@ -62,39 +62,39 @@ export function useArkivClient() {
     }
 
     const initializeWalletClient = async () => {
-      setLoading(true);
+      setWalletLoading(true);
       setError(null);
 
       try {
-        if (typeof connector.getProvider !== 'function') {
-          throw new Error('Connector is not ready to provide a Web3 provider.');
+        if (typeof connector.getProvider !== "function") {
+          throw new Error("Wallet connector is not ready.");
         }
 
         const provider = await connector.getProvider();
         if (cancelled) return;
 
-        const walletClientInstance = createWalletClient({
+        const instance = createWalletClient({
           chain: rabdi,
           transport: custom(provider as any),
           account: address as `0x${string}`,
         }) as unknown as ArkivWalletClient;
 
         if (!cancelled) {
-          setWalletClient(walletClientInstance);
+          setWalletClient(instance);
         }
       } catch (err) {
-        console.error('Arkiv wallet client initialization error:', err);
+        console.error("Arkiv wallet client initialization error:", err);
         if (!cancelled) {
           setWalletClient(null);
           setError(
             err instanceof Error
               ? err.message
-              : 'Failed to initialize Arkiv wallet client'
+              : "Failed to initialize Arkiv wallet client"
           );
         }
       } finally {
         if (!cancelled) {
-          setLoading(false);
+          setWalletLoading(false);
         }
       }
     };
@@ -107,32 +107,12 @@ export function useArkivClient() {
   }, [status, address, connector, chain]);
 
   return {
-    golemClient: publicClient,
-    arkivWalletClient: walletClient,
-    loading,
+    publicClient,
+    walletClient,
+    walletLoading,
     error,
     currentChain: chain,
     isWrongNetwork,
     isSupportedNetwork,
-  };
-}
-
-export const useGolemClient = useArkivClient;
-
-export function useNetworkSwitcher() {
-  const { chain } = useAccount();
-
-  const getCurrentNetwork = () => {
-    if (!chain) return null;
-
-    if (chain.id === rabdi.id) return { name: 'Rabdi', id: rabdi.id };
-
-    return { name: chain.name, id: chain.id };
-  };
-
-  return {
-    currentNetwork: getCurrentNetwork(),
-    isSupportedNetwork: isSupportedChainId(chain?.id),
-    supportedNetworks: [{ name: 'Rabdi', id: rabdi.id }],
   };
 }

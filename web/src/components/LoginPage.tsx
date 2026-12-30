@@ -1,233 +1,112 @@
 'use client';
 
-import React, { useState, useMemo, useRef, useEffect } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import React, { useMemo, useRef, useState } from "react";
+import { useAccount, useBalance, useSignMessage, useSwitchChain } from "wagmi";
 import {
-  useAccount,
-  useConnect,
-  useDisconnect,
-  useBalance,
-  useSwitchChain,
-} from 'wagmi';
-import { uploadFileToIPFS, MAX_IPFS_FILE_SIZE_BYTES } from '@/lib/ipfs';
-import Button from '@/components/ui/Button';
-import Navigation from '@/components/Navigation';
-import Footer from '@/components/Footer';
-import Badge from '@/components/ui/Badge';
-import FloatingParticles from '@/components/ui/FloatingParticles';
-import { useGolemClient } from '@/hooks/useArkivClient';
-import { submitVerificationQuery } from '@/lib/arkiv-operations';
-import { MAX_EXPIRY_DAYS, VALID_ROLES, getRoleColor } from '@/lib/roles';
-import { rabdi } from '@/lib/wagmi';
-
-const proofPrompts: Record<string, string> = {
-  politician:
-    'Provide official documentation proving your political position (e.g., government ID, official website link, or election certificate)',
-  organization:
-    'Provide business registration documents or official organization verification',
-  dev: 'Provide GitHub profile, portfolio, or other developer credentials',
-  citizen:
-    'Optional: Provide any identification or community involvement proof',
-  activist:
-    'Provide evidence of activism work (e.g., organization membership, event participation, social media)',
-  journalist:
-    'Provide press credentials, publication links, or media affiliation proof',
-  anonymous:
-    'Provide a brief statement of purpose or pseudonymous affiliation note (no personal identity required)',
-};
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  FileUp,
+  Fuel,
+  Link2,
+  MessageSquareText,
+  Wallet,
+} from "lucide-react";
+import Navigation from "@/components/Navigation";
+import Footer from "@/components/Footer";
+import Button from "@/components/ui/Button";
+import Badge from "@/components/ui/Badge";
+import Alert from "@/components/ui/Alert";
+import Modal from "@/components/ui/Modal";
+import TxReceiptCard from "@/components/ui/TxReceiptCard";
+import WalletModal from "@/components/ui/WalletModal";
+import { useArkivClient } from "@/hooks/useArkivClient";
+import { useInvalidateArkiv } from "@/hooks/useArkivQueries";
+import { useVerificationStatus } from "@/hooks/useVerificationStatus";
+import { submitVerificationQuery } from "@/lib/arkiv-operations";
+import { MAX_IPFS_FILE_SIZE_BYTES, uploadFileToIPFS } from "@/lib/ipfs";
+import {
+  MAX_EXPIRY_DAYS,
+  VALID_ROLES,
+  getRoleColor,
+  getRoleLabel,
+  getRoleProofHint,
+} from "@/lib/roles";
+import { RABDI_FAUCET_URL, rabdi } from "@/lib/wagmi";
+import { cn } from "@/lib/utils";
 
 function isValidHttpUrl(value: string): boolean {
   try {
     const parsed = new URL(value.trim());
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
   } catch {
     return false;
   }
 }
 
-interface AlertProps {
-  type: 'warning' | 'info' | 'success' | 'error';
-  title: string;
-  message: string;
-  action?: { label: string; onClick: () => void };
-  secondaryAction?: { label: string; onClick: () => void };
-}
-
-const Alert: React.FC<AlertProps> = ({
-  type,
-  title,
-  message,
-  action,
-  secondaryAction,
-}) => {
-  const styles = {
-    warning: {
-      bg: 'bg-orange-50',
-      border: 'border-orange-200',
-      text: 'text-orange-800',
-      icon: 'text-orange-400',
-    },
-    info: {
-      bg: 'bg-blue-50',
-      border: 'border-blue-200',
-      text: 'text-blue-800',
-      icon: 'text-blue-400',
-    },
-    success: {
-      bg: 'bg-green-50',
-      border: 'border-green-200',
-      text: 'text-green-800',
-      icon: 'text-green-400',
-    },
-    error: {
-      bg: 'bg-red-50',
-      border: 'border-red-200',
-      text: 'text-red-800',
-      icon: 'text-red-400',
-    },
-  };
-  const style = styles[type];
-
-  const icons = {
-    warning:
-      'M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z',
-    info: 'M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z',
-    success:
-      'M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z',
-    error:
-      'M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z',
-  };
-
-  return (
-    <div className={`mt-4 p-4 ${style.bg} border ${style.border} rounded-lg`}>
-      <div className="flex">
-        <div className="flex-shrink-0">
-          <svg
-            className={`h-5 w-5 ${style.icon}`}
-            viewBox="0 0 20 20"
-            fill="currentColor"
-          >
-            <path fillRule="evenodd" d={icons[type]} clipRule="evenodd" />
-          </svg>
-        </div>
-        <div className="ml-3 flex-1">
-          <p className={`text-sm font-medium ${style.text} mb-2`}>{title}</p>
-          <p className={`text-sm ${style.text}`}>{message}</p>
-          {(action || secondaryAction) && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {action && (
-                <Button onClick={action.onClick} variant="secondary" size="sm">
-                  {action.label}
-                </Button>
-              )}
-              {secondaryAction && (
-                <Button
-                  onClick={secondaryAction.onClick}
-                  variant="outline"
-                  size="sm"
-                >
-                  {secondaryAction.label}
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const LoginPage: React.FC = () => {
-  const router = useRouter();
+export default function LoginPage() {
   const { address, isConnected } = useAccount();
-  const { connect, connectors, error: connectError, isPending } = useConnect();
-  const { disconnect } = useDisconnect();
   const { switchChain } = useSwitchChain();
-  const { data: balance } = useBalance({ address });
-  const { arkivWalletClient, isWrongNetwork } = useGolemClient();
+  const { signMessageAsync } = useSignMessage();
+  const { data: balance } = useBalance({
+    address,
+    chainId: rabdi.id,
+    query: { enabled: Boolean(address) },
+  });
+  const { walletClient, isWrongNetwork } = useArkivClient();
+  const invalidateArkiv = useInvalidateArkiv();
+  const {
+    isVerified,
+    isRootVerifier,
+    userRole,
+    pendingQueries,
+    expiresAtMs,
+  } = useVerificationStatus();
 
-  const [selectedRole, setSelectedRole] = useState('');
-  const [durationDays, setDurationDays] = useState(30);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState('');
-  const [showSuccess, setShowSuccess] = useState(false);
-  const [showConfirmation, setShowConfirmation] = useState(false);
-
-  const [proofText, setProofText] = useState('');
-  const [proofLink, setProofLink] = useState('');
+  const [walletModalOpen, setWalletModalOpen] = useState(false);
+  const [selectedRole, setSelectedRole] = useState("");
+  const [durationDays, setDurationDays] = useState(90);
+  const [proofType, setProofType] = useState<"text" | "link" | "file">("link");
+  const [proofText, setProofText] = useState("");
+  const [proofLink, setProofLink] = useState("");
   const [proofFile, setProofFile] = useState<File | null>(null);
-  const [proofType, setProofType] = useState<'text' | 'link' | 'file'>('text');
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [receipt, setReceipt] = useState<{
+    txHash: string;
+    entityKey: string;
+  } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    return () => {
-      if (redirectTimerRef.current) {
-        clearTimeout(redirectTimerRef.current);
-      }
-    };
-  }, []);
-
-  const metaMaskConnector = connectors[0];
-
-  const roleOptions = useMemo(
-    () =>
-      Object.values(VALID_ROLES).map((role) => ({
-        value: role.id,
-        label: role.label,
-        description: role.description,
-      })),
-    []
-  );
-
-  const currentProofPrompt = useMemo(() => {
-    return (
-      proofPrompts[selectedRole] ||
-      'Provide supporting documentation for your role verification'
-    );
-  }, [selectedRole]);
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] || null;
-    if (file && file.size > MAX_IPFS_FILE_SIZE_BYTES) {
-      setSubmitError('Selected proof file exceeds the 10 MB maximum limit.');
-      setProofFile(null);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
-      return;
-    }
-    setSubmitError('');
-    setProofFile(file);
-  };
+  const roleOptions = useMemo(() => Object.values(VALID_ROLES), []);
+  const activeBalance = balance ? parseFloat(balance.formatted) : null;
+  const needsFaucet =
+    isConnected && !isWrongNetwork && activeBalance !== null && activeBalance === 0;
 
   const validationError = useMemo(() => {
-    if (!isConnected || !address) return 'Please connect your wallet first';
-    if (isWrongNetwork)
-      return 'Please switch your wallet to Arkiv Rabdi Testnet first';
-    if (!arkivWalletClient) return 'Please wait for blockchain connection';
-    if (!selectedRole) return 'Please select your role';
+    if (!isConnected || !address) return "Connect your wallet first.";
+    if (isWrongNetwork) return "Switch your wallet to Arkiv Rabdi Testnet.";
+    if (!walletClient) return "Waiting for wallet signer…";
+    if (!selectedRole) return "Select a role to request verification for.";
     if (durationDays < 30 || durationDays > MAX_EXPIRY_DAYS)
-      return `Duration must be between 30 and ${MAX_EXPIRY_DAYS} days`;
-
-    if (proofType === 'text' && !proofText.trim())
-      return 'Please provide proof description';
-    if (proofType === 'link') {
-      if (!proofLink.trim()) return 'Please provide a valid link';
+      return `Duration must be between 30 and ${MAX_EXPIRY_DAYS} days.`;
+    if (proofType === "text" && !proofText.trim())
+      return "Enter a brief public proof description.";
+    if (proofType === "link") {
+      if (!proofLink.trim()) return "Enter a publicly accessible proof URL.";
       if (!isValidHttpUrl(proofLink))
-        return 'Proof link must be a valid http:// or https:// URL';
+        return "Proof URL must start with http:// or https://.";
     }
-    if (proofType === 'file' && !proofFile)
-      return 'Please upload a proof file';
-
+    if (proofType === "file" && !proofFile)
+      return "Select a supporting file (max 10 MB).";
     return null;
   }, [
     isConnected,
     address,
     isWrongNetwork,
-    arkivWalletClient,
+    walletClient,
     selectedRole,
     durationDays,
     proofType,
@@ -236,596 +115,485 @@ const LoginPage: React.FC = () => {
     proofFile,
   ]);
 
-  const handleRoleSelection = (role: string) => {
-    setSelectedRole(role);
-    setSubmitError('');
-  };
-
-  const handlePreviewVerification = () => {
-    if (!validationError) {
-      setShowConfirmation(true);
-    } else {
-      setSubmitError(validationError);
-    }
-  };
-
-  const handleSubmitVerification = async () => {
-    if (!arkivWalletClient || !address || isWrongNetwork) {
-      setShowConfirmation(false);
-      setSubmitError('Please connect to Arkiv Rabdi Testnet before submitting.');
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] || null;
+    if (file && file.size > MAX_IPFS_FILE_SIZE_BYTES) {
+      setSubmitError("File exceeds the 10 MB maximum limit.");
+      setProofFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
+    setSubmitError("");
+    setProofFile(file);
+  };
 
-    setSubmitError('');
+  const handleSubmit = async () => {
+    if (!walletClient || !address || isWrongNetwork) return;
     setIsSubmitting(true);
-
-    let proofIpfsHash: string | undefined = undefined;
-    let proofContent = '';
+    setSubmitError("");
 
     try {
-      if (proofType === 'file' && proofFile) {
-        proofIpfsHash = await uploadFileToIPFS(proofFile);
-        proofContent = `File uploaded: ${proofFile.name}`;
-      } else if (proofType === 'link') {
-        proofContent = `Verification link: ${proofLink.trim()}`;
-      } else if (proofType === 'text') {
-        proofContent = proofText;
+      let proofIpfsHash: string | undefined;
+      let finalProofText = "";
+
+      if (proofType === "file" && proofFile) {
+        proofIpfsHash = await uploadFileToIPFS(proofFile, {
+          address,
+          signMessage: ({ message }) => signMessageAsync({ message }),
+        });
+        finalProofText = `Uploaded public proof document: ${proofFile.name}`;
+      } else if (proofType === "link") {
+        finalProofText = proofLink.trim();
+      } else {
+        finalProofText = proofText.trim();
       }
 
-      setShowConfirmation(false);
-
-      await submitVerificationQuery(
-        arkivWalletClient,
-        address,
-        selectedRole,
+      setShowConfirm(false);
+      const res = await submitVerificationQuery(walletClient, {
+        walletAddress: address,
+        role: selectedRole,
         durationDays,
-        proofContent,
-        proofIpfsHash
-      );
+        proofType,
+        proofText: finalProofText,
+        proofIpfsHash,
+      });
 
-      setShowSuccess(true);
-      setSelectedRole('');
-      setDurationDays(30);
-      setProofText('');
-      setProofLink('');
+      setReceipt({ txHash: res.txHash, entityKey: res.entityKey });
+      setSelectedRole("");
+      setProofText("");
+      setProofLink("");
       setProofFile(null);
-      setProofType('text');
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
-
-      redirectTimerRef.current = setTimeout(() => {
-        setShowSuccess(false);
-        router.push('/profile');
-      }, 2500);
-    } catch (error) {
-      setShowConfirmation(false);
-      console.error('Verification submission error:', error);
-      const errorMsg =
-        error instanceof Error
-          ? error.message
-          : 'Failed to submit verification query';
-      setSubmitError(errorMsg);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      await invalidateArkiv();
+    } catch (err) {
+      setShowConfirm(false);
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : "Failed to submit verification request."
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const confirmationExpiryDate = new Date();
-  confirmationExpiryDate.setDate(confirmationExpiryDate.getDate() + durationDays);
-  const selectedRoleConfig = roleOptions.find(
-    (opt) => opt.value === selectedRole
-  );
-
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#F6F6F6] to-white">
+    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--fg)] overflow-x-clip">
       <Navigation />
 
-      <main className="flex-1 flex flex-col lg:flex-row items-center justify-center relative overflow-hidden py-12">
-        <div className="absolute inset-0 z-0 overflow-hidden">
-          <div className="absolute top-1/4 left-1/4 w-64 h-64 rounded-full bg-red-100 opacity-20 animate-pulse-soft"></div>
-          <div
-            className="absolute bottom-1/3 right-1/3 w-48 h-48 rounded-full bg-red-200 opacity-15 animate-pulse-soft"
-            style={{ animationDelay: '1s' }}
-          ></div>
-          <div
-            className="absolute top-1/3 right-1/4 w-32 h-32 rounded-full bg-red-300 opacity-10 animate-pulse-soft"
-            style={{ animationDelay: '2s' }}
-          ></div>
-
-          <div
-            className="absolute inset-0 opacity-[0.03]"
-            style={{
-              backgroundImage: `linear-gradient(to right, gray 1px, transparent 1px),
-                                linear-gradient(to bottom, gray 1px, transparent 1px)`,
-              backgroundSize: '50px 50px',
-            }}
-          />
-
-          <FloatingParticles count={15} colorClass="bg-red-400" />
+      <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14">
+        <div className="mb-8">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)] dark:text-[var(--signal)] mb-1.5">
+            Step 1 · Identity & Role
+          </p>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
+            {isConnected ? "Role Verification" : "Connect & Verify Your Role"}
+          </h1>
+          <p className="mt-2 text-base text-[var(--fg-muted)] leading-relaxed">
+            Connect any browser wallet on Arkiv Rabdi and submit a publicly
+            verifiable proof so Root Verifiers can issue your on-chain role.
+          </p>
         </div>
 
-        <div className="flex-1 flex items-center justify-center p-8 relative z-10">
-          <div className="max-w-2xl w-full space-y-6 slide-up">
-            <div className="text-center">
-              <h1 className="text-4xl md:text-5xl font-bold text-black mb-4">
-                {isConnected ? 'Role Verification' : 'Welcome to CivicCommit'}
-              </h1>
-              <p className="text-lg text-gray-600 mb-8">
-                {isConnected
-                  ? 'Verify your role to submit statements on the platform.'
-                  : 'Connect your wallet and verify your role to get started.'}
-              </p>
+        {/* Public Proof Privacy Warning */}
+        <Alert
+          type="warning"
+          title="Verification proofs are public — do not upload private IDs"
+          message="All proof text, links, and uploaded IPFS files are stored publicly and read-only on-chain / IPFS for auditability. Share public links instead: your official website, GitHub profile, press bio, charity registry, or a public social post mentioning your wallet address."
+          className="mb-6"
+        />
+
+        {/* Current Verification / Pending Status Banners */}
+        {isConnected && isRootVerifier && (
+          <Alert
+            type="success"
+            title="Authorized Root Verifier"
+            message="This wallet is allowlisted in NEXT_PUBLIC_AUTHORIZED_VERIFIERS. You can review and approve role requests—including your own dev verification—on the Role Requests dashboard."
+            action={{ label: "Open Role Requests", href: "/verification" }}
+            className="mb-6"
+          />
+        )}
+
+        {isConnected && isVerified && userRole && (
+          <Alert
+            type="success"
+            title={`Verified as ${getRoleLabel(userRole)}`}
+            message={
+              expiresAtMs
+                ? `Active through ${new Date(expiresAtMs).toLocaleDateString()}. You can publish statements immediately or submit a renewal request below.`
+                : "Your wallet holds an active on-chain role verification."
+            }
+            action={{ label: "Submit a Statement", href: "/submit" }}
+            secondaryAction={{ label: "My Profile", href: "/profile" }}
+            className="mb-6"
+          />
+        )}
+
+        {isConnected && pendingQueries.length > 0 && !receipt && (
+          <div className="card-elevated rounded-xl p-5 mb-6 border-l-4 border-l-amber-500">
+            <div className="flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-300 mb-2">
+              <Clock className="h-4 w-4" aria-hidden="true" />
+              Pending Verification Request ({pendingQueries.length})
             </div>
-
-            <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-8 shadow-elegant border-glow">
-              {!isConnected ? (
-                <>
-                  <Button
-                    size="lg"
-                    variant="primary"
-                    className="w-full justify-center py-6 text-lg shadow-button-1 hover:shadow-hover transform hover:scale-105 transition-all duration-300"
-                    onClick={() =>
-                      metaMaskConnector && connect({ connector: metaMaskConnector })
-                    }
-                    disabled={isPending || !metaMaskConnector}
-                  >
-                    {isPending ? (
-                      <span className="flex items-center">
-                        <svg
-                          className="animate-spin -ml-1 mr-3 h-5 w-5 text-white"
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                        >
-                          <circle
-                            className="opacity-25"
-                            cx="12"
-                            cy="12"
-                            r="10"
-                            stroke="currentColor"
-                            strokeWidth="4"
-                          ></circle>
-                          <path
-                            className="opacity-75"
-                            fill="currentColor"
-                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                          ></path>
-                        </svg>
-                        Connecting...
-                      </span>
-                    ) : (
-                      <>
-                        <span className="mr-3">🦊</span>
-                        Connect MetaMask
-                      </>
-                    )}
-                  </Button>
-
-                  {connectError && (
-                    <Alert
-                      type="error"
-                      title="Connection Error"
-                      message={connectError.message}
-                    />
-                  )}
-                </>
-              ) : (
-                <>
-                  {isWrongNetwork && (
-                    <div className="mb-6">
-                      <Alert
-                        type="warning"
-                        title="Unsupported Network"
-                        message="Switch your wallet to Arkiv Rabdi Testnet to submit a verification request."
-                        action={{
-                          label: 'Switch to Rabdi',
-                          onClick: () => switchChain({ chainId: rabdi.id }),
-                        }}
-                      />
-                    </div>
-                  )}
-
-                  {/* Wallet Info */}
-                  <div className="bg-gray-50 rounded-lg p-4 mb-6">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm text-gray-600">
-                        Connected Wallet
-                      </span>
-                      <Badge color="green" className="text-xs">
-                        Connected
-                      </Badge>
-                    </div>
-                    <p className="font-mono text-sm text-black break-all mb-2">
-                      {address?.substring(0, 10)}...
-                      {address?.substring(address.length - 8)}
-                    </p>
-                    {balance && (
-                      <p className="text-sm text-gray-600">
-                        Balance: {parseFloat(balance.formatted).toFixed(4)}{' '}
-                        {balance.symbol}
-                      </p>
-                    )}
+            <div className="space-y-2">
+              {pendingQueries.map((q) => (
+                <div
+                  key={q.entityKey}
+                  className="flex flex-wrap items-center justify-between gap-2 text-sm bg-[var(--bg-subtle)] rounded-lg p-3 border border-[var(--border)]"
+                >
+                  <div className="flex items-center gap-2">
+                    <Badge color={getRoleColor(q.role)}>
+                      {getRoleLabel(q.role)}
+                    </Badge>
+                    <span className="text-[var(--fg-muted)]">
+                      {q.durationDays} days
+                    </span>
                   </div>
-
-                  {/* Role Selection */}
-                  <div className="mb-6">
-                    <label className="block text-sm font-medium text-gray-700 mb-3">
-                      Select Your Role *
-                    </label>
-                    <div className="space-y-2 max-h-60 overflow-y-auto">
-                      {roleOptions.map((role) => (
-                        <div
-                          key={role.value}
-                          className={`p-3 border rounded-lg cursor-pointer transition-all duration-200 ${
-                            selectedRole === role.value
-                              ? 'border-red-500 bg-red-50'
-                              : 'border-gray-300 hover:border-gray-400'
-                          }`}
-                          onClick={() => handleRoleSelection(role.value)}
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="font-medium text-gray-800">
-                              {role.label}
-                            </span>
-                            {selectedRole === role.value && (
-                              <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                            )}
-                          </div>
-                          <p className="text-sm text-gray-600 mt-1">
-                            {role.description}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Proof Section */}
-                  {selectedRole && (
-                    <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
-                      <h3 className="text-lg font-semibold text-blue-800 mb-3">
-                        Verification Proof
-                      </h3>
-                      <p className="text-sm text-blue-700 mb-4">
-                        {currentProofPrompt}
-                      </p>
-
-                      <div className="mb-4">
-                        <label className="block text-sm font-medium text-blue-700 mb-2">
-                          Proof Type *
-                        </label>
-                        <div className="grid grid-cols-3 gap-2">
-                          {(['text', 'link', 'file'] as const).map((type) => (
-                            <button
-                              key={type}
-                              type="button"
-                              className={`p-2 text-sm rounded border transition-all duration-200 ${
-                                proofType === type
-                                  ? 'bg-blue-100 border-blue-500 text-blue-700'
-                                  : 'bg-white border-gray-300 text-gray-700 hover:border-gray-400'
-                              }`}
-                              onClick={() => setProofType(type)}
-                            >
-                              {type.charAt(0).toUpperCase() + type.slice(1)}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="space-y-4">
-                        {proofType === 'text' && (
-                          <div>
-                            <label
-                              htmlFor="proofText"
-                              className="block text-sm font-medium text-blue-700 mb-2"
-                            >
-                              Proof Description *
-                            </label>
-                            <textarea
-                              id="proofText"
-                              rows={4}
-                              className="w-full px-4 py-3 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 resize-none text-gray-700"
-                              placeholder="Describe your proof in detail..."
-                              value={proofText}
-                              onChange={(e) => setProofText(e.target.value)}
-                            />
-                          </div>
-                        )}
-
-                        {proofType === 'link' && (
-                          <div>
-                            <label
-                              htmlFor="proofLink"
-                              className="block text-sm font-medium text-blue-700 mb-2"
-                            >
-                              Proof Link *
-                            </label>
-                            <input
-                              type="url"
-                              id="proofLink"
-                              className="w-full px-4 py-3 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-700"
-                              placeholder="https://example.com/proof"
-                              value={proofLink}
-                              onChange={(e) => setProofLink(e.target.value)}
-                            />
-                          </div>
-                        )}
-
-                        {proofType === 'file' && (
-                          <div>
-                            <label
-                              htmlFor="proofFile"
-                              className="block text-sm font-medium text-blue-700 mb-2"
-                            >
-                              Proof Document * (max 10 MB)
-                            </label>
-                            <input
-                              ref={fileInputRef}
-                              type="file"
-                              id="proofFile"
-                              accept=".pdf,.txt,.doc,.docx,.png,.jpg,.jpeg"
-                              className="w-full px-4 py-3 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 text-gray-700"
-                              onChange={handleFileChange}
-                            />
-                            {proofFile && (
-                              <p className="text-sm text-blue-600 mt-2">
-                                Selected: {proofFile.name} (
-                                {(proofFile.size / 1024 / 1024).toFixed(2)} MB)
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Duration Selection */}
-                  {selectedRole && (
-                    <div className="mb-6">
-                      <label className="block text-sm font-medium text-gray-700 mb-3">
-                        Verification Duration: {durationDays} days
-                      </label>
-                      <div className="space-y-2">
-                        <input
-                          type="range"
-                          min="30"
-                          max={MAX_EXPIRY_DAYS}
-                          value={durationDays}
-                          onChange={(e) =>
-                            setDurationDays(parseInt(e.target.value, 10))
-                          }
-                          className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-red-600"
-                        />
-                        <div className="flex justify-between text-xs text-gray-500">
-                          <span>30 days</span>
-                          <span>{MAX_EXPIRY_DAYS} days (max)</span>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Action Buttons */}
-                  <div className="space-y-3">
-                    <Button
-                      size="lg"
-                      variant="primary"
-                      className="w-full justify-center"
-                      onClick={handlePreviewVerification}
-                      disabled={!!validationError || isSubmitting}
-                    >
-                      {isWrongNetwork
-                        ? 'Switch to Arkiv Network'
-                        : isSubmitting
-                        ? 'Processing...'
-                        : 'Submit Verification'}
-                    </Button>
-
-                    <Button
-                      size="md"
-                      variant="outline"
-                      className="w-full justify-center"
-                      onClick={() => disconnect()}
-                    >
-                      Disconnect Wallet
-                    </Button>
-                  </div>
-
-                  {submitError && (
-                    <Alert
-                      type="error"
-                      title="Submission Error"
-                      message={submitError}
-                    />
-                  )}
-                </>
-              )}
-
-              <div className="mt-6 text-center">
-                <p className="text-sm text-gray-600">
-                  Already verified?{' '}
-                  <Link
-                    href="/submit"
-                    className="text-red-600 hover:text-red-700 font-medium"
-                  >
-                    Submit a statement
-                  </Link>
-                </p>
-              </div>
-
-              <div className="mt-8 pt-6 border-t border-gray-200">
-                <p className="text-xs text-gray-500 text-center">
-                  By verifying your role, you agree to our{' '}
-                  <Link href="/terms" className="text-red-600 hover:underline">
-                    Terms of Service
-                  </Link>
-                </p>
-              </div>
+                  <span className="font-mono text-xs text-[var(--fg-subtle)]">
+                    {new Date(q.timestamp).toLocaleDateString()}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
-        </div>
+        )}
+
+        {receipt ? (
+          <TxReceiptCard
+            title="Verification Request Submitted"
+            description="Your public role verification request is live on Arkiv Rabdi and queued for Root Verifier review."
+            txHash={receipt.txHash}
+            entityKey={receipt.entityKey}
+            primaryHref="/profile"
+            primaryLabel="View My Profile"
+            secondaryHref={isRootVerifier ? "/verification" : "/public-directory"}
+            secondaryLabel={
+              isRootVerifier ? "Approve on Role Queue" : "Browse Directory"
+            }
+            onReset={() => setReceipt(null)}
+            resetLabel="Submit Another"
+          />
+        ) : !isConnected ? (
+          <div className="card-elevated rounded-xl p-8 text-center">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--surface-2)] border border-[var(--border)]">
+              <Wallet className="h-6 w-6 text-[var(--fg)]" aria-hidden="true" />
+            </div>
+            <h2 className="font-display text-2xl font-semibold mb-2">
+              Connect your browser wallet
+            </h2>
+            <p className="text-sm text-[var(--fg-muted)] mb-6 max-w-md mx-auto">
+              Supports MetaMask, Rabby, Coinbase Wallet, Brave Wallet, and any
+              injected EVM wallet on Arkiv Rabdi (Chain {rabdi.id}).
+            </p>
+            <Button
+              variant="primary"
+              size="lg"
+              onClick={() => setWalletModalOpen(true)}
+            >
+              <Wallet className="h-4 w-4" aria-hidden="true" />
+              Connect Wallet
+            </Button>
+          </div>
+        ) : (
+          <div className="card-elevated rounded-xl p-6 sm:p-8 space-y-6">
+            {isWrongNetwork && (
+              <Alert
+                type="warning"
+                title="Wrong Network"
+                message={`Switch your wallet to Arkiv Rabdi Testnet (Chain ID ${rabdi.id}) to continue.`}
+                action={{
+                  label: "Switch to Rabdi",
+                  onClick: () => switchChain({ chainId: rabdi.id }),
+                }}
+              />
+            )}
+
+            {needsFaucet && (
+              <Alert
+                type="info"
+                title="0 tGLM balance detected"
+                message="You need free testnet tGLM to pay gas on Arkiv Rabdi."
+                action={{
+                  label: "Open Rabdi Faucet",
+                  href: RABDI_FAUCET_URL,
+                  external: true,
+                }}
+              />
+            )}
+
+            {/* Step 1: Role Selection */}
+            <div>
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--fg-subtle)] mb-3">
+                1. Choose Your Public Role *
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {roleOptions.map((role) => {
+                  const selected = selectedRole === role.id;
+                  return (
+                    <button
+                      key={role.id}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => {
+                        setSelectedRole(role.id);
+                        setSubmitError("");
+                      }}
+                      className={cn(
+                        "rounded-lg border p-3.5 text-left transition-colors cursor-pointer",
+                        selected
+                          ? "border-[var(--accent)] dark:border-[var(--signal)] bg-[var(--accent-soft)] dark:bg-[var(--signal-soft)]"
+                          : "border-[var(--border)] bg-[var(--bg)] hover:border-[var(--border-strong)]"
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className="text-sm font-semibold text-[var(--fg)]">
+                          {role.label}
+                        </span>
+                        {selected && (
+                          <CheckCircle2
+                            className="h-4 w-4 text-[var(--accent)] dark:text-[var(--signal)] shrink-0"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </div>
+                      <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
+                        {role.description}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Step 2: Public Proof */}
+            {selectedRole && (
+              <div className="pt-5 border-t border-[var(--border)] space-y-4">
+                <div>
+                  <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--fg-subtle)] mb-1">
+                    2. Provide Public Proof *
+                  </h2>
+                  <p className="text-sm text-[var(--fg-muted)]">
+                    {getRoleProofHint(selectedRole)}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      { id: "link", label: "Public Link", Icon: Link2 },
+                      { id: "text", label: "Text Note", Icon: MessageSquareText },
+                      { id: "file", label: "Public File", Icon: FileUp },
+                    ] as const
+                  ).map(({ id, label, Icon }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={proofType === id}
+                      onClick={() => {
+                        setProofType(id);
+                        setSubmitError("");
+                      }}
+                      className={cn(
+                        "inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs sm:text-sm font-semibold cursor-pointer transition-colors",
+                        proofType === id
+                          ? "bg-[var(--fg)] text-[var(--bg)] border-[var(--fg)]"
+                          : "bg-[var(--bg)] text-[var(--fg-muted)] border-[var(--border)] hover:border-[var(--border-strong)]"
+                      )}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                {proofType === "link" && (
+                  <div>
+                    <label
+                      htmlFor="proof-link"
+                      className="block text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)] mb-1.5"
+                    >
+                      Public URL
+                    </label>
+                    <input
+                      id="proof-link"
+                      type="url"
+                      value={proofLink}
+                      onChange={(e) => setProofLink(e.target.value)}
+                      placeholder="https://github.com/your-handle or https://official.gov/bio"
+                      className="w-full h-11 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3.5 text-sm text-[var(--fg)]"
+                    />
+                  </div>
+                )}
+
+                {proofType === "text" && (
+                  <div>
+                    <label
+                      htmlFor="proof-text"
+                      className="block text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)] mb-1.5"
+                    >
+                      Public Statement of Proof
+                    </label>
+                    <textarea
+                      id="proof-text"
+                      rows={4}
+                      value={proofText}
+                      onChange={(e) => setProofText(e.target.value)}
+                      placeholder="Describe verifiable public links or affiliations (never include private ID numbers or home addresses)…"
+                      className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3.5 text-sm text-[var(--fg)]"
+                    />
+                  </div>
+                )}
+
+                {proofType === "file" && (
+                  <div>
+                    <label
+                      htmlFor="proof-file"
+                      className="block text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)] mb-1.5"
+                    >
+                      Public Supporting Document (PDF, DOC, DOCX, TXT, PNG, JPG · max 10 MB)
+                    </label>
+                    <input
+                      ref={fileInputRef}
+                      id="proof-file"
+                      type="file"
+                      accept=".pdf,.txt,.doc,.docx,.png,.jpg,.jpeg"
+                      onChange={handleFileChange}
+                      className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2.5 text-sm text-[var(--fg)] file:mr-3 file:rounded-md file:border-0 file:bg-[var(--surface-2)] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[var(--fg)]"
+                    />
+                    <p className="mt-1.5 text-xs text-[var(--fg-subtle)]">
+                      Uploading prompts a free EIP-191 wallet signature to
+                      authenticate your request. File is pinned publicly to IPFS.
+                    </p>
+                  </div>
+                )}
+
+                {/* Step 3: Duration */}
+                <div className="pt-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <label
+                      htmlFor="duration-slider"
+                      className="text-sm font-semibold uppercase tracking-wider text-[var(--fg-subtle)]"
+                    >
+                      3. Requested Duration
+                    </label>
+                    <span className="font-mono text-sm font-semibold text-[var(--fg)]">
+                      {durationDays} days
+                    </span>
+                  </div>
+                  <input
+                    id="duration-slider"
+                    type="range"
+                    min={30}
+                    max={MAX_EXPIRY_DAYS}
+                    value={durationDays}
+                    onChange={(e) => setDurationDays(Number(e.target.value))}
+                    className="w-full accent-[var(--accent)]"
+                  />
+                  <div className="flex justify-between text-xs font-mono text-[var(--fg-subtle)] mt-1">
+                    <span>30d min</span>
+                    <span>{MAX_EXPIRY_DAYS}d max (extensible)</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {submitError && (
+              <Alert
+                type="error"
+                title="Submission error"
+                message={submitError}
+              />
+            )}
+
+            <div className="pt-4 border-t border-[var(--border)] flex flex-col sm:flex-row gap-3 justify-between items-center">
+              <div className="flex items-center gap-2 text-xs text-[var(--fg-subtle)]">
+                <Fuel className="h-3.5 w-3.5" aria-hidden="true" />
+                {activeBalance !== null
+                  ? `Balance: ${activeBalance.toFixed(4)} tGLM`
+                  : "Arkiv Rabdi Testnet"}
+              </div>
+              <Button
+                variant="primary"
+                size="lg"
+                disabled={Boolean(validationError) || isSubmitting}
+                onClick={() => {
+                  if (validationError) setSubmitError(validationError);
+                  else setShowConfirm(true);
+                }}
+              >
+                Review & Submit Request
+              </Button>
+            </div>
+          </div>
+        )}
       </main>
 
       <Footer />
 
-      {/* Confirmation Modal */}
-      {showConfirmation && (
-        <div className="fixed inset-0 backdrop-blur-3xl flex items-center justify-center z-50 p-4">
-          <div className="max-w-md w-full max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-elegant p-6 border-glow-2">
-            <div className="flex justify-between items-start mb-6">
-              <h2 className="text-2xl font-bold text-black">
-                Confirm Role Verification
-              </h2>
-              <button
-                type="button"
-                onClick={() => !isSubmitting && setShowConfirmation(false)}
-                className="text-gray-500 hover:text-gray-700 text-2xl transition-colors duration-200"
-                disabled={isSubmitting}
-              >
-                &times;
-              </button>
-            </div>
+      <WalletModal
+        isOpen={walletModalOpen}
+        onClose={() => setWalletModalOpen(false)}
+      />
 
-            <div className="space-y-4">
-              <div>
-                <h3 className="text-sm font-medium text-gray-500 mb-2">
-                  Wallet Address
-                </h3>
-                <p className="text-gray-800 font-mono text-sm break-all bg-gray-50 p-3 rounded-lg">
-                  {address}
-                </p>
-              </div>
-
-              <div>
-                <h3 className="text-sm font-medium text-gray-500 mb-2">
-                  Selected Role
-                </h3>
-                <div className="flex items-center gap-3 bg-gray-50 p-3 rounded-lg">
-                  <Badge color={getRoleColor(selectedRole)} className="text-xs">
-                    {selectedRoleConfig?.label || selectedRole}
-                  </Badge>
-                  <span className="text-gray-800 text-sm">
-                    {selectedRoleConfig?.description}
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <h3 className="text-sm font-medium text-gray-500 mb-2">
-                  Verification Period
-                </h3>
-                <p className="text-gray-800 bg-gray-50 p-3 rounded-lg">
-                  {confirmationExpiryDate.toLocaleDateString()} ({durationDays}{' '}
-                  days)
-                </p>
-              </div>
-
-              <div>
-                <h3 className="text-sm font-medium text-gray-500 mb-2">
-                  Proof Type
-                </h3>
-                <p className="text-gray-800 bg-gray-50 p-3 rounded-lg capitalize">
-                  {proofType}
-                </p>
-              </div>
-
-              {proofType === 'text' && proofText && (
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500 mb-2">
-                    Proof Description
-                  </h3>
-                  <p className="text-gray-800 text-sm bg-gray-50 p-3 rounded-lg">
-                    {proofText}
-                  </p>
-                </div>
-              )}
-
-              {proofType === 'link' && proofLink && (
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500 mb-2">
-                    Proof Link
-                  </h3>
-                  <p className="text-gray-800 text-sm bg-gray-50 p-3 rounded-lg break-all">
-                    {proofLink}
-                  </p>
-                </div>
-              )}
-
-              {proofType === 'file' && proofFile && (
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500 mb-2">
-                    Proof File
-                  </h3>
-                  <p className="text-gray-800 text-sm bg-gray-50 p-3 rounded-lg">
-                    {proofFile.name} ({(proofFile.size / 1024 / 1024).toFixed(2)}{' '}
-                    MB)
-                  </p>
-                </div>
-              )}
-
-              <div>
-                <h3 className="text-sm font-medium text-gray-500 mb-2">
-                  Network
-                </h3>
-                <p className="text-gray-800 bg-gray-50 p-3 rounded-lg">
-                  Arkiv Rabdi Testnet
-                </p>
-              </div>
-
-              <div className="pt-4 border-t border-gray-200 flex gap-3">
-                <Button
-                  onClick={() => setShowConfirmation(false)}
-                  variant="outline"
-                  className="flex-1"
-                  disabled={isSubmitting}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  onClick={handleSubmitVerification}
-                  disabled={isSubmitting}
-                  variant="primary"
-                  className="flex-1"
-                >
-                  {isSubmitting ? 'Processing...' : 'Confirm Verification'}
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Success Overlay */}
-      {showSuccess && (
-        <div className="fixed inset-0 backdrop-blur-3xl flex items-center justify-center z-50 p-4">
-          <div className="max-w-md w-full bg-white rounded-2xl shadow-elegant p-8 text-center border-glow-2">
-            <div className="text-6xl mb-6">✅</div>
-            <h2 className="text-2xl font-bold text-black mb-4">
-              Verification Submitted!
-            </h2>
-            <p className="text-gray-600 mb-6">
-              Your role verification request has been submitted to the
-              blockchain. Please wait for verification approval.
-            </p>
-            <div className="animate-pulse text-sm text-gray-500 mb-4">
-              Redirecting to your Profile...
-            </div>
+      <Modal
+        isOpen={showConfirm}
+        onClose={() => !isSubmitting && setShowConfirm(false)}
+        preventClose={isSubmitting}
+        title="Confirm Public Verification Request"
+        subtitle="Your proof will be publicly readable on Arkiv Rabdi."
+        maxWidthClass="max-w-lg"
+        footer={
+          <div className="flex justify-end gap-2">
             <Button
-              onClick={() => {
-                if (redirectTimerRef.current) {
-                  clearTimeout(redirectTimerRef.current);
-                }
-                setShowSuccess(false);
-                router.push('/profile');
-              }}
-              variant="primary"
+              variant="outline"
+              disabled={isSubmitting}
+              onClick={() => setShowConfirm(false)}
             >
-              Go to Profile
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              loading={isSubmitting}
+              onClick={handleSubmit}
+            >
+              {proofType === "file"
+                ? "Sign Upload & Submit"
+                : "Sign & Submit Request"}
             </Button>
           </div>
+        }
+      >
+        <div className="space-y-4 text-sm">
+          <div className="flex justify-between gap-4">
+            <span className="text-[var(--fg-subtle)]">Requested Role</span>
+            <Badge color={getRoleColor(selectedRole)}>
+              {getRoleLabel(selectedRole)}
+            </Badge>
+          </div>
+          <div className="flex justify-between gap-4">
+            <span className="text-[var(--fg-subtle)]">Duration</span>
+            <span className="font-mono font-medium">{durationDays} days</span>
+          </div>
+          <div className="flex justify-between gap-4">
+            <span className="text-[var(--fg-subtle)]">Proof Type</span>
+            <span className="capitalize font-medium">{proofType}</span>
+          </div>
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-3 text-xs break-all">
+            {proofType === "file"
+              ? `${proofFile?.name} (${((proofFile?.size || 0) / 1024 / 1024).toFixed(2)} MB)`
+              : proofType === "link"
+              ? proofLink
+              : proofText}
+          </div>
+          <div className="flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300">
+            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              Confirm this proof contains no sensitive personal data (such as
+              government ID scans or private addresses).
+            </span>
+          </div>
         </div>
-      )}
+      </Modal>
     </div>
   );
-};
-
-export default LoginPage;
+}

@@ -1,29 +1,51 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 
-interface BadgeProps {
+export type BadgeColor =
+  | "green"
+  | "red"
+  | "yellow"
+  | "blue"
+  | "purple"
+  | "teal"
+  | "orange"
+  | "gray"
+  | "signal";
+
+const COLOR_CLASSES: Record<BadgeColor, string> = {
+  green:
+    "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-[#00e676] dark:border-[#00e676]/40",
+  signal:
+    "bg-[var(--signal-soft)] text-[var(--signal)] border-[var(--signal-line)]",
+  red: "bg-red-50 text-red-800 border-red-200 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/35",
+  yellow:
+    "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/35",
+  blue: "bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/35",
+  purple:
+    "bg-purple-50 text-purple-800 border-purple-200 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/35",
+  teal: "bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-500/15 dark:text-teal-300 dark:border-teal-500/35",
+  orange:
+    "bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-500/15 dark:text-orange-300 dark:border-orange-500/35",
+  gray: "bg-stone-100 text-stone-700 border-stone-200 dark:bg-slate-800/80 dark:text-slate-300 dark:border-slate-700",
+};
+
+interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   children: React.ReactNode;
-  color?: "purple" | "green" | "yellow" | "teal" | "gray" | "red" | "blue" | "orange";
-  className?: string;
+  color?: BadgeColor;
 }
 
-const Badge: React.FC<BadgeProps> = ({ children, color = "gray", className }) => {
-  const colors: Record<string, string> = {
-    purple: "bg-purple-200 text-black",
-    green: "bg-green-200 text-black",
-    yellow: "bg-yellow-200 text-black",
-    teal: "bg-teal-200 text-black",
-    gray: "bg-gray-200 text-black",
-    red: "bg-red-200 text-black",
-    blue: "bg-blue-200 text-black",
-    orange: "bg-orange-200 text-black"
-  };
-
+const Badge: React.FC<BadgeProps> = ({
+  children,
+  color = "gray",
+  className,
+  ...props
+}) => {
   return (
     <span
+      {...props}
       className={cn(
-        "px-3 py-1 rounded-full text-sm font-medium shadow-button-1 transition-all duration-300 hover:scale-105",
-        colors[color],
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold leading-5 whitespace-nowrap",
+        COLOR_CLASSES[color] || COLOR_CLASSES.gray,
         className
       )}
     >

@@ -1,169 +1,297 @@
 'use client';
 
-import Link from 'next/link';
-import { useAllUsers } from '@/hooks/useAllUsers';
-import Navigation from '@/components/Navigation';
-import Footer from '@/components/Footer';
-import Badge from '@/components/ui/Badge';
-import Button from '@/components/ui/Button';
-import { getRoleColor, getRoleLabel } from '@/lib/roles';
+import React, { useMemo, useState } from "react";
+import { Ban, Search } from "lucide-react";
+import VerifierShell from "@/components/verifier/VerifierShell";
+import Badge from "@/components/ui/Badge";
+import Button from "@/components/ui/Button";
+import Alert from "@/components/ui/Alert";
+import Modal from "@/components/ui/Modal";
+import AddressChip from "@/components/ui/AddressChip";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { useAllUsers, type PlatformUser } from "@/hooks/useAllUsers";
+import { useArkivClient } from "@/hooks/useArkivClient";
+import { useInvalidateArkiv } from "@/hooks/useArkivQueries";
+import { useVerificationStatus } from "@/hooks/useVerificationStatus";
+import { createUserVerification } from "@/lib/arkiv-operations";
+import { getRoleColor, getRoleLabel } from "@/lib/roles";
 
-export default function UserManagementPage() {
-  const { users, loading, error } = useAllUsers();
+const LIFECYCLE_BADGE = {
+  active: { label: "Active", color: "green" },
+  expiring_soon: { label: "Expiring Soon", color: "yellow" },
+  expired: { label: "Expired", color: "gray" },
+  revoked: { label: "Revoked", color: "red" },
+} as const;
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex flex-col">
-        <Navigation />
-        <main className="flex-1 flex items-center justify-center">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-600 mx-auto mb-4"></div>
-            <p className="text-gray-600">Loading users...</p>
-          </div>
-        </main>
-        <Footer />
-      </div>
-    );
-  }
+export default function UsersPage() {
+  const { users, loading, isFetching, error, refetch } = useAllUsers();
+  const { walletClient, isWrongNetwork } = useArkivClient();
+  const { isRootVerifier } = useVerificationStatus();
+  const invalidateArkiv = useInvalidateArkiv();
 
-  if (error) {
-    return (
-      <div className="min-h-screen flex flex-col">
-        <Navigation />
-        <main className="flex-1 flex items-center justify-center">
-          <div className="text-center text-red-600">
-            <h2 className="text-xl font-semibold mb-2">Error</h2>
-            <p>{error}</p>
-          </div>
-        </main>
-        <Footer />
-      </div>
-    );
-  }
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [revokeTarget, setRevokeTarget] = useState<PlatformUser | null>(null);
+  const [revokeReason, setRevokeReason] = useState("");
+  const [revoking, setRevoking] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    title: string;
+    message: string;
+  } | null>(null);
 
-  const now = Date.now();
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return users.filter((u) => {
+      if (statusFilter !== "all" && u.lifecycleStatus !== statusFilter) {
+        return false;
+      }
+      if (q) {
+        return (
+          u.walletAddress.toLowerCase().includes(q) ||
+          u.role.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [users, search, statusFilter]);
+
+  const handleRevoke = async () => {
+    if (!walletClient || isWrongNetwork || !revokeTarget || !revokeReason.trim())
+      return;
+    setRevoking(true);
+    setFeedback(null);
+    try {
+      await createUserVerification(walletClient, {
+        userWalletAddress: revokeTarget.walletAddress,
+        role: revokeTarget.role,
+        status: "revoked",
+        reason: revokeReason.trim(),
+        durationDays: 182,
+      });
+      setRevokeTarget(null);
+      setRevokeReason("");
+      setFeedback({
+        type: "success",
+        title: "Verification Revoked",
+        message: `${revokeTarget.walletAddress} (${getRoleLabel(revokeTarget.role)}) has been revoked on-chain.`,
+      });
+      await invalidateArkiv();
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        title: "Revocation failed",
+        message: err instanceof Error ? err.message : "Transaction failed.",
+      });
+    } finally {
+      setRevoking(false);
+    }
+  };
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
-      <Navigation />
+    <VerifierShell
+      title="Verified Users"
+      description="Audit active, expiring, expired, and revoked role credentials. Root Verifiers can revoke compromised accounts on-chain."
+      onRefresh={() => refetch()}
+      isRefreshing={isFetching && !loading}
+    >
+      {feedback && (
+        <Alert
+          type={feedback.type}
+          title={feedback.title}
+          message={feedback.message}
+          className="mb-5"
+        />
+      )}
 
-      <main className="flex-1 py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex gap-3">
-              <Link href="/verification">
-                <Button size="sm" variant="outline">
-                  ← Role Verifications
-                </Button>
-              </Link>
-              <Link href="/statement-verification">
-                <Button size="sm" variant="outline">
-                  Statement Verifications
-                </Button>
-              </Link>
-            </div>
-          </div>
+      {error && (
+        <Alert
+          type="error"
+          title="Could not load users"
+          message={error}
+          action={{ label: "Retry", onClick: () => refetch() }}
+          className="mb-5"
+        />
+      )}
 
-          <div className="bg-white rounded-lg shadow-sm border">
-            <div className="px-6 py-4 border-b">
-              <h1 className="text-2xl font-bold text-gray-900">
-                User Management
-              </h1>
-              <p className="text-gray-600 mt-1">
-                {users.length} verified user{users.length !== 1 ? 's' : ''} on
-                the platform
-              </p>
-            </div>
+      <div className="card-elevated rounded-xl p-4 mb-5 flex flex-col sm:flex-row gap-3 justify-between">
+        <div className="relative flex-1 max-w-md">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--fg-subtle)]"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            aria-label="Search users"
+            placeholder="Search by wallet address or role…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full h-9 rounded-lg border border-[var(--border)] bg-[var(--bg)] pl-9 pr-3 text-sm"
+          />
+        </div>
+        <select
+          aria-label="Filter by status"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="h-9 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-sm"
+        >
+          <option value="all">All statuses ({users.length})</option>
+          <option value="active">Active</option>
+          <option value="expiring_soon">Expiring ≤14d</option>
+          <option value="expired">Expired</option>
+          <option value="revoked">Revoked</option>
+        </select>
+      </div>
 
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Wallet Address
+      {loading ? (
+        <Skeleton className="h-48 w-full rounded-xl" />
+      ) : visible.length === 0 ? (
+        <div className="card-elevated rounded-xl p-10 text-center text-sm text-[var(--fg-muted)]">
+          No users match this filter.
+        </div>
+      ) : (
+        <div className="card-elevated rounded-xl overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border)]">
+                <tr>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">
+                    Wallet
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">
+                    Role
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">
+                    Status
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">
+                    Statements
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)]">
+                    Expiry
+                  </th>
+                  {isRootVerifier && (
+                    <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)] text-right">
+                      Action
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Role
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Submissions
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Verified Since
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Status
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {users.map((user) => {
-                    const isActive = !user.expiry || user.expiry > now;
-                    return (
-                      <tr
-                        key={`${user.walletAddress}_${user.role}`}
-                        className="hover:bg-gray-50"
-                      >
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div
-                            className="text-sm font-mono text-gray-900"
-                            title={user.walletAddress}
-                          >
-                            {`${user.walletAddress.slice(0, 8)}...${user.walletAddress.slice(-6)}`}
-                          </div>
+                  )}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {visible.map((user) => {
+                  const st = LIFECYCLE_BADGE[user.lifecycleStatus];
+                  return (
+                    <tr
+                      key={user.verificationEntityKey}
+                      className="hover:bg-[var(--surface-2)]"
+                    >
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <AddressChip value={user.walletAddress} linkToProfile />
+                      </td>
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <Badge color={getRoleColor(user.role)}>
+                          {getRoleLabel(user.role)}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <Badge color={st.color}>{st.label}</Badge>
+                      </td>
+                      <td className="px-4 py-3.5 font-mono text-sm">
+                        {user.submissionCount}
+                      </td>
+                      <td className="px-4 py-3.5 font-mono text-xs text-[var(--fg-muted)] whitespace-nowrap">
+                        {user.expiresAtMs
+                          ? new Date(user.expiresAtMs).toLocaleDateString()
+                          : `Block ${user.expiresAtBlock.toLocaleString()}`}
+                      </td>
+                      {isRootVerifier && (
+                        <td className="px-4 py-3.5 whitespace-nowrap text-right">
+                          {user.lifecycleStatus === "active" ||
+                          user.lifecycleStatus === "expiring_soon" ? (
+                            <Button
+                              variant="danger"
+                              size="sm"
+                              disabled={isWrongNetwork}
+                              onClick={() => {
+                                setRevokeTarget(user);
+                                setRevokeReason("");
+                              }}
+                            >
+                              <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                              Revoke
+                            </Button>
+                          ) : (
+                            <span className="text-xs text-[var(--fg-subtle)]">
+                              —
+                            </span>
+                          )}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <Badge
-                            color={getRoleColor(user.role)}
-                            className="text-xs"
-                          >
-                            {getRoleLabel(user.role)}
-                          </Badge>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span className="text-sm text-gray-900 font-medium">
-                            {user.submissionCount}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {user.verifiedAt
-                            ? new Date(user.verifiedAt).toLocaleDateString()
-                            : 'N/A'}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span
-                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                              isActive
-                                ? 'bg-green-100 text-green-800'
-                                : 'bg-red-100 text-red-800'
-                            }`}
-                          >
-                            {isActive ? 'Active' : 'Expired'}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            {users.length === 0 && (
-              <div className="text-center py-12">
-                <div className="text-gray-400 text-6xl mb-4">👥</div>
-                <h3 className="text-lg font-medium text-gray-900 mb-2">
-                  No users found
-                </h3>
-                <p className="text-gray-500">
-                  No verified users on the platform yet.
-                </p>
-              </div>
-            )}
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
-      </main>
+      )}
 
-      <Footer />
-    </div>
+      <Modal
+        isOpen={Boolean(revokeTarget)}
+        onClose={() => !revoking && setRevokeTarget(null)}
+        preventClose={revoking}
+        title="Revoke Role Verification"
+        subtitle="Publishes a new on-chain revocation entity overriding the active credential."
+        maxWidthClass="max-w-md"
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              disabled={revoking}
+              onClick={() => setRevokeTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              loading={revoking}
+              disabled={!revokeReason.trim() || !walletClient || isWrongNetwork}
+              onClick={handleRevoke}
+            >
+              Sign & Revoke
+            </Button>
+          </div>
+        }
+      >
+        {revokeTarget && (
+          <div className="space-y-4">
+            <div className="text-sm">
+              Revoking{" "}
+              <Badge color={getRoleColor(revokeTarget.role)}>
+                {getRoleLabel(revokeTarget.role)}
+              </Badge>{" "}
+              for <code className="font-mono text-xs">{revokeTarget.walletAddress}</code>
+            </div>
+            <div>
+              <label
+                htmlFor="revoke-reason"
+                className="block text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)] mb-1"
+              >
+                Reason for Revocation *
+              </label>
+              <textarea
+                id="revoke-reason"
+                rows={3}
+                disabled={revoking}
+                value={revokeReason}
+                onChange={(e) => setRevokeReason(e.target.value)}
+                placeholder="Document the reason for revoking this role…"
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3 text-sm"
+              />
+            </div>
+          </div>
+        )}
+      </Modal>
+    </VerifierShell>
   );
 }
