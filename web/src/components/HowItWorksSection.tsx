@@ -1,28 +1,23 @@
 import React from "react";
-import { FileSignature, ShieldCheck, TrendingUp } from "lucide-react";
-import Button from "@/components/ui/Button";
+import Link from "next/link";
+import { ExternalLink } from "lucide-react";
+import { RABDI_EXPLORER_URL } from "@/lib/wagmi";
 
 const STEPS = [
   {
-    step: "01",
-    Icon: ShieldCheck,
-    title: "Verify your role publicly",
-    description:
-      "Connect any browser wallet and link a publicly verifiable proof (official bio, GitHub, registry entry, or press page). Root verifiers issue an on-chain role credential.",
+    num: "01",
+    title: "Verify your role",
+    copy: "Link a public profile or official bio so independent Root Verifiers can stamp your role on the record.",
   },
   {
-    step: "02",
-    Icon: FileSignature,
-    title: "Publish a tamper-evident commitment",
-    description:
-      "Write a commitment with category, jurisdiction, optional wallet-signed IPFS evidence, and expiry (up to 182 days). Content is locked read-only at creation.",
+    num: "02",
+    title: "Pin a commitment",
+    copy: "Publish with category and optional evidence. Entries are locked read-only; updates attach as linked amendments.",
   },
   {
-    step: "03",
-    Icon: TrendingUp,
-    title: "Validate & track follow-through",
-    description:
-      "Independent verifiers (never the author) validate authenticity and append evidence-backed outcome updates: In Progress, Fulfilled, Compromised, or Broken.",
+    num: "03",
+    title: "Track follow-through",
+    copy: "Independent reviewers (never the author) validate authenticity and log outcomes: In Progress, Fulfilled, or Broken.",
   },
 ];
 
@@ -30,50 +25,61 @@ const HowItWorksSection: React.FC = () => {
   return (
     <section
       id="how-it-works"
-      className="py-16 sm:py-20 border-b border-[var(--border)] bg-[var(--bg)]"
+      className="py-12 sm:py-16 bg-[var(--bg)] border-b border-[var(--border)]"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="max-w-2xl mb-12">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)] dark:text-[var(--signal)] mb-2">
-            Process
-          </p>
-          <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[var(--fg)]">
-            How CivicCommit works
+        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-4 mb-8 border-b-2 border-[var(--ink-rule)]">
+          <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
+            How the ledger works
           </h2>
-          <p className="mt-2 text-base text-[var(--fg-muted)] leading-relaxed">
-            Every record separates authorship from verification so no speaker
-            can approve their own statements.
-          </p>
+          <Link
+            href="/how-verification-works"
+            className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--accent)] dark:text-[var(--signal)] hover:underline"
+          >
+            Trust model →
+          </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {STEPS.map(({ step, Icon, title, description }) => (
+        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--border)]">
+          {STEPS.map((step, idx) => (
             <div
-              key={step}
-              className="card-elevated rounded-xl p-6 flex flex-col"
+              key={step.num}
+              className={`py-6 md:py-2 ${
+                idx === 0
+                  ? "md:pr-8"
+                  : idx === 1
+                  ? "md:px-8"
+                  : "md:pl-8"
+              }`}
             >
-              <div className="flex items-center justify-between mb-5">
-                <span className="font-mono text-xs font-semibold tracking-widest text-[var(--accent)] dark:text-[var(--signal)]">
-                  STEP {step}
-                </span>
-                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--surface-2)] border border-[var(--border)] text-[var(--fg)]">
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-              </div>
-              <h3 className="font-display text-xl font-semibold text-[var(--fg)] mb-2">
-                {title}
+              <span className="font-mono text-xs font-semibold text-[var(--accent)] dark:text-[var(--signal)] tracking-widest">
+                {step.num}
+              </span>
+              <h3 className="font-display text-2xl font-semibold text-[var(--fg)] mt-1.5 mb-2">
+                {step.title}
               </h3>
               <p className="text-sm text-[var(--fg-muted)] leading-relaxed">
-                {description}
+                {step.copy}
               </p>
             </div>
           ))}
         </div>
 
-        <div className="mt-10">
-          <Button href="/how-verification-works" variant="outline">
-            Read the full trust & verification model
-          </Button>
+        {/* Single calm infrastructure footnote */}
+        <div className="mt-8 pt-4 border-t border-dashed border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[var(--fg-subtle)]">
+          <p>
+            Stored read-only without a private backend. Any reader can sponsor
+            a 182-day preservation extension.
+          </p>
+          <a
+            href={RABDI_EXPLORER_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 font-mono font-medium text-[var(--fg-muted)] hover:text-[var(--fg)] dark:hover:text-[var(--signal)] shrink-0"
+          >
+            Inspect Archive
+            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          </a>
         </div>
       </div>
     </section>

@@ -1,26 +1,32 @@
 import React from "react";
 import { ArrowRight } from "lucide-react";
 import Button from "@/components/ui/Button";
+import { Highlighter } from "@/components/ui/Editorial";
 
 const CTASection: React.FC = () => {
   return (
-    <section className="py-16 sm:py-24 bg-[var(--bg)]">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
-        <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-[var(--fg)]">
-          Put public promises on the record.
-        </h2>
-        <p className="mt-4 text-base sm:text-lg text-[var(--fg-muted)] max-w-2xl mx-auto leading-relaxed">
-          Explore verified commitments, verify your public role on Arkiv Rabdi,
-          or sponsor preservation for statements that matter.
-        </p>
-        <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
-          <Button href="/login" variant="primary" size="lg">
-            Verify Your Role
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Button>
-          <Button href="/public-directory" variant="outline" size="lg">
-            Explore Directory
-          </Button>
+    <section className="py-8 sm:py-10 bg-[var(--bg)]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="paper-card px-5 py-5 sm:px-8 sm:py-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--fg)]">
+              Put public promises{" "}
+              <Highlighter delayMs={150}>on the record</Highlighter>.
+            </h2>
+            <p className="mt-1 text-sm text-[var(--fg-muted)]">
+              Verify your public role in minutes, or browse every entry open to
+              audit.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2.5 shrink-0">
+            <Button href="/login" variant="primary" size="md">
+              Verify Your Role
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
+            <Button href="/public-directory" variant="outline" size="md">
+              Directory
+            </Button>
+          </div>
         </div>
       </div>
     </section>

@@ -74,7 +74,7 @@ export default function Modal({
         ref={panelRef}
         tabIndex={-1}
         className={cn(
-          "w-full bg-[var(--surface)] text-[var(--fg)] border border-[var(--border)] dark:border-[var(--signal-line)] rounded-xl shadow-2xl flex flex-col max-h-[90vh] outline-none",
+          "w-full bg-[var(--surface)] text-[var(--fg)] border-2 border-[var(--border-strong)] rounded-[4px] shadow-[6px_6px_0_var(--card-offset)] flex flex-col max-h-[90vh] outline-none stop-reveal",
           maxWidthClass
         )}
       >

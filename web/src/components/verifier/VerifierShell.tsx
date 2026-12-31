@@ -8,6 +8,7 @@ import { RefreshCw, ShieldCheck } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import Button from "@/components/ui/Button";
+import { BroadsheetRule, Highlighter } from "@/components/ui/Editorial";
 import Badge from "@/components/ui/Badge";
 import Alert from "@/components/ui/Alert";
 import { useArkivClient } from "@/hooks/useArkivClient";
@@ -60,8 +61,8 @@ export default function VerifierShell({
               </span>
               {isRootVerifier && <Badge color="signal">Root Verifier</Badge>}
             </div>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
-              {title}
+            <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight">
+              <Highlighter>{title}</Highlighter>
             </h1>
             <p className="mt-1 text-sm sm:text-base text-[var(--fg-muted)] max-w-2xl">
               {description}
@@ -80,10 +81,11 @@ export default function VerifierShell({
           )}
         </div>
 
+        <BroadsheetRule className="mb-3" />
         {/* Shared Tab Bar */}
         <nav
           aria-label="Verifier dashboards"
-          className="flex flex-wrap gap-2 border-b border-[var(--border)] mb-6 pb-3"
+          className="flex flex-wrap gap-4 border-b border-[var(--border)] mb-6 pb-3"
         >
           {tabs.map((tab) => {
             const active = pathname === tab.href;
@@ -93,10 +95,10 @@ export default function VerifierShell({
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors",
+                  "text-sm font-semibold pb-1 border-b-2 transition-colors",
                   active
-                    ? "bg-[var(--accent)] text-white"
-                    : "text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-2)]"
+                    ? "text-[var(--fg)] border-[var(--accent)] dark:border-[var(--signal)]"
+                    : "text-[var(--fg-muted)] border-transparent hover:text-[var(--fg)]"
                 )}
               >
                 {tab.label}

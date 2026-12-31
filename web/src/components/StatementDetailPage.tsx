@@ -22,6 +22,7 @@ import Button from "@/components/ui/Button";
 import Alert from "@/components/ui/Alert";
 import AddressChip from "@/components/ui/AddressChip";
 import CopyButton from "@/components/ui/CopyButton";
+import { InkStamp } from "@/components/ui/Editorial";
 import Modal from "@/components/ui/Modal";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useArkivClient } from "@/hooks/useArkivClient";
@@ -239,36 +240,31 @@ export default function StatementDetailPage({
             {/* Main Column */}
             <div className="lg:col-span-8 space-y-6">
               <article className="card-elevated rounded-xl p-6 sm:p-8">
-                <div className="flex flex-wrap items-center gap-2 mb-5">
+                <div className="flex flex-wrap items-center gap-2.5 mb-5">
                   <Badge color={getRoleColor(statement.role)}>
                     {getRoleLabel(statement.role)}
                   </Badge>
-                  <Badge
-                    color={
+                  <InkStamp
+                    status={statement.verificationStatus}
+                    label={
                       statement.verificationStatus === "verified"
-                        ? "green"
+                        ? "Verified"
                         : statement.verificationStatus === "rejected"
-                        ? "red"
-                        : "yellow"
+                        ? "Rejected"
+                        : "Pending Review"
                     }
-                  >
-                    {statement.verificationStatus === "verified"
-                      ? "Verified"
-                      : statement.verificationStatus === "rejected"
-                      ? "Rejected"
-                      : "Pending Review"}
-                  </Badge>
+                    tilt="-2deg"
+                  />
                   {statement.latestOutcome && (
-                    <Badge
-                      color={
-                        getOutcomeConfig(statement.latestOutcome.outcome)
-                          ?.color || "blue"
+                    <InkStamp
+                      status={statement.latestOutcome.outcome}
+                      label={
+                        getOutcomeConfig(statement.latestOutcome.outcome)?.label
                       }
-                    >
-                      {getOutcomeConfig(statement.latestOutcome.outcome)?.label}
-                    </Badge>
+                      tilt="1.5deg"
+                    />
                   )}
-                  <span className="text-xs font-medium text-[var(--fg-subtle)]">
+                  <span className="font-mono text-[11px] text-[var(--fg-subtle)]">
                     {getCategoryLabel(statement.category)}
                     {statement.jurisdiction
                       ? ` · ${statement.jurisdiction}`

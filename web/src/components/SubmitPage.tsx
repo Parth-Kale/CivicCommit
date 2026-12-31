@@ -9,6 +9,7 @@ import Footer from "@/components/Footer";
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
 import Alert from "@/components/ui/Alert";
+import { Highlighter } from "@/components/ui/Editorial";
 import Modal from "@/components/ui/Modal";
 import TxReceiptCard from "@/components/ui/TxReceiptCard";
 import { useArkivClient } from "@/hooks/useArkivClient";
@@ -230,8 +231,16 @@ function SubmitPageInner() {
           <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)] dark:text-[var(--signal)] mb-1.5">
             Step 2 · Publish On-Chain
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
-            {amendKey ? "Publish Amendment" : "Submit a Commitment"}
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight">
+            {amendKey ? (
+              <>
+                Publish <Highlighter>Amendment</Highlighter>
+              </>
+            ) : (
+              <>
+                Submit a <Highlighter>Statement</Highlighter>
+              </>
+            )}
           </h1>
           <p className="mt-2 text-base text-[var(--fg-muted)] leading-relaxed">
             Entries are written read-only to Arkiv Rabdi with{" "}

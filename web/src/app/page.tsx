@@ -3,14 +3,13 @@ import Navigation from "@/components/Navigation";
 import HeroSection from "@/components/HeroSection";
 import PublicDirectorySection from "@/components/PublicDirectorySection";
 import HowItWorksSection from "@/components/HowItWorksSection";
-import PoweredByArkiv from "@/components/Arkiv";
 import CTASection from "@/components/CTASection";
 import Footer from "@/components/Footer";
 
 export const metadata: Metadata = {
-  title: "CivicCommit — Verifiable Political Accountability on Arkiv",
+  title: "CivicCommit — The Public Record",
   description:
-    "Publicly record, cryptographically verify, and track political commitments on the Arkiv Rabdi blockchain.",
+    "Public promises pinned on the record, independently verified, and tracked through delivery.",
 };
 
 export default function HomePage() {
@@ -21,7 +20,6 @@ export default function HomePage() {
         <HeroSection />
         <PublicDirectorySection />
         <HowItWorksSection />
-        <PoweredByArkiv />
         <CTASection />
       </main>
       <Footer />

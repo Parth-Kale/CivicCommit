@@ -6,13 +6,14 @@ import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import Button from "@/components/ui/Button";
 import Alert from "@/components/ui/Alert";
+import { Highlighter } from "@/components/ui/Editorial";
 import { Skeleton } from "@/components/ui/Skeleton";
 import StatementModal from "@/components/StatementModal";
 import {
   DirectoryFilters,
   DirectoryStats,
   Pagination,
-  StatementCardList,
+  StatementCardGrid,
   StatementTable,
   type DirectoryFilterState,
 } from "@/components/directory/DirectoryComponents";
@@ -40,8 +41,9 @@ export default function DirectoryPage() {
 
   const [filters, setFilters] = useState<DirectoryFilterState>(INITIAL_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
+  const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useState(9);
   const [selectedStatement, setSelectedStatement] =
     useState<StatementRecord | null>(null);
 
@@ -85,9 +87,7 @@ export default function DirectoryPage() {
       ? new Date(`${filters.dateEnd}T23:59:59.999`).getTime()
       : null;
 
-    if (startMs && endMs && startMs > endMs) {
-      return [];
-    }
+    if (startMs && endMs && startMs > endMs) return [];
 
     const filtered = statements.filter((s) => {
       if (q) {
@@ -171,11 +171,8 @@ export default function DirectoryPage() {
     Math.ceil(filteredStatements.length / itemsPerPage)
   );
 
-  // Clamp pagination whenever filters or live refreshes shrink the dataset
   useEffect(() => {
-    if (currentPage > totalPages) {
-      setCurrentPage(totalPages);
-    }
+    if (currentPage > totalPages) setCurrentPage(totalPages);
   }, [currentPage, totalPages]);
 
   const paginatedStatements = useMemo(() => {
@@ -230,19 +227,15 @@ export default function DirectoryPage() {
     <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--fg)] overflow-x-clip">
       <Navigation />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-12">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)] dark:text-[var(--signal)] mb-1.5">
-              On-Chain Registry
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--fg-subtle)] mb-1">
+              The Archive
             </p>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
-              Public Directory
+            <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight">
+              Public <Highlighter>Directory</Highlighter>
             </h1>
-            <p className="mt-1.5 text-sm sm:text-base text-[var(--fg-muted)] max-w-2xl">
-              Audit commitments, inspect cryptographic verification provenance,
-              and track real-world promise outcomes on Arkiv Rabdi.
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -257,7 +250,7 @@ export default function DirectoryPage() {
             {filteredStatements.length > 0 && (
               <Button variant="outline" size="sm" onClick={handleExportCsv}>
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                Export CSV
+                CSV
               </Button>
             )}
             <Button href="/submit" variant="primary" size="sm">
@@ -270,7 +263,7 @@ export default function DirectoryPage() {
         {error && !loading && (
           <Alert
             type="error"
-            title="Could not sync with Arkiv Rabdi"
+            title="Could not sync archive"
             message={error}
             action={{ label: "Retry", onClick: () => refetch() }}
             className="mb-6"
@@ -298,27 +291,30 @@ export default function DirectoryPage() {
           showFilters={showFilters}
           onToggleFilters={() => setShowFilters((v) => !v)}
           activeFilterCount={activeFilterCount}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
         />
 
         {loading ? (
-          <div className="space-y-3">
-            {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-20 w-full rounded-xl" />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-44 w-full" />
             ))}
           </div>
         ) : filteredStatements.length === 0 ? (
-          <div className="card-elevated rounded-xl p-12 text-center">
+          <div className="paper-card p-12 text-center max-w-xl mx-auto">
+            <span className="paper-tape" aria-hidden="true" />
             <FileSearch
-              className="h-9 w-9 mx-auto text-[var(--fg-subtle)] mb-3"
+              className="h-8 w-8 mx-auto text-[var(--fg-subtle)] mb-3"
               aria-hidden="true"
             />
             <h2 className="font-display text-2xl font-semibold mb-1.5">
-              No matching commitments
+              No matching clippings
             </h2>
-            <p className="text-sm text-[var(--fg-muted)] mb-5 max-w-md mx-auto">
+            <p className="text-sm text-[var(--fg-muted)] mb-5">
               {statements.length === 0
-                ? "No v2 statements have been submitted yet on Arkiv Rabdi."
-                : "Try broadening your search terms or clearing active filters."}
+                ? "The archive is ready for its first published commitment."
+                : "Try broadening your search or clearing active filters."}
             </p>
             {activeFilterCount > 0 ? (
               <Button
@@ -328,7 +324,7 @@ export default function DirectoryPage() {
                   setCurrentPage(1);
                 }}
               >
-                Clear All Filters
+                Clear Filters
               </Button>
             ) : (
               <Button href="/submit" variant="primary">
@@ -338,14 +334,17 @@ export default function DirectoryPage() {
           </div>
         ) : (
           <>
-            <StatementTable
-              statements={paginatedStatements}
-              onSelect={setSelectedStatement}
-            />
-            <StatementCardList
-              statements={paginatedStatements}
-              onSelect={setSelectedStatement}
-            />
+            {viewMode === "cards" ? (
+              <StatementCardGrid
+                statements={paginatedStatements}
+                onSelect={setSelectedStatement}
+              />
+            ) : (
+              <StatementTable
+                statements={paginatedStatements}
+                onSelect={setSelectedStatement}
+              />
+            )}
             <Pagination
               currentPage={currentPage}
               totalPages={totalPages}

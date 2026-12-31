@@ -14,6 +14,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { useAccount } from "wagmi";
+import { InkStamp } from "@/components/ui/Editorial";
 import Modal from "@/components/ui/Modal";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
@@ -172,11 +173,19 @@ export default function StatementModal({
           <Badge color={getRoleColor(liveStatement.role)}>
             {getRoleLabel(liveStatement.role)}
           </Badge>
-          <Badge color={statusMeta.color}>{statusMeta.label}</Badge>
+          <InkStamp
+            status={liveStatement.verificationStatus}
+            label={statusMeta.label}
+            tilt="-2deg"
+          />
           {latestOutcome && (
-            <Badge color={latestOutcome.color}>{latestOutcome.label}</Badge>
+            <InkStamp
+              status={liveStatement.latestOutcome!.outcome}
+              label={latestOutcome.label}
+              tilt="1.5deg"
+            />
           )}
-          <span className="text-xs font-medium text-[var(--fg-subtle)]">
+          <span className="font-mono text-[11px] text-[var(--fg-subtle)]">
             {getCategoryLabel(liveStatement.category)}
           </span>
         </div>
@@ -241,8 +250,8 @@ export default function StatementModal({
           <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)] mb-2">
             Statement
           </h3>
-          <blockquote className="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-4 sm:p-5 text-base sm:text-lg leading-relaxed text-[var(--fg)] whitespace-pre-wrap">
-            {liveStatement.content}
+          <blockquote className="rounded-[4px] border border-[var(--border)] bg-[var(--bg-subtle)] p-4 sm:p-5 font-display text-xl sm:text-2xl font-medium leading-snug text-[var(--fg)] whitespace-pre-wrap">
+            “{liveStatement.content}”
           </blockquote>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--fg-muted)]">
             <span>

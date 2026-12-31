@@ -17,6 +17,7 @@ import Footer from "@/components/Footer";
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
 import Alert from "@/components/ui/Alert";
+import { Highlighter } from "@/components/ui/Editorial";
 import Modal from "@/components/ui/Modal";
 import TxReceiptCard from "@/components/ui/TxReceiptCard";
 import WalletModal from "@/components/ui/WalletModal";
@@ -186,8 +187,16 @@ export default function LoginPage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)] dark:text-[var(--signal)] mb-1.5">
             Step 1 · Identity & Role
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
-            {isConnected ? "Role Verification" : "Connect & Verify Your Role"}
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight">
+            {isConnected ? (
+              <>
+                Role <Highlighter>Verification</Highlighter>
+              </>
+            ) : (
+              <>
+                Connect & <Highlighter>Verify</Highlighter>
+              </>
+            )}
           </h1>
           <p className="mt-2 text-base text-[var(--fg-muted)] leading-relaxed">
             Connect any browser wallet on Arkiv Rabdi and submit a publicly

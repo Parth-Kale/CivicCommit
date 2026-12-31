@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
-import { Newsreader, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import {
+  Archivo_Black,
+  JetBrains_Mono,
+  Newsreader,
+  Plus_Jakarta_Sans,
+} from "next/font/google";
 import Web3Provider from "@/components/Web3Provider";
 import "./globals.css";
 
@@ -7,6 +12,7 @@ const displayFont = Newsreader({
   subsets: ["latin"],
   variable: "--font-display",
   weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
 });
 
 const sansFont = Plus_Jakarta_Sans({
@@ -21,10 +27,16 @@ const monoFont = JetBrains_Mono({
   weight: ["400", "500", "600"],
 });
 
+const cutoutFont = Archivo_Black({
+  subsets: ["latin"],
+  variable: "--font-cutout",
+  weight: ["400"],
+});
+
 export const metadata: Metadata = {
-  title: "CivicCommit — Verifiable Political Accountability",
+  title: "CivicCommit — The Public Record",
   description:
-    "Publicly record, cryptographically verify, and track civic commitments on the Arkiv Rabdi blockchain.",
+    "A clean, verifiable ledger for public promises, independent review, and real-world outcomes.",
 };
 
 const themeInitScript = `
@@ -51,7 +63,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${displayFont.variable} ${sansFont.variable} ${monoFont.variable}`}
+      className={`${displayFont.variable} ${sansFont.variable} ${monoFont.variable} ${cutoutFont.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />

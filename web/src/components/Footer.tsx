@@ -8,27 +8,27 @@ const FOOTER_COLUMNS: Array<{
   links: Array<{ label: string; href: string; external?: boolean }>;
 }> = [
   {
-    title: "Platform",
+    title: "The Record",
     links: [
-      { label: "Public Directory", href: "/public-directory" },
+      { label: "Directory", href: "/public-directory" },
       { label: "Submit Statement", href: "/submit" },
       { label: "Role Verification", href: "/login" },
       { label: "How Verification Works", href: "/how-verification-works" },
     ],
   },
   {
-    title: "Resources",
+    title: "Edition",
     links: [
       { label: "User Guide", href: "/userguide" },
-      { label: "About CivicCommit", href: "/aboutus" },
+      { label: "About", href: "/aboutus" },
       { label: "Terms & Disclosures", href: "/terms" },
     ],
   },
   {
-    title: "Arkiv Rabdi",
+    title: "Archive",
     links: [
-      { label: "Rabdi Explorer", href: RABDI_EXPLORER_URL, external: true },
-      { label: "Testnet Faucet (tGLM)", href: RABDI_FAUCET_URL, external: true },
+      { label: "Explorer", href: RABDI_EXPLORER_URL, external: true },
+      { label: "Testnet Faucet", href: RABDI_FAUCET_URL, external: true },
       { label: "Arkiv Network", href: "https://arkiv.network/", external: true },
     ],
   },
@@ -36,33 +36,31 @@ const FOOTER_COLUMNS: Array<{
 
 const Footer: React.FC = () => {
   return (
-    <footer className="border-t border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--fg)]">
-      <div className="signal-rule hidden dark:block h-[1px]" aria-hidden="true" />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
+    <footer className="bg-[var(--bg-subtle)] text-[var(--fg)] border-t-2 border-[var(--ink-rule)]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
           <div className="md:col-span-4">
             <Link
               href="/"
               className="inline-flex items-center gap-2 font-display text-2xl font-bold tracking-tight"
             >
               <span
-                className="h-2.5 w-2.5 rounded-full bg-[var(--accent)] dark:bg-[var(--signal)]"
+                className="h-2.5 w-2.5 bg-[var(--accent)] dark:bg-[var(--signal)] rotate-[-8deg]"
                 aria-hidden="true"
               />
               CivicCommit
             </Link>
-            <p className="mt-3 text-sm text-[var(--fg-muted)] leading-relaxed max-w-xs">
-              Open-source registry for timestamped political commitments,
-              community verification, and evidence-based outcome tracking on
-              Arkiv Rabdi.
+            <p className="mt-2.5 text-sm text-[var(--fg-muted)] leading-relaxed max-w-xs">
+              An open public ledger for promises, independent verification, and
+              outcome tracking.
             </p>
-            <div className="mt-5 flex items-center gap-3">
+            <div className="mt-4 flex items-center gap-2">
               <a
                 href="https://github.com/Parth-Kale/CivicCommit"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="CivicCommit on GitHub"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:text-[var(--fg)] hover:border-[var(--border-strong)] dark:hover:text-[var(--signal)] dark:hover:border-[var(--signal-line)] transition-colors"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-[4px] border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:text-[var(--fg)] hover:border-[var(--border-strong)] transition-colors"
               >
                 <FaGithub className="h-4 w-4" aria-hidden="true" />
               </a>
@@ -71,20 +69,20 @@ const Footer: React.FC = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="CivicCommit on X"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:text-[var(--fg)] hover:border-[var(--border-strong)] dark:hover:text-[var(--signal)] dark:hover:border-[var(--signal-line)] transition-colors"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-[4px] border border-[var(--border)] bg-[var(--surface)] text-[var(--fg-muted)] hover:text-[var(--fg)] hover:border-[var(--border-strong)] transition-colors"
               >
                 <FaXTwitter className="h-4 w-4" aria-hidden="true" />
               </a>
             </div>
           </div>
 
-          <div className="md:col-span-8 grid grid-cols-2 sm:grid-cols-3 gap-8">
+          <div className="md:col-span-8 grid grid-cols-2 sm:grid-cols-3 gap-6">
             {FOOTER_COLUMNS.map((col) => (
               <nav key={col.title} aria-label={col.title}>
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--fg-subtle)] mb-3">
+                <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--fg-subtle)] mb-3">
                   {col.title}
                 </h2>
-                <ul className="space-y-2.5">
+                <ul className="space-y-2">
                   {col.links.map((link) => (
                     <li key={link.label}>
                       {link.external ? (
@@ -112,11 +110,9 @@ const Footer: React.FC = () => {
           </div>
         </div>
 
-        <div className="mt-10 pt-6 border-t border-[var(--border)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[var(--fg-subtle)]">
-          <p>CivicCommit · Open-source under GPL-3.0</p>
-          <p className="font-mono">
-            Arkiv Rabdi Testnet (Chain 7794095) · Max 182-day TTL (extensible)
-          </p>
+        <div className="mt-8 pt-5 border-t border-[var(--border)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 font-mono text-[11px] text-[var(--fg-subtle)]">
+          <p>CivicCommit · Open-source GPL-3.0</p>
+          <p>Powered by Arkiv · Community-extensible records</p>
         </div>
       </div>
     </footer>

@@ -5,64 +5,83 @@
   --font-display: var(--font-display), Georgia, serif;
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-cutout: var(--font-cutout), var(--font-sans), Impact, sans-serif;
 }
 
 /* =====================================================================
- * CivicCommit Design Tokens
- * Light Mode: Civic Editorial (Warm Ivory, Deep Ink, Crimson, Emerald)
- * Dark Mode:  Obsidian & Crimson with Neon Green Signal Hairlines
+ * CivicCommit Broadsheet & Mood-Board Design Tokens
+ * Light Mode: Warm Newsprint Ivory, Jet Ink, Red Pen, Marker Yellow
+ * Dark Mode:  Obsidian Night-Desk, White Ink, Crimson Pen, Neon Green
  * ===================================================================== */
 
 :root {
   color-scheme: light;
-  --bg: #faf9f6;
-  --bg-subtle: #f2f0ea;
-  --surface: #ffffff;
-  --surface-2: #f4f2ec;
-  --fg: #111318;
-  --fg-muted: #4b505c;
-  --fg-subtle: #666c7a;
-  --border: #dedad0;
-  --border-strong: #c2bdb0;
-  --accent: #b91c1c;
-  --accent-hover: #991b1b;
-  --accent-fg: #ffffff;
-  --accent-soft: #fef2f2;
-  --signal: #047857;
-  --signal-line: #047857;
-  --signal-soft: #ecfdf5;
+  --bg: #f6f3ec;
+  --bg-subtle: #ede8dc;
+  --surface: #fffefa;
+  --surface-2: #f1ece0;
+  --fg: #141413;
+  --fg-muted: #4a4945;
+  --fg-subtle: #6b6963;
+  --border: #d6d0c2;
+  --border-strong: #141413;
+  --ink-rule: #141413;
+  --card-offset: rgba(20, 20, 19, 0.14);
+  --tape-bg: rgba(235, 224, 193, 0.85);
+  --tape-border: rgba(168, 152, 114, 0.35);
+  --accent: #c81e1e;
+  --accent-hover: #9f1212;
+  --accent-fg: #fffefa;
+  --accent-soft: #fdecec;
+  --highlight-bg: rgba(253, 224, 71, 0.58);
+  --pen-color: #c81e1e;
+  --signal: #15803d;
+  --signal-line: #15803d;
+  --signal-soft: #e8f5ec;
   --warn: #b45309;
-  --warn-soft: #fffbeb;
+  --warn-soft: #fef6e4;
   --info: #1d4ed8;
-  --info-soft: #eff6ff;
-  --nav-bg: rgba(250, 249, 246, 0.92);
-  --card-shadow: 0 1px 2px rgba(17, 19, 24, 0.04), 0 8px 24px -16px rgba(17, 19, 24, 0.14);
+  --info-soft: #edf3fe;
+  --nav-bg: rgba(246, 243, 236, 0.94);
+  --cutout-bg: #141413;
+  --cutout-fg: #fffefa;
+  --cutout-alt-bg: #c81e1e;
+  --cutout-alt-fg: #fffefa;
 }
 
 .dark {
   color-scheme: dark;
-  --bg: #08090d;
-  --bg-subtle: #0d0f15;
-  --surface: #11141c;
-  --surface-2: #171b26;
+  --bg: #090a0d;
+  --bg-subtle: #0e1016;
+  --surface: #12151d;
+  --surface-2: #181c26;
   --fg: #f3f4f6;
-  --fg-muted: #b4bcc9;
-  --fg-subtle: #8b94a5;
-  --border: #232a38;
-  --border-strong: #323c4f;
-  --accent: #dc2626;
-  --accent-hover: #ef4444;
-  --accent-fg: #ffffff;
-  --accent-soft: rgba(220, 38, 38, 0.14);
+  --fg-muted: #b0b7c3;
+  --fg-subtle: #8891a2;
+  --border: #252b38;
+  --border-strong: #00e676;
+  --ink-rule: rgba(0, 230, 118, 0.52);
+  --card-offset: rgba(0, 230, 118, 0.16);
+  --tape-bg: rgba(0, 230, 118, 0.16);
+  --tape-border: rgba(0, 230, 118, 0.45);
+  --accent: #ef4444;
+  --accent-hover: #f87171;
+  --accent-fg: #090a0d;
+  --accent-soft: rgba(239, 68, 68, 0.14);
+  --highlight-bg: rgba(0, 230, 118, 0.24);
+  --pen-color: #ef4444;
   --signal: #00e676;
-  --signal-line: rgba(0, 230, 118, 0.48);
-  --signal-soft: rgba(0, 230, 118, 0.11);
+  --signal-line: rgba(0, 230, 118, 0.52);
+  --signal-soft: rgba(0, 230, 118, 0.1);
   --warn: #fbbf24;
   --warn-soft: rgba(251, 191, 36, 0.12);
   --info: #60a5fa;
   --info-soft: rgba(96, 165, 250, 0.12);
-  --nav-bg: rgba(8, 9, 13, 0.92);
-  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.03), 0 12px 32px -18px rgba(0, 0, 0, 0.85);
+  --nav-bg: rgba(9, 10, 13, 0.94);
+  --cutout-bg: #f3f4f6;
+  --cutout-fg: #090a0d;
+  --cutout-alt-bg: #ef4444;
+  --cutout-alt-fg: #090a0d;
 }
 
 html {
@@ -74,9 +93,26 @@ body {
   color: var(--fg);
   font-family: var(--font-sans);
   overflow-x: clip;
+  background-image: radial-gradient(rgba(20, 20, 19, 0.045) 1px, transparent 0);
+  background-size: 24px 24px;
 }
 
-/* Signature editorial & obsidian technical hairlines */
+.dark body {
+  background-image: radial-gradient(rgba(0, 230, 118, 0.05) 1px, transparent 0);
+  background-size: 28px 28px;
+}
+
+/* =====================================================================
+ * Broadsheet Newspaper & Mood-Board Surfaces
+ * ===================================================================== */
+
+.broadsheet-rule {
+  height: 5px;
+  width: 100%;
+  border-top: 2px solid var(--ink-rule);
+  border-bottom: 1px solid var(--border);
+}
+
 .signal-rule {
   height: 1px;
   background: var(--border);
@@ -86,7 +122,7 @@ body {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(0, 230, 118, 0.45) 18%,
+    rgba(0, 230, 118, 0.48) 18%,
     rgba(0, 230, 118, 0.22) 82%,
     transparent 100%
   );
@@ -95,29 +131,169 @@ body {
 .card-elevated {
   background-color: var(--surface);
   border: 1px solid var(--border);
-  box-shadow: var(--card-shadow);
+  box-shadow: 3px 3px 0 0 var(--card-offset);
 }
 
 .dark .card-signal {
-  border-color: rgba(0, 230, 118, 0.3);
-  box-shadow:
-    0 0 0 1px rgba(0, 230, 118, 0.08),
-    0 12px 32px -18px rgba(0, 0, 0, 0.85);
+  border-color: rgba(0, 230, 118, 0.34);
+  box-shadow: 3px 3px 0 0 rgba(0, 230, 118, 0.16);
 }
 
-/* Subtle architectural grid background (low-opacity, zero distraction) */
-.civic-grid-bg {
-  background-image:
-    linear-gradient(to right, rgba(17, 19, 24, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(17, 19, 24, 0.04) 1px, transparent 1px);
-  background-size: 56px 56px;
+.paper-card {
+  position: relative;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 3px 3px 0 0 var(--card-offset);
+  transition: transform 0.16s steps(2, end), box-shadow 0.16s steps(2, end),
+    border-color 0.16s steps(2, end);
 }
 
-.dark .civic-grid-bg {
-  background-image:
-    linear-gradient(to right, rgba(0, 230, 118, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(0, 230, 118, 0.045) 1px, transparent 1px);
-  background-size: 56px 56px;
+.paper-card-interactive:hover {
+  transform: translate(-2px, -2px) rotate(0deg);
+  border-color: var(--border-strong);
+  box-shadow: 5px 5px 0 0 var(--card-offset);
+}
+
+.paper-card-interactive:active {
+  transform: translate(1px, 1px) rotate(0deg);
+  box-shadow: 1px 1px 0 0 var(--card-offset);
+}
+
+.paper-tape {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 64px;
+  height: 15px;
+  transform: translateX(-50%) rotate(-1.6deg);
+  background: var(--tape-bg);
+  border: 1px solid var(--tape-border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  pointer-events: none;
+}
+
+.paper-pin {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  transform: translateX(-50%);
+  background: var(--accent);
+  border: 2px solid var(--surface);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+/* =====================================================================
+ * Stop-Motion Animations (stepped frame cadence, zero mushy easing)
+ * ===================================================================== */
+
+@keyframes stopMotionReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cutoutJitter {
+  0% {
+    transform: rotate(var(--tile-rot, 0deg)) translateY(0);
+  }
+  33% {
+    transform: rotate(calc(var(--tile-rot, 0deg) * -1.15)) translateY(-2px);
+  }
+  66% {
+    transform: rotate(calc(var(--tile-rot, 0deg) * 0.7)) translateY(0);
+  }
+  100% {
+    transform: rotate(var(--tile-rot, 0deg)) translateY(0);
+  }
+}
+
+@keyframes highlightSweep {
+  from {
+    background-size: 0% 44%;
+  }
+  to {
+    background-size: 100% 44%;
+  }
+}
+
+@keyframes penDraw {
+  from {
+    stroke-dashoffset: var(--pen-len, 320);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes stampPress {
+  0% {
+    opacity: 0;
+    transform: scale(1.2) rotate(-5deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.96) rotate(-1.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(var(--stamp-rot, -2deg));
+  }
+}
+
+.stop-reveal {
+  animation: stopMotionReveal 0.42s steps(4, end) both;
+}
+
+.cutout-tile {
+  display: inline-block;
+  transform: rotate(var(--tile-rot, 0deg));
+  transition: transform 0.14s steps(2, end);
+}
+
+.cutout-tile:hover {
+  animation: cutoutJitter 0.36s steps(3, end) 1;
+}
+
+.highlighter-mark {
+  background-image: linear-gradient(
+    to right,
+    var(--highlight-bg),
+    var(--highlight-bg)
+  );
+  background-repeat: no-repeat;
+  background-position: 0 86%;
+  background-size: 0% 44%;
+  padding: 0 0.14em;
+  margin: 0 -0.06em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.highlighter-mark.is-drawn {
+  animation: highlightSweep 0.56s steps(7, end) forwards;
+}
+
+.pen-stroke {
+  stroke-dasharray: var(--pen-len, 320);
+  stroke-dashoffset: var(--pen-len, 320);
+}
+
+.pen-stroke.is-drawn {
+  animation: penDraw 0.65s steps(10, end) forwards;
+}
+
+.ink-stamp {
+  transform: rotate(var(--stamp-rot, -2deg));
+  animation: stampPress 0.32s steps(3, end) both;
 }
 
 /* Focus visibility */
@@ -130,7 +306,7 @@ body {
   outline-color: var(--signal);
 }
 
-/* Anchor scroll offset below sticky navbar */
+/* Anchor scroll offset below sticky masthead */
 [id] {
   scroll-margin-top: 5rem;
 }
@@ -147,16 +323,24 @@ body {
 
 ::-webkit-scrollbar-thumb {
   background: var(--border-strong);
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--fg-subtle);
+  border-radius: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .highlighter-mark,
+  .highlighter-mark.is-drawn {
+    animation: none !important;
+    background-size: 100% 44% !important;
+  }
+
+  .pen-stroke,
+  .pen-stroke.is-drawn {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
   }
 
   *,

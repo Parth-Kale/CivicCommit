@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
+import { Highlighter, InkStamp } from "@/components/ui/Editorial";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Alert from "@/components/ui/Alert";
@@ -91,8 +92,8 @@ export default function ProfilePage() {
                 <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)] dark:text-[var(--signal)] mb-1">
                   Accountability Workspace
                 </p>
-                <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
-                  My Profile
+                <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight">
+                  My <Highlighter>Profile</Highlighter>
                 </h1>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -298,17 +299,10 @@ export default function ProfilePage() {
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
-                            <Badge
-                              color={
-                                stmt.verificationStatus === "verified"
-                                  ? "green"
-                                  : stmt.verificationStatus === "rejected"
-                                  ? "red"
-                                  : "yellow"
-                              }
-                            >
-                              {stmt.verificationStatus}
-                            </Badge>
+                            <InkStamp
+                              status={stmt.verificationStatus}
+                              tilt="-1.5deg"
+                            />
                             {outcome && (
                               <Badge color={outcome.color}>
                                 {outcome.label}
