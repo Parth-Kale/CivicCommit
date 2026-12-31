@@ -39,6 +39,7 @@ import {
   UserVerificationSchema,
   VerificationQuerySchema,
 } from "./arkiv-schemas";
+import type { EvidenceLinkMeta } from "./link-preview";
 
 export type ArkivPublicClient = PublicArkivClient;
 export type ArkivWalletClient = WalletArkivClient;
@@ -71,6 +72,8 @@ export interface StatementRecord {
   author: string;
   submitterAddr: Hex;
   ipfsHash: string;
+  evidenceUrl?: string;
+  evidenceMeta?: EvidenceLinkMeta;
   amendmentOf?: Hex;
   timestamp: number;
   content: string;
@@ -329,10 +332,35 @@ async function fetchAllRows<S extends Schema>(
   return allRows;
 }
 
+function parseEvidenceMeta(hex?: Hex): EvidenceLinkMeta | undefined {
+  const raw = decodeBytesValue(hex);
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw) as Partial<EvidenceLinkMeta>;
+    if (!parsed || typeof parsed.url !== "string" || !parsed.url) return undefined;
+    return {
+      url: parsed.url,
+      siteName: typeof parsed.siteName === "string" ? parsed.siteName : "",
+      title: typeof parsed.title === "string" ? parsed.title : parsed.url,
+      description:
+        typeof parsed.description === "string" ? parsed.description : "",
+      publishedAt:
+        typeof parsed.publishedAt === "string" ? parsed.publishedAt : undefined,
+      highlights: Array.isArray(parsed.highlights)
+        ? parsed.highlights.filter((h): h is string => typeof h === "string")
+        : [],
+    };
+  } catch {
+    return undefined;
+  }
+}
+
 function mapStatementRow(
   row: FullRow<typeof StatementSchema>,
   timing?: BlockTimingInfo | null
 ): StatementRecord {
+  const evidenceMeta = parseEvidenceMeta(row.evidence_meta?.value);
+  const evidenceUrl = evidenceMeta?.url || row.evidence_url?.value || undefined;
   return {
     entityKey: row.$key,
     owner: row.$owner,
@@ -346,6 +374,8 @@ function mapStatementRow(
     author: row.author.value,
     submitterAddr: row.submitter_addr.value,
     ipfsHash: row.ipfs_hash.value || "",
+    evidenceUrl,
+    evidenceMeta,
     amendmentOf: row.amendment_of?.value,
     timestamp: Number(row.timestamp.value),
     content: decodeBytesValue(row.content.value),
@@ -999,6 +1029,8 @@ export interface SubmitStatementInput {
   category?: string;
   jurisdiction?: string;
   ipfsHash?: string;
+  evidenceUrl?: string;
+  evidenceMeta?: EvidenceLinkMeta;
   amendmentOf?: string;
 }
 
@@ -1049,6 +1081,35 @@ export async function submitStatement(
   };
   if (amendmentKey) {
     values.amendment_of = amendmentKey;
+  }
+  const cleanEvidenceUrl = normalizeText(
+    input.evidenceMeta?.url || input.evidenceUrl || ""
+  );
+  if (cleanEvidenceUrl) {
+    values.evidence_url = truncateUtf8Bytes(cleanEvidenceUrl);
+    const metaPayload: EvidenceLinkMeta = {
+      url: cleanEvidenceUrl,
+      siteName: normalizeText(input.evidenceMeta?.siteName || "").slice(0, 80),
+      title: normalizeText(input.evidenceMeta?.title || cleanEvidenceUrl).slice(
+        0,
+        200
+      ),
+      description: normalizeText(input.evidenceMeta?.description || "").slice(
+        0,
+        400
+      ),
+      publishedAt: input.evidenceMeta?.publishedAt
+        ? normalizeText(input.evidenceMeta.publishedAt).slice(0, 64)
+        : undefined,
+      highlights: (input.evidenceMeta?.highlights || [])
+        .map((h) => normalizeText(h).slice(0, 240))
+        .filter(Boolean)
+        .slice(0, 4),
+    };
+    const encoded = JSON.stringify(metaPayload);
+    if (utf8ByteLength(encoded) <= 8192) {
+      values.evidence_meta = bytes(stringToBytes(encoded));
+    }
   }
 
   const { entityKey, txHash, expiresAt } = await client.createEntity(

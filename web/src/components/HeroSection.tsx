@@ -13,6 +13,7 @@ import {
   PenCircle,
 } from "@/components/ui/Editorial";
 import StatementModal from "@/components/StatementModal";
+import RollingWire from "@/components/ui/RollingWire";
 import { useEnrichedStatementsQuery } from "@/hooks/useArkivQueries";
 import { getCategoryLabel, getRoleColor, getRoleLabel } from "@/lib/roles";
 import type { StatementRecord } from "@/lib/arkiv-operations";
@@ -42,8 +43,26 @@ const HeroSection: React.FC = () => {
   }, [data]);
 
   return (
-    <section className="border-b border-[var(--border)] bg-[var(--bg)]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-12 sm:pt-6 sm:pb-16">
+    <section className="relative overflow-hidden border-b border-[var(--border)] bg-[var(--bg)]">
+      {/* Very Low-Opacity Rolling Background Wire */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-14 flex flex-col gap-10 -z-0"
+      >
+        <RollingWire
+          durationSec={64}
+          tiltClass="-rotate-1"
+          opacityClass="opacity-[0.045] dark:opacity-[0.05]"
+        />
+        <RollingWire
+          reverse
+          durationSec={78}
+          tiltClass="rotate-[0.6deg]"
+          opacityClass="opacity-[0.032] dark:opacity-[0.04]"
+        />
+      </div>
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-12 sm:pt-6 sm:pb-16">
         {/* Compact Newspaper Edition Line */}
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-8 border-b border-[var(--border)] font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.14em] text-[var(--fg-subtle)]">
           <span>The Public Record</span>

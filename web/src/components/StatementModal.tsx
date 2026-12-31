@@ -282,6 +282,44 @@ export default function StatementModal({
           )}
         </section>
 
+        {/* Attached Source Link & Extracted Points */}
+        {liveStatement.evidenceUrl && (
+          <section className="rounded-[2px] border border-[var(--border)] bg-[var(--surface-2)] p-4 space-y-2">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--accent)] dark:text-[var(--signal)]">
+                  Linked Source{liveStatement.evidenceMeta?.siteName ? ` · ${liveStatement.evidenceMeta.siteName}` : ""}
+                </h3>
+                <p className="font-display text-base font-semibold text-[var(--fg)] mt-0.5">
+                  {liveStatement.evidenceMeta?.title || liveStatement.evidenceUrl}
+                </p>
+              </div>
+              <Button
+                href={liveStatement.evidenceUrl}
+                external
+                variant="outline"
+                size="sm"
+              >
+                Open Source
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+            </div>
+            {liveStatement.evidenceMeta?.description && (
+              <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
+                {liveStatement.evidenceMeta.description}
+              </p>
+            )}
+            {liveStatement.evidenceMeta?.highlights &&
+              liveStatement.evidenceMeta.highlights.length > 0 && (
+                <ul className="list-disc list-inside space-y-1 text-xs text-[var(--fg)] pt-1.5 border-t border-dashed border-[var(--border)]">
+                  {liveStatement.evidenceMeta.highlights.map((pt, i) => (
+                    <li key={i}>{pt}</li>
+                  ))}
+                </ul>
+              )}
+          </section>
+        )}
+
         {/* Supporting Document */}
         {ipfsUrl && (
           <section className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-4 flex flex-wrap items-center justify-between gap-3">

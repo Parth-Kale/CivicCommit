@@ -292,6 +292,46 @@ export default function StatementDetailPage({
                   </p>
                 </div>
 
+                {statement.evidenceUrl && (
+                  <div className="mt-5 rounded-[2px] border border-[var(--border)] bg-[var(--bg-subtle)] p-4 space-y-2.5">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <span className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--accent)] dark:text-[var(--signal)]">
+                          Linked Source Evidence
+                          {statement.evidenceMeta?.siteName
+                            ? ` · ${statement.evidenceMeta.siteName}`
+                            : ""}
+                        </span>
+                        <p className="font-display text-lg font-semibold text-[var(--fg)] mt-0.5">
+                          {statement.evidenceMeta?.title || statement.evidenceUrl}
+                        </p>
+                      </div>
+                      <Button
+                        href={statement.evidenceUrl}
+                        external
+                        variant="outline"
+                        size="sm"
+                      >
+                        Open Source
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Button>
+                    </div>
+                    {statement.evidenceMeta?.description && (
+                      <p className="text-sm text-[var(--fg-muted)] leading-relaxed">
+                        {statement.evidenceMeta.description}
+                      </p>
+                    )}
+                    {statement.evidenceMeta?.highlights &&
+                      statement.evidenceMeta.highlights.length > 0 && (
+                        <ul className="list-disc list-inside space-y-1 text-xs text-[var(--fg)] pt-2 border-t border-dashed border-[var(--border)] leading-relaxed">
+                          {statement.evidenceMeta.highlights.map((pt, i) => (
+                            <li key={i}>{pt}</li>
+                          ))}
+                        </ul>
+                      )}
+                  </div>
+                )}
+
                 {statement.ipfsHash && getIPFSUrl(statement.ipfsHash) && (
                   <div className="mt-5 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-4 flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">

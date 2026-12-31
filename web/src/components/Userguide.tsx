@@ -6,12 +6,14 @@ import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import Button from "@/components/ui/Button";
 import CopyButton from "@/components/ui/CopyButton";
+import VerticalEdgeBanners from "@/components/ui/VerticalEdgeBanners";
 import {
   RABDI_CHAIN_ID,
   RABDI_EXPLORER_URL,
   RABDI_FAUCET_URL,
-  RABDI_RPC_URL,
 } from "@/lib/wagmi";
+
+const PUBLIC_RABDI_RPC_URL = "https://rpc.rabdi.db-chain.testnet.arkiv.network";
 
 const GUIDE_FAQS = [
   {
@@ -36,10 +38,24 @@ export default function UserGuide() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--fg)] overflow-x-clip">
+    <div className="relative min-h-screen flex flex-col bg-[var(--bg)] text-[var(--fg)] overflow-x-clip">
+      <VerticalEdgeBanners
+        leftPhrases={[
+          "SETUP GUIDE",
+          "VERIFY YOUR ROLE",
+          "PIN COMMITMENTS",
+          "SPONSOR PRESERVATION",
+        ]}
+        rightPhrases={[
+          "OPEN ARCHIVE",
+          "GET STARTED",
+          "PUBLIC LEDGER",
+          "AUDIT EVERYTHING",
+        ]}
+      />
       <Navigation />
 
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-12">
+      <main className="relative z-10 flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-12">
         <header>
           <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)] dark:text-[var(--signal)] mb-2">
             Onboarding
@@ -69,7 +85,7 @@ export default function UserGuide() {
             {[
               { label: "Network Name", value: "Arkiv Rabdi Testnet" },
               { label: "Chain ID", value: String(RABDI_CHAIN_ID) },
-              { label: "RPC URL", value: RABDI_RPC_URL },
+              { label: "RPC URL", value: PUBLIC_RABDI_RPC_URL },
               { label: "Currency Symbol", value: "tGLM" },
               { label: "Block Explorer", value: RABDI_EXPLORER_URL },
             ].map((row) => (

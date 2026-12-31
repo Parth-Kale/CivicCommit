@@ -26,6 +26,7 @@
   --border: #d6d0c2;
   --border-strong: #141413;
   --ink-rule: #141413;
+  --btn-shadow: #141413;
   --card-offset: rgba(20, 20, 19, 0.14);
   --tape-bg: rgba(235, 224, 193, 0.85);
   --tape-border: rgba(168, 152, 114, 0.35);
@@ -61,6 +62,7 @@
   --border: #252b38;
   --border-strong: #00e676;
   --ink-rule: rgba(0, 230, 118, 0.52);
+  --btn-shadow: rgba(0, 230, 118, 0.58);
   --card-offset: rgba(0, 230, 118, 0.16);
   --tape-bg: rgba(0, 230, 118, 0.16);
   --tape-border: rgba(0, 230, 118, 0.45);
@@ -296,6 +298,123 @@ body {
   animation: stampPress 0.32s steps(3, end) both;
 }
 
+/* =====================================================================
+ * Low-Opacity Rolling News Wire & Torn Paper Cutout Edges
+ * ===================================================================== */
+
+@keyframes wireMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.wire-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: wireMarquee var(--wire-duration, 56s) linear infinite;
+}
+
+.wire-track-reverse {
+  animation-direction: reverse;
+}
+
+@keyframes wireVerticalUp {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+.wire-vertical-track {
+  display: flex;
+  flex-direction: column;
+  height: max-content;
+  will-change: transform;
+  animation: wireVerticalUp var(--wire-duration, 56s) linear infinite;
+}
+
+.wire-vertical-reverse {
+  animation-direction: reverse;
+}
+
+.torn-edge-a {
+  clip-path: polygon(
+    0% 3%,
+    14% 0%,
+    32% 4%,
+    55% 0%,
+    78% 3%,
+    100% 0%,
+    99% 46%,
+    100% 96%,
+    84% 100%,
+    61% 96%,
+    36% 100%,
+    12% 95%,
+    0% 99%,
+    1% 52%
+  );
+}
+
+.torn-edge-b {
+  clip-path: polygon(
+    1% 0%,
+    22% 3%,
+    44% 0%,
+    68% 4%,
+    91% 1%,
+    100% 4%,
+    98% 60%,
+    100% 98%,
+    77% 95%,
+    52% 100%,
+    27% 96%,
+    0% 100%,
+    2% 48%
+  );
+}
+
+.torn-edge-c {
+  clip-path: polygon(
+    0% 2%,
+    18% 0%,
+    39% 3%,
+    64% 0%,
+    88% 2%,
+    100% 0%,
+    100% 95%,
+    82% 100%,
+    57% 95%,
+    31% 100%,
+    8% 97%,
+    0% 100%
+  );
+}
+
+/* Registration ticks for tactile letterpress buttons */
+.letterpress-btn {
+  position: relative;
+}
+
+.letterpress-btn::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid currentColor;
+  opacity: 0.22;
+  pointer-events: none;
+}
+
+.letterpress-btn-sm::after {
+  display: none;
+}
+
 /* Focus visibility */
 :focus-visible {
   outline: 2px solid var(--accent);
@@ -341,6 +460,11 @@ body {
   .pen-stroke.is-drawn {
     animation: none !important;
     stroke-dashoffset: 0 !important;
+  }
+
+  .wire-track,
+  .wire-vertical-track {
+    animation: none !important;
   }
 
   *,

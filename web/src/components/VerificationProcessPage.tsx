@@ -7,6 +7,7 @@ import Footer from "@/components/Footer";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Alert from "@/components/ui/Alert";
+import VerticalEdgeBanners from "@/components/ui/VerticalEdgeBanners";
 import { VALID_ROLES, getRoleColor } from "@/lib/roles";
 
 const TRUST_TIERS = [
@@ -61,10 +62,24 @@ export default function HowVerificationWorks() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--fg)] overflow-x-clip">
+    <div className="relative min-h-screen flex flex-col bg-[var(--bg)] text-[var(--fg)] overflow-x-clip">
+      <VerticalEdgeBanners
+        leftPhrases={[
+          "TRUST MODEL",
+          "PUBLIC PROOFS",
+          "NO SELF-APPROVAL",
+          "INDEPENDENT REVIEW",
+        ]}
+        rightPhrases={[
+          "OPEN TO AUDIT",
+          "VERIFIED ROLES",
+          "READ-ONLY RECORDS",
+          "EVIDENCE FIRST",
+        ]}
+      />
       <Navigation />
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-12">
+      <main className="relative z-10 flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-12">
         <header className="max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)] dark:text-[var(--signal)] mb-2">
             Trust Model

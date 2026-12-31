@@ -27,6 +27,8 @@ export const StatementSchema = defineSchema("civiccommit.v2.statement", {
   author: str(),
   submitter_addr: addr().indexed(),
   ipfs_hash: str().default(""),
+  evidence_url: str().optional(),
+  evidence_meta: bytes().optional(),
   amendment_of: key().indexed().optional(),
   timestamp: u64().indexed(),
   content: bytes(),
